@@ -1,0 +1,99 @@
+/*
+ * Base styles for the WPML-compatible legacy language switcher. Deliberately minimal.
+ * Every rule is wrapped in :where() (zero specificity), so any theme rule overrides it whatever the
+ * stylesheet order. That includes the open/close rules of the dropdown: a theme that restyles
+ * .wpml-ls-sub-menu visibility or opacity owns that behaviour.
+ */
+:where(.wpml-ls ul) {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+:where(.wpml-ls a) {
+	text-decoration: none;
+}
+
+/* List, horizontal. */
+:where(.wpml-ls-legacy-list-horizontal > ul > li) {
+	display: inline-block;
+	margin: 0 .5em 0 0;
+	padding: 0;
+}
+:where(.wpml-ls-legacy-list-horizontal .wpml-ls-current-language > a) {
+	font-weight: 600;
+}
+
+/* List, vertical. */
+:where(.wpml-ls-legacy-list-vertical > ul > li) {
+	display: block;
+	margin: 0;
+	padding: 0;
+}
+:where(.wpml-ls-legacy-list-vertical a) {
+	display: block;
+	padding: .3em .6em;
+}
+
+/* Flags. */
+:where(.wpml-ls-flag) {
+	display: inline;
+	vertical-align: middle;
+	border-radius: 2px;
+	box-shadow: 0 0 0 1px rgba(0, 0, 0, .1);
+}
+:where(.wpml-ls-flag + span) {
+	margin-left: .4em;
+}
+
+/* Dropdown: opens on hover, keyboard focus and (script) tap, closed otherwise. */
+:where(.wpml-ls-legacy-dropdown) {
+	position: relative;
+	display: inline-block;
+}
+:where(.wpml-ls-legacy-dropdown > ul > li) {
+	position: relative;
+	margin: 0;
+}
+:where(.wpml-ls-legacy-dropdown a) {
+	display: block;
+	padding: .35em .75em;
+	line-height: 1.4;
+	white-space: nowrap;
+}
+:where(.wpml-ls-legacy-dropdown .wpml-ls-item-toggle) {
+	position: relative;
+	padding-right: 1.75em;
+}
+:where(.wpml-ls-legacy-dropdown .wpml-ls-item-toggle)::after {
+	content: "";
+	position: absolute;
+	top: 50%;
+	right: .75em;
+	margin-top: -.2em;
+	border: .3em solid transparent;
+	border-top-color: currentcolor;
+}
+:where(.wpml-ls-legacy-dropdown .wpml-ls-sub-menu) {
+	position: absolute;
+	top: 100%;
+	left: 0;
+	z-index: 99;
+	min-width: 100%;
+	visibility: hidden;
+	opacity: 0;
+	background: #fff;
+	border: 1px solid #ddd;
+	border-top: 0;
+	transition: opacity .15s ease, visibility .15s ease;
+}
+:where(.wpml-ls-legacy-dropdown .wpml-ls-current-language:hover > .wpml-ls-sub-menu),
+:where(.wpml-ls-legacy-dropdown .wpml-ls-current-language:focus-within > .wpml-ls-sub-menu),
+:where(.wpml-ls-legacy-dropdown .wpml-ls-current-language.is-open > .wpml-ls-sub-menu) {
+	visibility: visible;
+	opacity: 1;
+}
+@media (prefers-reduced-motion: reduce) {
+	:where(.wpml-ls-legacy-dropdown .wpml-ls-sub-menu) {
+		transition: none;
+	}
+}

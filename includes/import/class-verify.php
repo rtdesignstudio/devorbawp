@@ -1,0 +1,946 @@
+<?php
+/**
+ * Import step "verify" (V5) and the import report.
+ *
+ * Phases, each in batches that fit the time limit:
+ * - prepare: compare the counts (translation links expected vs imported, per element type and
+ *   language; strings; slugs; only the groups and strings the import logged count as imported:
+ *   what themes, plugins and editors added on the site meanwhile is reported as extra and does
+ *   not fail the verification), then queue the URLs to check: up to 50 random published items
+ *   per language (posts, pages and terms of the translatable, viewable types) and, when the
+ *   import was started with a list captured before the migration, every URL of that list;
+ * - urls: request the queued URLs over loopback (wp_remote_get, 10 s timeout, sslverify as the
+ *   site's https_local_ssl_verify) within BUDGET seconds per batch (filter
+ *   devorba/import/verify_budget, 1 to BUDGET): no request outlives the batch deadline, and a
+ *   URL whose request the deadline cut short is checked again, first, in the next batch (the
+ *   first URL of a batch is recorded whatever happens, so every batch makes progress); a
+ *   sampled URL must answer 200 itself (a canonical permalink that redirects is a problem); a listed URL may
+ *   follow up to 3 redirects on the same host and is then reported as redirected with its
+ *   final URL; one that answers 404/410 is missing, any other code (an off-host redirect
+ *   included) is reported with the code;
+ * - extra (with a list only): read the site's sitemap now and report the URLs it has that the
+ *   list did not have (informative: they do not fail the verification).
+ *
+ * Listed URLs are compared by path and query (scheme, host, fragment, trailing slash and
+ * percent-encoding ignored), so a list captured on the live site can be checked on a copy at
+ * another address.
+ *
+ * Maintenance is off while this step runs (the engine turns it off when the step starts), so
+ * loopbacks need no bypass. Every request is made with redirection 0, redirects are followed
+ * by hand on the same host and port only, and its arguments pass through the filter
+ * devorba/import/verify_request_args (for example to add basic auth headers on a staging
+ * site). Problems are reported, they never fail the step: the import is done either way.
+ *
+ * capture() reads the URLs of a site from its sitemap over HTTP (WordPress core wp-sitemap.xml,
+ * or the sitemap_index.xml of Yoast SEO and Rank Math, or sitemap.xml), following sitemap
+ * indexes and redirects on the same host only, with a limit on URLs, sitemaps, hops and time.
+ *
+ * @package DeVorba
+ */
+
+namespace DeVorba\Import;
+
+use DeVorba\Core\Links;
+use DeVorba\Core\Settings;
+use DeVorba\Installer;
+use DeVorba\Strings\Store;
+
+defined( 'ABSPATH' ) || exit;
+
+class Verify {
+
+	/**
+	 * Options (not autoloaded) used while the step runs.
+	 */
+	const QUEUE   = 'devorba_import_verify_queue';
+	const COMPARE = 'devorba_import_compare';
+
+	/**
+	 * Filter of the arguments of every verification request: ( array $args, string $url ).
+	 */
+	const ARGS_FILTER = 'devorba/import/verify_request_args';
+
+	/**
+	 * Filter of the seconds a batch of URL checks may take: ( float $seconds ), kept within 1 and
+	 * BUDGET (a batch must fit a 20-second request with room to spare).
+	 */
+	const BUDGET_FILTER = 'devorba/import/verify_budget';
+
+	/**
+	 * State key of the current phase.
+	 */
+	const PHASE = 'verify_phase';
+
+	const SAMPLE       = 50;
+	const TIMEOUT      = 10;
+	const BUDGET       = 12;
+	const EXTRA_BUDGET = 12;
+	const MIN_REQUEST  = 0.5;
+	const MAX_LISTED   = 200;
+	const MAX_COMPARE  = 50000;
+	const MAX_CAPTURE  = 10000;
+	const MAX_SITEMAPS = 200;
+	const MAX_BYTES    = 20971520;
+	const MAX_HOPS     = 3;
+
+	/**
+	 * Sitemap locations tried in order.
+	 */
+	const SITEMAPS = array( '/wp-sitemap.xml', '/sitemap_index.xml', '/sitemap.xml' );
+
+	/**
+	 * String skip reasons of the strings step that concern a whole string (not a translation).
+	 */
+	const STRING_SKIPS = array( 'wordpress', 'acf_field_group', 'gutenberg', 'invalid', 'too_long' );
+
+	public static function register(): void {
+		Engine::register_step( 'verify', array( __CLASS__, 'run' ) );
+	}
+
+	/**
+	 * Store the list of URLs captured before the migration (called by Engine::start). Lines that
+	 * are not http(s) URLs or absolute paths are dropped; duplicates are merged.
+	 *
+	 * @param string[] $lines
+	 * @return int URLs kept.
+	 */
+	public static function save_compare_list( array $lines ): int {
+		$list = array();
+		foreach ( $lines as $line ) {
+			if ( ! is_string( $line ) ) {
+				continue;
+			}
+			$key = self::normalize_url( $line );
+			if ( '' === $key || isset( $list[ $key ] ) ) {
+				continue;
+			}
+			$list[ $key ] = self::request_path( $line );
+			if ( count( $list ) >= self::MAX_COMPARE ) {
+				break;
+			}
+		}
+		if ( array() === $list ) {
+			delete_option( self::COMPARE );
+		} else {
+			update_option( self::COMPARE, $list, false );
+		}
+		return count( $list );
+	}
+
+	/**
+	 * The URLs of a captured list (CLI file or admin upload): lines trimmed, empty lines and
+	 * # comments dropped, lines that are not http(s) URLs or absolute paths dropped.
+	 *
+	 * @param string[] $lines
+	 * @return string[]
+	 */
+	public static function url_lines( array $lines ): array {
+		$urls = array();
+		foreach ( $lines as $line ) {
+			$line = trim( (string) $line );
+			if ( '' !== $line && '#' !== $line[0] && '' !== self::normalize_url( $line ) ) {
+				$urls[] = $line;
+			}
+		}
+		return $urls;
+	}
+
+	/**
+	 * Remove what the step keeps while it runs (queue, compare list).
+	 */
+	public static function cleanup(): void {
+		delete_option( self::QUEUE );
+		delete_option( self::COMPARE );
+	}
+
+	/**
+	 * Run one batch of the current phase.
+	 *
+	 * @param array $state Engine state.
+	 * @param int   $batch Most URLs requested in this batch.
+	 */
+	public static function run( array $state, int $batch = 1000 ): array {
+		$state['report'] = isset( $state['report'] ) && is_array( $state['report'] ) ? $state['report'] : array();
+		$phase           = isset( $state[ self::PHASE ] ) ? (string) $state[ self::PHASE ] : 'prepare';
+		$report          = isset( $state['report']['verify'] ) && is_array( $state['report']['verify'] ) ? $state['report']['verify'] : array();
+
+		if ( 'prepare' === $phase ) {
+			$report = self::prepare( $state );
+			$phase  = 'urls';
+			$state['cursor'] = 0;
+			$queued = get_option( self::QUEUE, array() );
+			$state['totals']['urls'] = is_array( $queued ) ? count( $queued ) : 0;
+		} elseif ( 'urls' === $phase ) {
+			$queue    = get_option( self::QUEUE, array() );
+			$queue    = is_array( $queue ) ? $queue : array();
+			$cursor   = isset( $state['cursor'] ) ? (int) $state['cursor'] : 0;
+			$deadline = microtime( true ) + self::budget();
+			$done     = 0;
+			while ( $cursor < count( $queue ) && $done < max( 1, $batch ) && microtime( true ) < $deadline ) {
+				$checked = self::check( $report, $queue[ $cursor ], $deadline, $done > 0 );
+				if ( null === $checked ) {
+					// Cut short by the deadline: checked again, first, in the next batch.
+					break;
+				}
+				$report = $checked;
+				$cursor++;
+				$done++;
+			}
+			$state['cursor'] = $cursor;
+			if ( $cursor >= count( $queue ) ) {
+				$phase = null === $report['compare'] ? 'end' : 'extra';
+			}
+		} elseif ( 'extra' === $phase ) {
+			$report = self::extra( $report );
+			$phase  = 'end';
+		}
+
+		if ( 'end' === $phase ) {
+			$report['ok']              = self::ok( $report );
+			$state['report']['verify'] = $report;
+			unset( $state[ self::PHASE ] );
+			// The compare list stays until the engine finished (a failed finish runs this step again).
+			delete_option( self::QUEUE );
+			$state = Engine::log(
+				$state,
+				$report['ok']
+					? __( 'Verification passed.', 'devorba' )
+					: __( 'Verification found problems: see the report.', 'devorba' )
+			);
+			$state['step_complete'] = true;
+			return $state;
+		}
+		$state['report']['verify'] = $report;
+		$state[ self::PHASE ]      = $phase;
+		return $state;
+	}
+
+	/**
+	 * Counts and URL queue.
+	 */
+	private static function prepare( array $state ): array {
+		$languages = array();
+		foreach ( (array) Settings::get()['languages'] as $code ) {
+			$languages[] = strtolower( (string) $code );
+		}
+		$urls  = array();
+		$queue = array();
+		foreach ( $languages as $lang ) {
+			$urls[ $lang ] = array(
+				'checked' => 0,
+				'ok'      => 0,
+				'failed'  => array(),
+			);
+			foreach ( self::sample( $lang ) as $url ) {
+				$queue[] = array(
+					'k' => 's',
+					'l' => $lang,
+					'u' => $url,
+				);
+			}
+		}
+		$compare = get_option( self::COMPARE, array() );
+		$compare = is_array( $compare ) ? $compare : array();
+		$origin  = self::origin( (string) get_option( 'home' ) );
+		foreach ( $compare as $key => $path ) {
+			$queue[] = array(
+				'k' => 'c',
+				'p' => (string) $key,
+				'u' => $origin . $path,
+			);
+		}
+		update_option( self::QUEUE, $queue, false );
+
+		return array(
+			'counts'  => self::counts( $state ),
+			'urls'    => $urls,
+			'compare' => array() === $compare ? null : array(
+				'total'          => count( $compare ),
+				'checked'        => 0,
+				'ok'             => 0,
+				'missing'        => array(),
+				'missing_count'  => 0,
+				'non_200'        => array(),
+				'non_200_count'  => 0,
+				'redirected'     => array(),
+				'redirect_count' => 0,
+				'extra'          => array(),
+				'extra_count'    => 0,
+				'extra_complete' => false,
+			),
+			'ok'      => false,
+		);
+	}
+
+	/**
+	 * Expected vs imported: links per element type and language, strings, slugs.
+	 */
+	private static function counts( array $state ): array {
+		global $wpdb;
+		$source = new Source();
+		$links  = array();
+		$add    = static function ( array $rows, string $field, int $sign ) use ( &$links ): void {
+			foreach ( $rows as $row ) {
+				$type = (string) $row['element_type'];
+				$lang = strtolower( (string) $row['lang'] );
+				if ( ! isset( $links[ $type ][ $lang ] ) ) {
+					$links[ $type ][ $lang ] = array(
+						'expected' => 0,
+						'imported' => 0,
+					);
+				}
+				$links[ $type ][ $lang ][ $field ] += $sign * (int) $row['n'];
+			}
+		};
+		if ( $source->table_exists( 'translations' ) ) {
+			$add( (array) $wpdb->get_results( 'SELECT element_type, language_code AS lang, COUNT(*) AS n FROM ' . $source->table( 'translations' ) . ' WHERE ' . Source::types_sql() . ' GROUP BY element_type, language_code', ARRAY_A ), 'expected', 1 );
+		}
+		$add( (array) $wpdb->get_results( 'SELECT element_type, lang, COUNT(*) AS n FROM ' . Installer::import_log_table() . " WHERE kind = 'skip' GROUP BY element_type, lang", ARRAY_A ), 'expected', -1 );
+		// Imported: the rows of the groups the translations step logged. Rows created on the site
+		// while the import ran (an editor's new post) are extra, and only reported.
+		$log  = Installer::import_log_table();
+		$rows = (array) $wpdb->get_results( 'SELECT element_type, lang, COUNT(*) AS n FROM ' . Installer::table() . " WHERE group_id IN ( SELECT group_id FROM {$log} WHERE kind = 'group' ) GROUP BY element_type, lang", ARRAY_A );
+		$add( $rows, 'imported', 1 );
+		$links_extra = max( 0, (int) $wpdb->get_var( 'SELECT COUNT(*) FROM ' . Installer::table() ) - (int) array_sum( array_column( $rows, 'n' ) ) );
+		$links_ok = true;
+		foreach ( $links as $type => $langs ) {
+			foreach ( $langs as $lang => $pair ) {
+				if ( 0 === $pair['expected'] && 0 === $pair['imported'] ) {
+					unset( $links[ $type ][ $lang ] );
+				} elseif ( $pair['expected'] !== $pair['imported'] ) {
+					$links_ok = false;
+				}
+			}
+			if ( array() === $links[ $type ] ) {
+				unset( $links[ $type ] );
+			} else {
+				ksort( $links[ $type ] );
+			}
+		}
+		ksort( $links );
+
+		$skipped = isset( $state['report']['strings']['skipped'] ) && is_array( $state['report']['strings']['skipped'] ) ? $state['report']['strings']['skipped'] : array();
+		$skip    = 0;
+		foreach ( self::STRING_SKIPS as $reason ) {
+			$skip += isset( $skipped[ $reason ] ) ? (int) $skipped[ $reason ] : 0;
+		}
+		$expected = max( 0, $source->strings_count() - $skip );
+		// Imported: the strings the strings step logged. Strings registered by themes and plugins
+		// while the import ran (they run on every request) are extra, and only reported.
+		$imported = (int) $wpdb->get_var( 'SELECT COUNT(*) FROM ' . Store::strings_table() . " s JOIN {$log} l ON l.kind = 'string' AND l.trid = s.id" );
+		$all      = (int) $wpdb->get_var( 'SELECT COUNT(*) FROM ' . Store::strings_table() );
+
+		$slugs_expected = 0;
+		if ( $source->table_exists( 'strings' ) && $source->table_exists( 'string_translations' ) ) {
+			$slugs_expected = (int) $wpdb->get_var(
+				'SELECT COUNT(*) FROM ' . $source->table( 'strings' ) . " s WHERE s.context = 'WordPress' AND ( s.name LIKE 'URL slug: %' OR s.name LIKE 'URL % tax slug' ) AND " . $source->translated_sql()
+			);
+		}
+		$slugs_imported = 0;
+		foreach ( (array) Settings::get()['slugs'] as $types ) {
+			$slugs_imported += is_array( $types ) ? count( array_filter( $types ) ) : 0;
+		}
+
+		return array(
+			'links'       => $links,
+			'links_ok'    => $links_ok,
+			// Informative: links created on the site while the import ran.
+			'links_extra' => $links_extra,
+			'strings'     => array(
+				'expected' => $expected,
+				'imported' => $imported,
+				'ok'       => $expected === $imported,
+				// Informative: strings registered on the site while the import ran.
+				'extra'    => max( 0, $all - $imported ),
+			),
+			// Informative: types without rewrite rules or unknown here are skipped on purpose.
+			'slugs'       => array(
+				'expected' => $slugs_expected,
+				'imported' => $slugs_imported,
+			),
+		);
+	}
+
+	/**
+	 * Permalinks of up to SAMPLE random published items in $lang: posts of the translatable,
+	 * viewable post types (not password-protected) and terms of the translatable, viewable
+	 * taxonomies that have posts.
+	 *
+	 * @return string[]
+	 */
+	private static function sample( string $lang ): array {
+		global $wpdb;
+		$post_types = array();
+		foreach ( get_post_types( array( 'public' => true ) ) as $type ) {
+			if ( 'attachment' !== $type && is_post_type_viewable( $type ) && devorba_is_translatable_post_type( $type ) ) {
+				$post_types[] = 'post_' . $type;
+			}
+		}
+		$taxonomies = array();
+		foreach ( get_taxonomies( array( 'public' => true ) ) as $tax ) {
+			if ( is_taxonomy_viewable( $tax ) && devorba_is_translatable_taxonomy( $tax ) ) {
+				$taxonomies[] = 'tax_' . $tax;
+			}
+		}
+		$table = Installer::table();
+		$parts = array();
+		if ( $post_types ) {
+			$parts[] = $wpdb->prepare(
+				"SELECT t.element_type, t.element_id FROM {$table} t JOIN {$wpdb->posts} p ON p.ID = t.element_id AND t.element_type = CONCAT( 'post_', p.post_type )
+				WHERE t.lang = %s AND t.element_type IN (" . implode( ',', array_fill( 0, count( $post_types ), '%s' ) ) . ") AND p.post_status = 'publish' AND p.post_password = ''",
+				array_merge( array( $lang ), $post_types )
+			); // phpcs:ignore WordPress.DB.PreparedSQLPlaceholders
+		}
+		if ( $taxonomies ) {
+			$parts[] = $wpdb->prepare(
+				"SELECT t.element_type, t.element_id FROM {$table} t JOIN {$wpdb->term_taxonomy} tt ON tt.term_taxonomy_id = t.element_id AND t.element_type = CONCAT( 'tax_', tt.taxonomy )
+				WHERE t.lang = %s AND t.element_type IN (" . implode( ',', array_fill( 0, count( $taxonomies ), '%s' ) ) . ') AND tt.count > 0',
+				array_merge( array( $lang ), $taxonomies )
+			); // phpcs:ignore WordPress.DB.PreparedSQLPlaceholders
+		}
+		if ( ! $parts ) {
+			return array();
+		}
+		$rows = $wpdb->get_results( 'SELECT x.element_type, x.element_id FROM ( (' . implode( ') UNION ALL (', $parts ) . ') ) x ORDER BY RAND() LIMIT ' . self::SAMPLE, ARRAY_A ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
+		// Each element at its own URL: links are not adjusted to the current language here.
+		return Links::without_adjust(
+			static function () use ( $rows ): array {
+				return self::sample_urls( (array) $rows );
+			}
+		);
+	}
+
+	/**
+	 * URLs of the sampled elements.
+	 *
+	 * @param array[] $rows element_type, element_id.
+	 * @return string[]
+	 */
+	private static function sample_urls( array $rows ): array {
+		$urls = array();
+		foreach ( $rows as $row ) {
+			$id = (int) $row['element_id'];
+			if ( 0 === strpos( (string) $row['element_type'], 'post_' ) ) {
+				$url = get_permalink( $id );
+			} else {
+				// Every language: term queries are otherwise limited to the current one.
+				$terms = get_terms(
+					array(
+						'term_taxonomy_id' => $id,
+						'hide_empty'       => false,
+						'devorba_lang'     => 'all',
+					)
+				);
+				$url   = is_array( $terms ) && $terms && $terms[0] instanceof \WP_Term ? get_term_link( $terms[0] ) : false;
+			}
+			if ( is_string( $url ) && '' !== $url ) {
+				$urls[] = $url;
+			}
+		}
+		return $urls;
+	}
+
+	/**
+	 * Request one queued URL and record the result.
+	 */
+	private static function check( array $report, array $item, float $deadline = 0.0, bool $defer = false ): ?array {
+		if ( 's' === $item['k'] ) {
+			$result = self::request( (string) $item['u'], 0, $deadline );
+			if ( $result['cut'] && $defer ) {
+				return null;
+			}
+			$code = $result['code'];
+			$lang = (string) $item['l'];
+			$report['urls'][ $lang ]['checked']++;
+			if ( 200 === $code ) {
+				$report['urls'][ $lang ]['ok']++;
+			} elseif ( count( $report['urls'][ $lang ]['failed'] ) < self::MAX_LISTED ) {
+				$report['urls'][ $lang ]['failed'][] = array( (string) $item['u'], $code );
+			}
+			return $report;
+		}
+		$result = self::request( (string) $item['u'], self::MAX_HOPS, $deadline );
+		if ( $result['cut'] && $defer ) {
+			return null;
+		}
+		$code = $result['code'];
+		$report['compare']['checked']++;
+		if ( 200 === $code && 0 === $result['hops'] ) {
+			$report['compare']['ok']++;
+		} elseif ( 200 === $code ) {
+			$report['compare']['redirect_count']++;
+			if ( count( $report['compare']['redirected'] ) < self::MAX_LISTED ) {
+				$report['compare']['redirected'][] = array( (string) $item['p'], $result['url'] );
+			}
+		} elseif ( 404 === $code || 410 === $code ) {
+			$report['compare']['missing_count']++;
+			if ( count( $report['compare']['missing'] ) < self::MAX_LISTED ) {
+				$report['compare']['missing'][] = (string) $item['p'];
+			}
+		} else {
+			$report['compare']['non_200_count']++;
+			if ( count( $report['compare']['non_200'] ) < self::MAX_LISTED ) {
+				$report['compare']['non_200'][] = array( (string) $item['p'], $code );
+			}
+		}
+		return $report;
+	}
+
+	/**
+	 * Arguments of a verification request, after the filter (redirection always 0: redirects
+	 * are followed by hand).
+	 */
+	private static function request_args( array $args, string $url ): array {
+		$filtered = apply_filters( self::ARGS_FILTER, $args, $url );
+		$args     = is_array( $filtered ) ? $filtered : $args;
+		$args['redirection'] = 0;
+		return $args;
+	}
+
+	/**
+	 * Loopback GET of $url, following at most $hops redirects that stay on the same host and
+	 * port. Returns code (of the last response, 0 when the request failed), url (the last URL
+	 * requested), hops (redirects followed) and cut: true when the deadline (microtime, 0 = none)
+	 * left less than MIN_REQUEST seconds for a request, or a request failed while its timeout had
+	 * been shortened to meet the deadline (the result says nothing about the URL then).
+	 */
+	private static function request( string $url, int $hops, float $deadline = 0.0 ): array {
+		$host = self::host_key( $url );
+		for ( $i = 0; ; $i++ ) {
+			$timeout = self::TIMEOUT;
+			if ( $deadline > 0 ) {
+				$left = $deadline - microtime( true );
+				if ( $left < self::MIN_REQUEST ) {
+					return array(
+						'code' => 0,
+						'url'  => $url,
+						'hops' => $i,
+						'cut'  => true,
+					);
+				}
+				$timeout = $left < $timeout ? $left : $timeout;
+			}
+			$response = wp_remote_get(
+				$url,
+				self::request_args(
+					array(
+						'timeout'             => $timeout,
+						'sslverify'           => apply_filters( 'https_local_ssl_verify', false ),
+						'limit_response_size' => 1048576,
+					),
+					$url
+				)
+			);
+			$code = is_wp_error( $response ) ? 0 : (int) wp_remote_retrieve_response_code( $response );
+			$next = $code >= 300 && $code < 400 && $i < $hops ? self::redirect_target( $response, $url, $host ) : '';
+			if ( '' === $next ) {
+				return array(
+					'code' => $code,
+					'url'  => $url,
+					'hops' => $i,
+					'cut'  => is_wp_error( $response ) && $timeout < self::TIMEOUT,
+				);
+			}
+			$url = $next;
+		}
+	}
+
+	/**
+	 * Absolute target of a redirect response when it stays on $host ('' otherwise).
+	 *
+	 * @param array|\WP_Error $response
+	 */
+	private static function redirect_target( $response, string $from, string $host ): string {
+		$location = wp_remote_retrieve_header( $response, 'location' );
+		$location = is_array( $location ) ? (string) end( $location ) : (string) $location;
+		if ( '' === $location ) {
+			return '';
+		}
+		$target = \WP_Http::make_absolute_url( $location, $from );
+		return preg_match( '#^https?://#i', $target ) && self::host_key( $target ) === $host ? $target : '';
+	}
+
+	/**
+	 * host:port of a URL (port 0 when not given), lowercased; '' when it has no host.
+	 */
+	private static function host_key( string $url ): string {
+		$parts = wp_parse_url( $url );
+		if ( ! is_array( $parts ) || empty( $parts['host'] ) ) {
+			return '';
+		}
+		return strtolower( (string) $parts['host'] ) . ':' . ( isset( $parts['port'] ) ? (int) $parts['port'] : 0 );
+	}
+
+	/**
+	 * Seconds a batch of URL checks may take (filtered, kept within 1 and BUDGET).
+	 */
+	private static function budget(): float {
+		$budget = apply_filters( self::BUDGET_FILTER, (float) self::BUDGET );
+		return is_numeric( $budget ) ? max( 1.0, min( (float) self::BUDGET, (float) $budget ) ) : (float) self::BUDGET;
+	}
+
+	/**
+	 * URLs of the site's sitemap now that were not in the list.
+	 */
+	private static function extra( array $report ): array {
+		$compare = get_option( self::COMPARE, array() );
+		$compare = is_array( $compare ) ? $compare : array();
+		$now     = self::capture(
+			(string) get_option( 'home' ),
+			array(
+				'deadline'  => microtime( true ) + self::EXTRA_BUDGET,
+				'sslverify' => apply_filters( 'https_local_ssl_verify', false ),
+				'filter'    => true,
+			)
+		);
+		foreach ( $now['urls'] as $url ) {
+			$key = self::normalize_url( $url );
+			if ( '' === $key || isset( $compare[ $key ] ) ) {
+				continue;
+			}
+			$report['compare']['extra_count']++;
+			if ( count( $report['compare']['extra'] ) < self::MAX_LISTED ) {
+				$report['compare']['extra'][] = $key;
+			}
+		}
+		$report['compare']['extra_complete'] = $now['complete'];
+		return $report;
+	}
+
+	private static function ok( array $report ): bool {
+		if ( empty( $report['counts']['links_ok'] ) || empty( $report['counts']['strings']['ok'] ) ) {
+			return false;
+		}
+		foreach ( (array) $report['urls'] as $lang ) {
+			if ( $lang['ok'] !== $lang['checked'] ) {
+				return false;
+			}
+		}
+		// Redirected and extra URLs are informative.
+		$c = $report['compare'];
+		return null === $c || ( 0 === $c['missing_count'] && 0 === $c['non_200_count'] );
+	}
+
+	/**
+	 * Comparison key of a URL or absolute path: the decoded path without trailing slash ('/' for
+	 * the home), plus the query. Scheme, host and fragment are ignored. '' when it is neither
+	 * an http(s) URL nor an absolute path.
+	 */
+	public static function normalize_url( string $url ): string {
+		$url = trim( $url );
+		if ( preg_match( '#^[a-z][a-z0-9+.\-]*://#i', $url ) ) {
+			$parts = wp_parse_url( $url );
+			if ( ! is_array( $parts ) || empty( $parts['host'] ) || ! in_array( strtolower( (string) $parts['scheme'] ), array( 'http', 'https' ), true ) ) {
+				return '';
+			}
+		} elseif ( '' !== $url && '/' === $url[0] && 0 !== strpos( $url, '//' ) ) {
+			$parts = wp_parse_url( $url );
+			if ( ! is_array( $parts ) ) {
+				return '';
+			}
+		} else {
+			return '';
+		}
+		$path = isset( $parts['path'] ) ? rawurldecode( (string) $parts['path'] ) : '/';
+		$path = '/' . trim( $path, '/' );
+		return $path . ( isset( $parts['query'] ) && '' !== $parts['query'] ? '?' . $parts['query'] : '' );
+	}
+
+	/**
+	 * Path and query of a URL as given (what is requested on this site).
+	 */
+	private static function request_path( string $url ): string {
+		$parts = wp_parse_url( trim( $url ) );
+		$path  = is_array( $parts ) && isset( $parts['path'] ) && '' !== $parts['path'] ? (string) $parts['path'] : '/';
+		return $path . ( is_array( $parts ) && isset( $parts['query'] ) && '' !== $parts['query'] ? '?' . $parts['query'] : '' );
+	}
+
+	/**
+	 * scheme://host[:port] of a URL.
+	 */
+	private static function origin( string $url ): string {
+		$parts = wp_parse_url( $url );
+		if ( ! is_array( $parts ) || empty( $parts['host'] ) ) {
+			return '';
+		}
+		return ( isset( $parts['scheme'] ) ? $parts['scheme'] : 'http' ) . '://' . $parts['host'] . ( isset( $parts['port'] ) ? ':' . (int) $parts['port'] : '' );
+	}
+
+	/**
+	 * Read the public URLs of a site from its sitemap.
+	 *
+	 * @param string $base Site URL (its sitemap is looked up under its path, then at the root of its host).
+	 * @param array  $opts max (URLs, default 10000), deadline (microtime, 0 = none), sslverify
+	 *                     (default true), filter (apply devorba/import/verify_request_args: for
+	 *                     the site's own sitemap only).
+	 * @return array urls (unique, in sitemap order), complete (false when a limit was hit, a
+	 *               sitemap failed or none was found), sitemap (the URL found, '' when none).
+	 */
+	public static function capture( string $base, array $opts = array() ): array {
+		$max      = isset( $opts['max'] ) ? max( 1, (int) $opts['max'] ) : self::MAX_CAPTURE;
+		$deadline = isset( $opts['deadline'] ) ? (float) $opts['deadline'] : 0.0;
+		$args     = array(
+			'sslverify' => isset( $opts['sslverify'] ) ? (bool) $opts['sslverify'] : true,
+			'filter'    => ! empty( $opts['filter'] ),
+		);
+		$origin   = self::origin( $base );
+		$result   = array(
+			'urls'     => array(),
+			'complete' => false,
+			'sitemap'  => '',
+		);
+		if ( '' === $origin ) {
+			return $result;
+		}
+		$host  = self::host_key( $origin );
+		$queue = array();
+		// A WordPress in a sub folder serves its sitemap under that folder: look there first,
+		// then at the root of the host.
+		$bases = array( $origin );
+		$path  = wp_parse_url( $base, PHP_URL_PATH );
+		$path  = is_string( $path ) ? untrailingslashit( $path ) : '';
+		if ( '' !== $path ) {
+			array_unshift( $bases, $origin . $path );
+		}
+		foreach ( $bases as $root ) {
+			foreach ( self::SITEMAPS as $sitemap ) {
+				if ( $deadline > 0 && microtime( true ) >= $deadline ) {
+					return $result;
+				}
+				$body = self::fetch( $root . $sitemap, $host, $args, $deadline );
+				if ( null !== $body && preg_match( '/<(urlset|sitemapindex)\b/i', $body ) ) {
+					$result['sitemap'] = $root . $sitemap;
+					$queue[]           = array( $root . $sitemap, $body );
+					break 2;
+				}
+			}
+		}
+		if ( ! $queue ) {
+			return $result;
+		}
+		$seen     = array( $result['sitemap'] => true );
+		$urls     = array();
+		$complete = true;
+		while ( $queue ) {
+			list( $url, $body ) = array_shift( $queue );
+			if ( null === $body ) {
+				if ( $deadline > 0 && microtime( true ) >= $deadline ) {
+					$complete = false;
+					break;
+				}
+				$body = self::fetch( $url, $host, $args, $deadline );
+				if ( null === $body ) {
+					$complete = false;
+					continue;
+				}
+			}
+			$index = (bool) preg_match( '/<sitemapindex\b/i', $body );
+			foreach ( self::locs( $body ) as $loc ) {
+				if ( self::host_key( $loc ) !== $host ) {
+					continue;
+				}
+				if ( $index ) {
+					if ( ! isset( $seen[ $loc ] ) ) {
+						if ( count( $seen ) >= self::MAX_SITEMAPS ) {
+							$complete = false;
+							continue;
+						}
+						$seen[ $loc ] = true;
+						$queue[]      = array( $loc, null );
+					}
+					continue;
+				}
+				$key = self::normalize_url( $loc );
+				if ( '' === $key || isset( $urls[ $key ] ) ) {
+					continue;
+				}
+				if ( count( $urls ) >= $max ) {
+					$complete = false;
+					break 2;
+				}
+				$urls[ $key ] = $loc;
+			}
+		}
+		$result['urls']     = array_values( $urls );
+		$result['complete'] = $complete;
+		return $result;
+	}
+
+	/**
+	 * Body of a 200 response, null otherwise. Redirects are followed by hand, at most MAX_HOPS,
+	 * and only while they stay on $host: nothing (filtered headers included) goes elsewhere.
+	 */
+	private static function fetch( string $url, string $host, array $args, float $deadline ): ?string {
+		for ( $i = 0; $i <= self::MAX_HOPS; $i++ ) {
+			$timeout = self::TIMEOUT;
+			if ( $deadline > 0 ) {
+				$timeout = max( 1, min( self::TIMEOUT, (int) ceil( $deadline - microtime( true ) ) ) );
+			}
+			$request = array(
+				'timeout'             => $timeout,
+				'redirection'         => 0,
+				'sslverify'           => $args['sslverify'],
+				'limit_response_size' => self::MAX_BYTES,
+			);
+			$response = wp_remote_get( $url, $args['filter'] ? self::request_args( $request, $url ) : $request );
+			if ( is_wp_error( $response ) ) {
+				return null;
+			}
+			$code = (int) wp_remote_retrieve_response_code( $response );
+			if ( 200 === $code ) {
+				return (string) wp_remote_retrieve_body( $response );
+			}
+			$url = $code >= 300 && $code < 400 ? self::redirect_target( $response, $url, $host ) : '';
+			if ( '' === $url ) {
+				return null;
+			}
+		}
+		return null;
+	}
+
+	/**
+	 * The <loc> values of a sitemap (entities decoded, CDATA unwrapped, http(s) only). Read with
+	 * a regular expression: no XML parser, so no entity expansion or external entities.
+	 *
+	 * @return string[]
+	 */
+	private static function locs( string $body ): array {
+		if ( ! preg_match_all( '#<loc>\s*(?:<!\[CDATA\[)?\s*(.*?)\s*(?:\]\]>)?\s*</loc>#is', $body, $m ) ) {
+			return array();
+		}
+		$out = array();
+		foreach ( $m[1] as $loc ) {
+			$loc = trim( html_entity_decode( $loc, ENT_QUOTES | ENT_XML1, 'UTF-8' ) );
+			if ( preg_match( '#^https?://#i', $loc ) ) {
+				$out[] = $loc;
+			}
+		}
+		return $out;
+	}
+
+	/**
+	 * The report saved at the end of an import (option Engine::REPORT): the step reports,
+	 * totals, log and timestamps, plus the same as text.
+	 */
+	public static function build_report( array $state ): array {
+		$report = array(
+			'version'  => 1,
+			'started'  => isset( $state['started'] ) ? (int) $state['started'] : 0,
+			'finished' => time(),
+			'steps'    => isset( $state['report'] ) && is_array( $state['report'] ) ? $state['report'] : array(),
+			'totals'   => isset( $state['totals'] ) && is_array( $state['totals'] ) ? $state['totals'] : array(),
+			'log'      => isset( $state['log'] ) && is_array( $state['log'] ) ? array_values( $state['log'] ) : array(),
+			'ok'       => ! empty( $state['report']['verify']['ok'] ),
+		);
+		$report['text'] = self::text( $report );
+		return $report;
+	}
+
+	/**
+	 * Plain-text version of a report.
+	 */
+	public static function text( array $report ): string {
+		$steps = $report['steps'];
+		$lines = array( __( 'DeVorbaWP import report', 'devorba' ) );
+		/* translators: 1: start time, 2: end time (UTC). */
+		$lines[] = sprintf( __( 'Started %1$s, finished %2$s (UTC).', 'devorba' ), gmdate( 'Y-m-d H:i:s', (int) $report['started'] ), gmdate( 'Y-m-d H:i:s', (int) $report['finished'] ) );
+		$lines[] = $report['ok'] ? __( 'Verification: passed.', 'devorba' ) : __( 'Verification: problems found.', 'devorba' );
+
+		if ( isset( $steps['settings'] ) ) {
+			$unknown = array_merge( (array) ( $steps['settings']['unknown_post_types'] ?? array() ), (array) ( $steps['settings']['unknown_taxonomies'] ?? array() ) );
+			if ( $unknown ) {
+				/* translators: %s: comma-separated type names. */
+				$lines[] = sprintf( __( 'Types not registered on this site (skipped): %s', 'devorba' ), implode( ', ', $unknown ) );
+			}
+		}
+		if ( isset( $steps['translations'] ) ) {
+			$t = $steps['translations'];
+			/* translators: 1: imported links, 2: normalised sources. */
+			$lines[] = sprintf( __( 'Translation links: %1$d imported, %2$d sources normalised.', 'devorba' ), (int) ( $t['imported'] ?? 0 ), (int) ( $t['normalized'] ?? 0 ) );
+			foreach ( (array) ( $t['skipped'] ?? array() ) as $reason => $n ) {
+				$lines[] = '  ' . sprintf( '%s: %d', $reason, (int) $n );
+			}
+		}
+		if ( isset( $steps['acf'] ) ) {
+			$a = $steps['acf'];
+			/* translators: 1: updated fields, 2: fields kept, 3: local fields. */
+			$lines[] = sprintf( __( 'ACF fields: %1$d updated, %2$d kept, %3$d local.', 'devorba' ), (int) ( $a['updated'] ?? 0 ), (int) ( $a['kept'] ?? 0 ), (int) ( $a['local'] ?? 0 ) );
+		}
+		if ( isset( $steps['strings'] ) ) {
+			$s = $steps['strings'];
+			/* translators: 1: strings, 2: translations. */
+			$lines[] = sprintf( __( 'Strings: %1$d strings, %2$d translations.', 'devorba' ), (int) ( $s['strings'] ?? 0 ), (int) ( $s['translations'] ?? 0 ) );
+			foreach ( (array) ( $s['skipped'] ?? array() ) as $reason => $n ) {
+				$lines[] = '  ' . sprintf( '%s: %d', $reason, (int) $n );
+			}
+		}
+
+		$v = isset( $steps['verify'] ) && is_array( $steps['verify'] ) ? $steps['verify'] : null;
+		if ( null !== $v ) {
+			$lines[] = '';
+			$lines[] = __( 'Links (expected / imported):', 'devorba' );
+			foreach ( (array) $v['counts']['links'] as $type => $langs ) {
+				foreach ( $langs as $lang => $pair ) {
+					$lines[] = sprintf( '  %s %s: %d / %d%s', $type, $lang, $pair['expected'], $pair['imported'], $pair['expected'] === $pair['imported'] ? '' : '  <-- ' . __( 'mismatch', 'devorba' ) );
+				}
+			}
+			if ( ! empty( $v['counts']['links_extra'] ) ) {
+				/* translators: %d: number of translation links. */
+				$lines[] = sprintf( __( 'Translation links created on this site during the import (not from WPML, informative): %d', 'devorba' ), (int) $v['counts']['links_extra'] );
+			}
+			/* translators: 1: expected strings, 2: imported strings. */
+			$lines[] = sprintf( __( 'Strings (expected / imported): %1$d / %2$d', 'devorba' ), $v['counts']['strings']['expected'], $v['counts']['strings']['imported'] );
+			if ( ! empty( $v['counts']['strings']['extra'] ) ) {
+				/* translators: %d: number of strings. */
+				$lines[] = sprintf( __( 'Strings registered on this site during the import (not from WPML, informative): %d', 'devorba' ), (int) $v['counts']['strings']['extra'] );
+			}
+			/* translators: 1: WPML translated slugs, 2: imported slug types. */
+			$lines[] = sprintf( __( 'Translated slugs (WPML / imported): %1$d / %2$d', 'devorba' ), $v['counts']['slugs']['expected'], $v['counts']['slugs']['imported'] );
+			$lines[] = '';
+			$lines[] = __( 'URLs answering 200 (random sample per language):', 'devorba' );
+			foreach ( (array) $v['urls'] as $lang => $u ) {
+				$lines[] = sprintf( '  %s: %d / %d', $lang, $u['ok'], $u['checked'] );
+				foreach ( $u['failed'] as $failed ) {
+					$lines[] = sprintf( '    %d %s', $failed[1], $failed[0] );
+				}
+			}
+			if ( null !== $v['compare'] ) {
+				$c       = $v['compare'];
+				$lines[] = '';
+				/* translators: 1: URLs answering 200, 2: URLs in the list. */
+				$lines[] = sprintf( __( 'URLs captured before the migration: %1$d of %2$d answer 200 without a redirect.', 'devorba' ), $c['ok'], $c['total'] );
+				/* translators: %d: number of URLs. */
+				$lines[] = sprintf( __( 'Missing (404/410): %d', 'devorba' ), $c['missing_count'] );
+				foreach ( $c['missing'] as $path ) {
+					$lines[] = '  ' . $path;
+				}
+				/* translators: %d: number of URLs. */
+				$lines[] = sprintf( __( 'Other status codes: %d', 'devorba' ), $c['non_200_count'] );
+				foreach ( $c['non_200'] as $pair ) {
+					$lines[] = sprintf( '  %d %s', $pair[1], $pair[0] );
+				}
+				/* translators: %d: number of URLs. */
+				$lines[] = sprintf( __( 'Redirected on this site (final URL answers 200): %d', 'devorba' ), $c['redirect_count'] );
+				foreach ( $c['redirected'] as $pair ) {
+					$lines[] = sprintf( '  %s -> %s', $pair[0], $pair[1] );
+				}
+				/* translators: %d: number of URLs. */
+				$lines[] = sprintf( __( 'In the sitemap now but not in the list: %d', 'devorba' ), $c['extra_count'] );
+				foreach ( $c['extra'] as $path ) {
+					$lines[] = '  ' . $path;
+				}
+				if ( empty( $c['extra_complete'] ) ) {
+					$lines[] = __( 'The sitemap could not be read completely: the list above may be partial.', 'devorba' );
+				}
+			}
+		}
+		if ( $report['log'] ) {
+			$lines[] = '';
+			$lines[] = __( 'Log:', 'devorba' );
+			foreach ( $report['log'] as $line ) {
+				$lines[] = '  ' . $line;
+			}
+		}
+		return implode( "\n", $lines ) . "\n";
+	}
+}

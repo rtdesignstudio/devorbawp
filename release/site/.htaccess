@@ -1,0 +1,10 @@
+# devorba.rt.md (static). The manifests change on every release: short cache, served as text.
+AddType application/json .json
+AddType text/plain .sig
+<IfModule mod_headers.c>
+	<FilesMatch "^manifest-(stable|beta)\.json(\.sig)?$">
+		Header set Cache-Control "public, max-age=300"
+	</FilesMatch>
+	Header always set X-Content-Type-Options "nosniff"
+</IfModule>
+Options -Indexes

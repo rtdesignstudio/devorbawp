@@ -1,0 +1,1051 @@
+<?php
+/**
+ * Import verification (V5), finish, cancel (V7), reset and maintenance (V6), and the full
+ * WP-CLI import. HTTP never leaves the process: pre_http_request answers every loopback.
+ */
+
+use DeVorba\Cli\ImportCommand;
+use DeVorba\Import\Checks;
+use DeVorba\Import\Engine;
+use DeVorba\Import\ImportError;
+use DeVorba\Import\Maintenance;
+use DeVorba\Import\Verify;
+use DeVorba\Installer;
+use DeVorba\Strings\Store;
+use DeVorba\Tests\Wpml\Seed;
+
+require_once __DIR__ . '/../fixtures/wpml/class-seed.php';
+require_once __DIR__ . '/lib-import.php';
+
+/**
+ * Answer every HTTP request in-process: $handler( $url, $args ) returns [ code, body ] or a
+ * code (or [ code, body, headers ]). Every request is recorded in $seen as [ url, args ]. Returns the filter to remove.
+ */
+function devorba_impf_http( array &$seen, ?callable $handler = null ): callable {
+	$filter = static function ( $pre, $args, $url ) use ( &$seen, $handler ) {
+		$seen[] = array( $url, $args );
+		$answer = null === $handler ? 200 : $handler( $url, $args );
+		$answer = is_array( $answer ) ? $answer : array( $answer, '' );
+		return array(
+			'headers'  => isset( $answer[2] ) ? $answer[2] : array(),
+			'body'     => (string) $answer[1],
+			'response' => array(
+				'code'    => (int) $answer[0],
+				'message' => 'Mock',
+			),
+			'cookies'  => array(),
+			'filename' => null,
+		);
+	};
+	add_filter( 'pre_http_request', $filter, 10, 3 );
+	return $filter;
+}
+
+/**
+ * Run the engine to the end (at most 500 batches); returns the final state.
+ */
+function devorba_impf_finish( Engine $engine ): array {
+	for ( $i = 0; $i < 500; $i++ ) {
+		$state = $engine->run_batch();
+		if ( ! empty( $state['done'] ) ) {
+			return $state;
+		}
+	}
+	throw new \Exception( 'the import did not finish' );
+}
+
+function devorba_impf_reason( callable $fn ): string {
+	try {
+		$fn();
+	} catch ( ImportError $e ) {
+		return $e->reason();
+	}
+	return '';
+}
+
+function devorba_impf_autoload( string $option ): string {
+	global $wpdb;
+	return (string) $wpdb->get_var( $wpdb->prepare( "SELECT autoload FROM {$wpdb->options} WHERE option_name = %s", $option ) );
+}
+
+function test_verify_counts_and_urls_report() {
+	devorba_impf_steps();
+	$ids = devorba_impf_site();
+	// 55 more published ro posts: the sample stays at 50 per language.
+	for ( $i = 0; $i < 55; $i++ ) {
+		$p = (int) wp_insert_post( array( 'post_title' => 'Impf extra ' . $i, 'post_status' => 'publish' ) );
+		Seed::group( 'post_post', array( 'ro' => $p ) );
+	}
+	// An orphan link (skipped, so not expected) and a link in an inactive language.
+	Seed::group( 'post_post', array( 'ro' => 999999 ) );
+	$home  = untrailingslashit( (string) get_option( 'home' ) );
+	$file  = array( 'https://live.example/impf-post-ro/', 'http://live.example/gone-page', $home . '/en/old-page', '/old-redirect', '/offsite' );
+	$seen  = array();
+	$args  = static function ( $args, $url ) {
+		$args['headers']['Authorization'] = 'Basic c3RhZ2luZw==';
+		$args['redirection']              = 5;
+		return $args;
+	};
+	add_filter( 'devorba/import/verify_request_args', $args, 10, 2 );
+	$http  = devorba_impf_http(
+		$seen,
+		static function ( string $url ) use ( $home ) {
+			if ( false !== strpos( $url, '/old-redirect' ) ) {
+				return array( 301, '', array( 'location' => '/new-target/' ) );
+			}
+			if ( false !== strpos( $url, '/offsite' ) ) {
+				return array( 301, '', array( 'location' => 'https://evil.example/x/' ) );
+			}
+			if ( false !== strpos( $url, '/wp-sitemap.xml' ) ) {
+				return array( 200, '<?xml version="1.0"?><urlset><url><loc>' . $home . '/impf-post-ro/</loc></url><url><loc>' . $home . '/brand-new/</loc></url><url><loc>https://other.example/x/</loc></url></urlset>' );
+			}
+			if ( false !== strpos( $url, '/gone-page' ) ) {
+				return 404;
+			}
+			if ( false !== strpos( $url, '/en/old-page' ) ) {
+				return 500;
+			}
+			return 200;
+		}
+	);
+	$engine = new Engine();
+	try {
+		$engine->start( array( 'batch' => 1000, 'compare_urls' => $file ) );
+		$state = devorba_impf_finish( $engine );
+	} finally {
+		remove_filter( 'pre_http_request', $http, 10 );
+		remove_filter( 'devorba/import/verify_request_args', $args, 10 );
+	}
+	$v = $state['report']['verify'];
+
+	// Counts.
+	devorba_assert_eq( $v['counts']['links']['post_post']['ro'], array( 'expected' => 57, 'imported' => 57 ), 'post links: expected (orphan excluded) and imported' );
+	devorba_assert_eq( $v['counts']['links']['tax_category']['en'], array( 'expected' => 1, 'imported' => 1 ), 'term links counted' );
+	devorba_assert( $v['counts']['links_ok'], 'links match' );
+	devorba_assert_eq( array( $v['counts']['strings']['expected'], $v['counts']['strings']['imported'], $v['counts']['strings']['ok'] ), array( 2, 2, true ), 'strings counted' );
+	devorba_assert( isset( $v['counts']['slugs']['expected'], $v['counts']['slugs']['imported'] ), 'slugs counted' );
+
+	// Sampled URLs (requested first): 50 per language at most, published only, loopback with the right args.
+	$sample = array_slice( $seen, 0, 53 );
+	devorba_assert_eq( $v['urls']['ro']['checked'], 50, 'ro sample capped at 50' );
+	devorba_assert_eq( $v['urls']['en']['checked'], 3, 'en: post, page and category' );
+	devorba_assert_eq( $v['urls']['en']['ok'], 3, 'all en URLs answered 200' );
+	devorba_assert_eq( count( $seen ), 53 + 5 + 1 + 1, 'one request per sampled and listed URL, one same-host redirect hop, plus the sitemap' );
+	devorba_assert_eq( $sample[0][1]['timeout'], 10, 'timeout 10 s' );
+	devorba_assert_eq( $sample[0][1]['sslverify'], apply_filters( 'https_local_ssl_verify', false ), 'sslverify follows the site setting' );
+	devorba_assert_eq( $sample[0][1]['redirection'], 0, 'redirects are not followed (a moved URL is reported)' );
+	foreach ( $seen as $req ) {
+		devorba_assert( ! isset( $req[1]['headers']['X-DeVorba-Verify'] ), 'no token header is sent: ' . $req[0] );
+		devorba_assert_eq( $req[1]['headers']['Authorization'] ?? '', 'Basic c3RhZ2luZw==', 'the request args filter applies: ' . $req[0] );
+		devorba_assert_eq( $req[1]['redirection'], 0, 'redirects are followed by hand only: ' . $req[0] );
+		devorba_assert( false === strpos( $req[0], 'evil.example' ), 'off-host redirects are never followed' );
+	}
+	$urls = implode( ' ', array_column( $sample, 0 ) );
+	devorba_assert( false === strpos( $urls, 'impf-draft' ) && false === strpos( $urls, 'p=' . $ids['draft'] ), 'drafts are not sampled' );
+	devorba_assert( false !== strpos( $urls, get_permalink( $ids['page']['en'] ) ), 'the en page is sampled at its permalink' );
+	devorba_assert( false !== strpos( $urls, (string) get_term_link( devorba_test_term_by_tt( $ids['category']['en'] ) ) ), 'the en category is sampled' );
+
+	// Compare list: by path, scheme and host ignored; missing, non-200 and extra reported.
+	$c = $v['compare'];
+	devorba_assert_eq( array( $c['total'], $c['checked'], $c['ok'] ), array( 5, 5, 1 ), 'every listed URL checked' );
+	devorba_assert_eq( $c['missing'], array( '/gone-page' ), 'a 404 is missing' );
+	devorba_assert_eq( $c['non_200'], array( array( '/en/old-page', 500 ), array( '/offsite', 301 ) ), 'other codes (and off-host redirects) are reported with the code' );
+	devorba_assert_eq( $c['redirected'], array( array( '/old-redirect', $home . '/new-target/' ) ), 'a same-host redirect to a 200 is reported as redirected, with the final URL' );
+	devorba_assert_eq( $c['extra'], array( '/brand-new' ), 'URLs in the sitemap now but not in the list are extra (same host only)' );
+	devorba_assert( ! $v['ok'], 'problems make the verification fail' );
+
+	// Report saved, not autoloaded, JSON-encodable, with a text version.
+	$report = get_option( Engine::REPORT );
+	devorba_assert( is_array( $report ) && isset( $report['steps']['verify'], $report['text'] ), 'report saved with steps and text' );
+	devorba_assert( in_array( devorba_impf_autoload( Engine::REPORT ), array( 'no', 'off' ), true ), 'the report is not autoloaded' );
+	devorba_assert( false !== wp_json_encode( $report ), 'the report encodes as JSON' );
+	devorba_assert( false !== strpos( $report['text'], '/gone-page' ) && false !== strpos( $report['text'], 'post_post' ), 'the text report lists counts and problems' );
+	devorba_assert_eq( get_option( Verify::QUEUE ), false, 'the URL queue is removed at the end' );
+	devorba_assert_eq( get_option( Verify::COMPARE ), false, 'the compare list is removed at the end' );
+}
+
+function test_verify_extra_urls_do_not_fail() {
+	devorba_impf_steps();
+	devorba_impf_site();
+	$home = untrailingslashit( (string) get_option( 'home' ) );
+	$seen = array();
+	$http = devorba_impf_http(
+		$seen,
+		static function ( string $url ) use ( $home ) {
+			if ( false !== strpos( $url, '/wp-sitemap.xml' ) ) {
+				return array( 200, '<urlset><url><loc>' . $home . '/impf-post-ro/</loc></url><url><loc>' . $home . '/brand-new/</loc></url></urlset>' );
+			}
+			return 200;
+		}
+	);
+	try {
+		$engine = new Engine();
+		$engine->start( array( 'compare_urls' => array( '/impf-post-ro/' ) ) );
+		$v = devorba_impf_finish( $engine )['report']['verify'];
+	} finally {
+		remove_filter( 'pre_http_request', $http, 10 );
+	}
+	devorba_assert_eq( $v['compare']['extra'], array( '/brand-new' ), 'extra URLs are reported' );
+	devorba_assert( $v['ok'], 'but do not fail the verification' );
+}
+
+function test_verify_all_ok_and_time_boxed_batches() {
+	devorba_impf_steps();
+	devorba_impf_site();
+	$seen = array();
+	$http = devorba_impf_http( $seen );
+	$engine = new Engine();
+	try {
+		$engine->start( array( 'batch' => 2 ) );
+		$state = devorba_impf_finish( $engine );
+	} finally {
+		remove_filter( 'pre_http_request', $http, 10 );
+	}
+	$v = $state['report']['verify'];
+	devorba_assert( $v['ok'], 'a clean import verifies' );
+	devorba_assert_eq( $v['compare'], null, 'no compare list, no comparison' );
+	devorba_assert_eq( $v['urls']['ro']['checked'] + $v['urls']['en']['checked'], 6, 'both languages sampled' );
+	devorba_assert_eq( count( $seen ), 6, 'no sitemap fetched without a compare list' );
+}
+
+function test_refuses_after_migration() {
+	devorba_impf_steps();
+	devorba_impf_site();
+	$seen   = array();
+	$http   = devorba_impf_http( $seen );
+	$engine = new Engine();
+	try {
+		$engine->start( array() );
+		devorba_impf_finish( $engine );
+	} finally {
+		remove_filter( 'pre_http_request', $http, 10 );
+	}
+	$migrated = get_option( Checks::MIGRATED_OPTION );
+	devorba_assert( is_numeric( $migrated ) && abs( (int) $migrated - time() ) < 60, 'devorba_migrated_at is set to now' );
+	devorba_assert_eq( devorba_impf_reason( static function () { ( new Engine() )->start( array() ); } ), 'migrated', 'a new start is refused' );
+	devorba_assert( Checks::has_blocking( Checks::run() ), 'the checks block on a migrated site' );
+	devorba_assert( ! Checks::has_blocking( Checks::run( array( 'reset' => true ) ) ), 'unless the caller resets' );
+	devorba_assert_eq( devorba_impf_reason( array( $engine, 'cancel' ) ), 'finished', 'a finished import cannot be cancelled' );
+	$r = ( new ImportCommand() )->run_import( array() );
+	devorba_assert_eq( $r['exit'], 1, 'the CLI refuses on a migrated site' );
+	devorba_assert( (bool) get_option( Checks::MIGRATED_OPTION ), 'the refusal changed nothing' );
+}
+
+function test_reset_allows_reimport() {
+	global $wpdb;
+	devorba_impf_steps();
+	devorba_impf_site();
+	$seen = array();
+	$http = devorba_impf_http( $seen );
+	try {
+		$engine = new Engine();
+		$engine->start( array() );
+		devorba_impf_finish( $engine );
+		$links = (int) $wpdb->get_var( 'SELECT COUNT(*) FROM ' . Installer::table() );
+		devorba_assert_eq( devorba_impf_reason( static function () { ( new Engine() )->reset( false ); } ), 'confirm', 'reset needs the confirmation' );
+		( new Engine() )->reset( true );
+		devorba_assert_eq( get_option( Checks::MIGRATED_OPTION ), false, 'reset clears the migration marker' );
+		devorba_assert_eq( get_option( Engine::REPORT ), false, 'reset clears the old report' );
+		devorba_assert_eq( ( new Engine() )->state()['step'], '', 'reset clears the state' );
+		$engine = new Engine();
+		$engine->start( array() );
+		$state = devorba_impf_finish( $engine );
+	} finally {
+		remove_filter( 'pre_http_request', $http, 10 );
+	}
+	devorba_assert( $state['done'], 'the import runs again after a reset' );
+	devorba_assert_eq( (int) $wpdb->get_var( 'SELECT COUNT(*) FROM ' . Installer::table() ), $links, 'no duplicate links after a re-import' );
+	devorba_assert_eq( (int) $wpdb->get_var( 'SELECT COUNT(*) FROM ' . Store::strings_table() . " WHERE domain = 'theme'" ), 2, 'no duplicate strings after a re-import' );
+	devorba_assert( (bool) get_option( Checks::MIGRATED_OPTION ), 'migrated again' );
+}
+
+function test_cancel_restores_snapshot_keeps_wpml() {
+	global $wpdb;
+	devorba_impf_steps();
+	devorba_impf_site();
+	for ( $i = 0; $i < 5; $i++ ) {
+		Seed::string( 'theme', 'more' . $i, 'Mai ' . $i, array( 'en' => 'More ' . $i ) );
+	}
+	devorba_test_langs( array( 'ro', 'ru' ) );
+	$before = get_option( 'devorba_settings' );
+	$wpml   = devorba_impf_wpml_checksum();
+	$engine = new Engine();
+	$engine->start( array( 'batch' => 2, 'maintenance' => 1, 'compare_urls' => array( '/a/' ) ) );
+	for ( $i = 0; $i < 100 && 'strings' !== $engine->state()['step']; $i++ ) {
+		$engine->run_batch();
+	}
+	$engine->run_batch();
+	$state = $engine->state();
+	devorba_assert_eq( $state['step'], 'strings', 'cancelled during the strings step' );
+	devorba_assert( (int) $wpdb->get_var( 'SELECT COUNT(*) FROM ' . Store::strings_table() ) > 0, 'some strings were imported' );
+	devorba_assert( Maintenance::active(), 'maintenance on during the import' );
+
+	$engine->cancel();
+	devorba_assert_eq( get_option( 'devorba_settings' ), $before, 'settings restored from the snapshot' );
+	devorba_assert_eq( \DeVorba\Core\Settings::get()['languages'], array( 'ro', 'ru' ), 'the restored settings are served' );
+	foreach ( array( Installer::table(), Installer::import_log_table(), Store::translations_table() ) as $table ) {
+		devorba_assert_eq( (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$table}" ), 0, "{$table} emptied" );
+	}
+	devorba_assert_eq( (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM ' . Store::strings_table() . ' WHERE domain NOT IN ( %s, %s )', \DeVorba\Strings\Options::SITE_DOMAIN, \DeVorba\Strings\Widgets::DOMAIN ) ), 0, 'the imported strings are removed (only the site strings are registered again)' );
+	devorba_assert_eq( devorba_impf_wpml_checksum(), $wpml, 'WPML data untouched' );
+	devorba_assert( ! Maintenance::active(), 'cancel turns maintenance off' );
+	devorba_assert_eq( array( $engine->state()['step'], get_option( Engine::SNAPSHOT ), get_option( Verify::COMPARE ) ), array( '', false, false ), 'state, snapshot and compare list removed' );
+	devorba_assert_eq( get_option( Checks::MIGRATED_OPTION ), false, 'a cancelled import is not a migration' );
+}
+
+function test_cancel_rechecks_state_under_lock() {
+	global $wpdb;
+	devorba_impf_steps();
+	devorba_impf_site();
+	$engine = new Engine();
+	$engine->start( array() );
+	$engine->state(); // Cached: in progress.
+	// Another process finishes the import meanwhile (written past this process's cache).
+	$done         = $engine->state();
+	$done['step'] = Engine::DONE;
+	$done['done'] = true;
+	$wpdb->update( $wpdb->options, array( 'option_value' => maybe_serialize( $done ) ), array( 'option_name' => Engine::STATE ) );
+	$snapshot = get_option( Engine::SNAPSHOT );
+	devorba_assert_eq( devorba_impf_reason( array( $engine, 'cancel' ) ), 'finished', 'cancel re-reads the state under the lock and refuses a finished import' );
+	devorba_assert_eq( get_option( Engine::SNAPSHOT ), $snapshot, 'nothing was restored' );
+	devorba_assert_eq( get_transient( Engine::LOCK ), false, 'the lock is released' );
+}
+
+function test_lock_expired_row_deleted_only_if_still_expired() {
+	global $wpdb;
+	Seed::site();
+	$lock    = '_transient_' . Engine::LOCK;
+	$timeout = '_transient_timeout_' . Engine::LOCK;
+
+	// An expired lock is taken over.
+	set_transient( Engine::LOCK, 'crashed', 300 );
+	$wpdb->update( $wpdb->options, array( 'option_value' => (string) ( time() - 10 ) ), array( 'option_name' => $timeout ) );
+	wp_cache_flush();
+	( new Engine() )->start( array() );
+	devorba_assert_eq( get_transient( Engine::LOCK ), false, 'an expired lock does not block' );
+	$wpdb->query( $wpdb->prepare( "DELETE FROM {$wpdb->options} WHERE option_name = %s", Engine::STATE ) );
+	wp_cache_flush();
+
+	// Race: the lock expired, but another process renews it just before this one purges it.
+	set_transient( Engine::LOCK, 'crashed', 300 );
+	$wpdb->update( $wpdb->options, array( 'option_value' => (string) ( time() - 10 ) ), array( 'option_name' => $timeout ) );
+	wp_cache_flush();
+	$fired = false;
+	$race  = static function ( $sql ) use ( &$fired, $lock, $timeout ) {
+		global $wpdb;
+		if ( ! $fired && preg_match( '/^\s*DELETE\b/i', $sql ) && false !== strpos( $sql, $lock ) ) {
+			$fired = true;
+			// The other process: deletes the expired lock and takes it with a fresh timeout.
+			$wpdb->query( $wpdb->prepare( "UPDATE {$wpdb->options} SET option_value = %s WHERE option_name = %s", 'other-process', $lock ) );
+			$wpdb->query( $wpdb->prepare( "UPDATE {$wpdb->options} SET option_value = %s WHERE option_name = %s", (string) ( time() + 300 ), $timeout ) );
+		}
+		return $sql;
+	};
+	add_filter( 'query', $race );
+	try {
+		$reason = devorba_impf_reason( static function () { ( new Engine() )->start( array() ); } );
+	} finally {
+		remove_filter( 'query', $race );
+	}
+	devorba_assert( $fired, 'the purge ran' );
+	devorba_assert_eq( $reason, 'locked', 'a lock renewed by another process is not deleted' );
+	wp_cache_flush();
+	devorba_assert_eq( get_transient( Engine::LOCK ), 'other-process', 'the other process keeps its lock' );
+	delete_transient( Engine::LOCK );
+
+	// A live lock blocks; this process never deletes a lock it does not hold.
+	set_transient( Engine::LOCK, 'live', 300 );
+	devorba_assert_eq( devorba_impf_reason( static function () { ( new Engine() )->start( array() ); } ), 'locked', 'a live lock blocks' );
+	devorba_assert_eq( get_transient( Engine::LOCK ), 'live', 'the live lock is kept' );
+	delete_transient( Engine::LOCK );
+}
+
+function test_maintenance_503_and_auto_off() {
+	devorba_impf_steps();
+	devorba_impf_site();
+	$seen = array();
+	$http = devorba_impf_http( $seen );
+	try {
+		// Off unless asked for.
+		( new Engine() )->start( array( 'maintenance' => 0 ) );
+		devorba_assert( ! Maintenance::active(), 'no maintenance unless asked' );
+		( new Engine() )->cancel();
+
+		$engine = new Engine();
+		$engine->start( array( 'maintenance' => 1 ) );
+		devorba_assert( Maintenance::active(), 'maintenance on at start' );
+		devorba_assert_eq( has_action( 'template_redirect', array( Maintenance::class, 'maybe_block' ) ), 0, 'checked on template_redirect, priority 0' );
+
+		// A visitor gets 503 + Retry-After; the response is a minimal page.
+		wp_set_current_user( 0 );
+		$r = Maintenance::response();
+		devorba_assert_eq( array( $r['status'] ?? null, $r['headers']['Retry-After'] ?? null ), array( 503, '300' ), 'visitors get 503 with Retry-After: 300' );
+		devorba_assert( '' !== $r['message'], 'with a message' );
+		$died    = null;
+		$handler = static function () use ( &$died ) {
+			return static function ( $message, $title, $args ) use ( &$died ) {
+				$died = array( $message, $args['response'] ?? 0 );
+				throw new \RuntimeException( 'died' );
+			};
+		};
+		add_filter( 'wp_die_handler', $handler );
+		try {
+			Maintenance::maybe_block();
+		} catch ( \RuntimeException $e ) {
+			unset( $e );
+		} finally {
+			remove_filter( 'wp_die_handler', $handler );
+		}
+		devorba_assert_eq( $died[1] ?? null, 503, 'maybe_block stops the request with 503' );
+
+		// An administrator sees the site.
+		$admin = (int) get_users( array( 'role' => 'administrator', 'number' => 1, 'fields' => 'ID' ) )[0];
+		wp_set_current_user( $admin );
+		devorba_assert_eq( Maintenance::response(), null, 'administrators pass' );
+		wp_set_current_user( 0 );
+
+		// No header lets a visitor through.
+		$_SERVER['HTTP_X_DEVORBA_VERIFY'] = 'anything';
+		devorba_assert( null !== Maintenance::response(), 'a request header does not bypass maintenance' );
+		unset( $_SERVER['HTTP_X_DEVORBA_VERIFY'] );
+
+		// Auto-off after two hours without engine activity.
+		$state            = get_option( Engine::STATE );
+		$state['updated'] = time() - 2 * HOUR_IN_SECONDS - 5;
+		update_option( Engine::STATE, $state, false );
+		update_option( Maintenance::OPTION, time() - 3 * HOUR_IN_SECONDS, true );
+		devorba_assert_eq( Maintenance::response(), null, 'stale maintenance is not served' );
+		devorba_assert( ! Maintenance::active(), 'and is turned off' );
+
+		// A successful batch turns it back on; a failing step turns it off.
+		$engine->run_batch();
+		devorba_assert( Maintenance::active(), 'a batch of a maintenance import turns it back on' );
+		Engine::register_step(
+			'translations',
+			static function () {
+				throw new \RuntimeException( 'boom' );
+			}
+		);
+		devorba_assert_eq( devorba_impf_reason( array( $engine, 'run_batch' ) ), 'step_failed', 'the step fails' );
+		devorba_assert( ! Maintenance::active(), 'a failure turns maintenance off' );
+
+		// The data steps keep it on; it goes off when the verify step starts (URL checks can be
+		// long, the data is in place) and a verify batch does not turn it back on.
+		devorba_impf_steps();
+		$engine->run_batch();
+		devorba_assert( Maintenance::active(), 'resumed with maintenance' );
+		for ( $i = 0; $i < 100 && 'verify' !== $engine->state()['step']; $i++ ) {
+			devorba_assert( Maintenance::active(), 'on during ' . $engine->state()['step'] );
+			$engine->run_batch();
+		}
+		devorba_assert_eq( $engine->state()['step'], 'verify', 'reached verify' );
+		devorba_assert( ! Maintenance::active(), 'off as soon as the verify step starts' );
+		$state = $engine->run_batch();
+		devorba_assert( empty( $state['done'] ) && ! Maintenance::active(), 'a verify batch keeps it off' );
+		devorba_impf_finish( $engine );
+		devorba_assert( ! Maintenance::active(), 'off at the end' );
+	} finally {
+		remove_filter( 'pre_http_request', $http, 10 );
+		devorba_impf_steps();
+	}
+}
+
+function test_finish_flushes_rules_and_caches() {
+	devorba_impf_steps();
+	devorba_impf_site();
+	$seen = array();
+	$http = devorba_impf_http( $seen );
+	update_option( 'rewrite_rules', array( 'stale/?$' => 'index.php' ) );
+	$version = Store::version();
+	try {
+		$engine = new Engine();
+		$engine->start( array() );
+		devorba_impf_finish( $engine );
+	} finally {
+		remove_filter( 'pre_http_request', $http, 10 );
+	}
+	$rules = get_option( 'rewrite_rules' );
+	devorba_assert( ! is_array( $rules ) || ! isset( $rules['stale/?$'] ), 'the rewrite rules were regenerated' );
+	devorba_assert( Store::version() !== $version, 'the strings cache version moved' );
+	devorba_assert_eq( Store::map( 'en' )['theme']['']['hello'] ?? null, 'Hello', 'imported strings are served' );
+}
+
+function test_cli_full_import_on_seed() {
+	global $wpdb;
+	devorba_impf_steps();
+	devorba_impf_site();
+	$file = wp_tempnam( 'devorba-urls' );
+	file_put_contents( $file, "# captured\nhttps://live.example/impf-post-ro/\n\nhttp://live.example/impf-page-ro\n" );
+	$seen      = array();
+	$http      = devorba_impf_http( $seen );
+	$confirmed = 0;
+	$progress  = array();
+	try {
+		$cmd = new ImportCommand();
+		$r   = $cmd->run_import(
+			array(
+				'batch'        => '1',
+				'compare-urls' => $file,
+			),
+			array(
+				'confirm'  => static function () use ( &$confirmed ) {
+					$confirmed++;
+				},
+				'progress' => static function ( array $state ) use ( &$progress ) {
+					$progress[] = $state['step'];
+				},
+			)
+		);
+	} finally {
+		remove_filter( 'pre_http_request', $http, 10 );
+		unlink( $file );
+	}
+	devorba_assert_eq( $r['exit'], 0, 'the full import exits 0' );
+	devorba_assert_eq( $confirmed, 1, 'the confirmation is asked once, after the checks' );
+	devorba_assert_eq( end( $progress ), 'done', 'progress reported until done' );
+	devorba_assert( count( $progress ) > 6, 'one progress call per batch (batch=1)' );
+	devorba_assert_eq( $r['report']['steps']['verify']['compare']['ok'], 2, 'the compare file was used' );
+	devorba_assert( (bool) get_option( Checks::MIGRATED_OPTION ), 'migrated' );
+	devorba_assert_eq( (int) $wpdb->get_var( 'SELECT COUNT(*) FROM ' . Installer::table() ), 7, 'links imported' );
+	devorba_assert( ! Maintenance::active(), 'maintenance off at the end' );
+	$rules = (array) get_option( 'rewrite_rules' );
+	devorba_assert( (bool) preg_grep( '/^\(?en/', array_keys( $rules ) ), 'rewrite rules have the language prefixes' );
+
+	// Again: refused (migrated); --reset re-imports.
+	devorba_assert_eq( $cmd->run_import( array() )['exit'], 1, 'a second import is refused' );
+	$http = devorba_impf_http( $seen );
+	try {
+		$r = $cmd->run_import( array( 'reset' => true, 'no-maintenance' => true ) );
+	} finally {
+		remove_filter( 'pre_http_request', $http, 10 );
+	}
+	devorba_assert_eq( $r['exit'], 0, '--reset re-imports' );
+	devorba_assert_eq( (int) $wpdb->get_var( 'SELECT COUNT(*) FROM ' . Installer::table() ), 7, 'no duplicates after --reset' );
+
+	// A missing compare file fails before anything is written.
+	( new Engine() )->reset( true );
+	$r = $cmd->run_import( array( 'compare-urls' => '/nonexistent/devorba.txt' ) );
+	devorba_assert_eq( array( $r['exit'], ( new Engine() )->state()['step'] ), array( 1, '' ), 'an unreadable compare file fails before the start' );
+
+	// Verification problems: finished, exit 2.
+	$http = devorba_impf_http(
+		$seen,
+		static function () {
+			return 404;
+		}
+	);
+	try {
+		$r = $cmd->run_import( array() );
+	} finally {
+		remove_filter( 'pre_http_request', $http, 10 );
+	}
+	devorba_assert_eq( array( $r['exit'], (bool) get_option( Checks::MIGRATED_OPTION ) ), array( 2, true ), 'verification problems exit 2, the import is finished' );
+
+	// The real command in a fresh process: the committed test site has no WPML data.
+	$wp  = 'wp --path=' . escapeshellarg( rtrim( ABSPATH, '/' ) );
+	$out = array();
+	exec( $wp . ' devorba import-wpml --yes 2>&1; echo "EXIT=$?"', $out );
+	$out = implode( "\n", $out );
+	devorba_assert( false !== strpos( $out, 'EXIT=1' ), 'the import exits non-zero when a check blocks' );
+	devorba_assert( ! preg_match( '/(Fatal error|Warning|Notice|Deprecated): .* on line \d+/', $out ), 'no PHP errors' );
+	$out = array();
+	exec( $wp . ' devorba capture-urls 2>&1; echo "EXIT=$?"', $out );
+	devorba_assert( false !== strpos( implode( "\n", $out ), 'EXIT=1' ), 'capture-urls needs --file' );
+}
+
+function test_capture_urls_from_sitemap() {
+	$seen = array();
+	$http = devorba_impf_http(
+		$seen,
+		static function ( string $url ) {
+			switch ( $url ) {
+				case 'https://src.example/wp-sitemap.xml':
+					return 404;
+				case 'https://src.example/sitemap_index.xml':
+					return array( 200, '<?xml version="1.0"?><sitemapindex><sitemap><loc>https://src.example/post-sitemap.xml</loc></sitemap><sitemap><loc><![CDATA[https://src.example/page-sitemap.xml]]></loc></sitemap><sitemap><loc>https://evil.example/s.xml</loc></sitemap><sitemap><loc>https://src.example/sitemap_index.xml</loc></sitemap></sitemapindex>' );
+				case 'https://src.example/post-sitemap.xml':
+					return array( 200, '<urlset><url><loc>https://src.example/a/</loc></url><url><loc>https://src.example/en/a/?x=1&amp;y=2</loc></url><url><loc>https://other.example/z/</loc></url></urlset>' );
+				case 'https://src.example/page-sitemap.xml':
+					return array( 200, '<urlset><url><loc>https://src.example/a/</loc></url><url><loc>https://src.example/ru/%D0%B4/</loc></url></urlset>' );
+			}
+			return 500;
+		}
+	);
+	try {
+		$r     = Verify::capture( 'https://src.example/' );
+		$small = Verify::capture( 'https://src.example', array( 'max' => 2 ) );
+		$file  = wp_tempnam( 'devorba-capture' );
+		$cli   = ( new ImportCommand() )->run_capture( array( 'file' => $file, 'from' => 'https://src.example' ) );
+		$lines = file( $file, FILE_IGNORE_NEW_LINES );
+		unlink( $file );
+	} finally {
+		remove_filter( 'pre_http_request', $http, 10 );
+	}
+	devorba_assert_eq( $r['urls'], array( 'https://src.example/a/', 'https://src.example/en/a/?x=1&y=2', 'https://src.example/ru/%D0%B4/' ), 'unique same-host URLs from every sitemap of the index' );
+	devorba_assert( $r['complete'], 'complete' );
+	foreach ( $seen as $req ) {
+		devorba_assert( false === strpos( $req[0], 'evil.example' ), 'sitemaps on other hosts are never fetched' );
+		devorba_assert_eq( $req[1]['timeout'], 10, 'timeout 10 s' );
+	}
+	devorba_assert_eq( array( count( $small['urls'] ), $small['complete'] ), array( 2, false ), 'max URLs respected and reported' );
+	devorba_assert_eq( array( $cli['exit'], $lines ), array( 0, $r['urls'] ), 'the command writes one URL per line' );
+
+	devorba_assert_eq( Verify::normalize_url( 'HTTP://Live.Example/En/Despre/#top' ), '/En/Despre', 'host, scheme, fragment and trailing slash ignored' );
+	devorba_assert_eq( Verify::normalize_url( 'https://x.example' ), '/', 'the home is /' );
+	devorba_assert_eq( Verify::normalize_url( '/ru/%D0%B4/?b=1' ), '/ru/д?b=1', 'percent-encoding decoded, query kept' );
+	devorba_assert_eq( Verify::normalize_url( 'not a url at all' ), '', 'garbage is dropped' );
+
+	$none = array();
+	$http = devorba_impf_http(
+		$none,
+		static function () {
+			return 404;
+		}
+	);
+	try {
+		$r = Verify::capture( 'https://src.example' );
+	} finally {
+		remove_filter( 'pre_http_request', $http, 10 );
+	}
+	devorba_assert_eq( array( $r['urls'], $r['complete'] ), array( array(), false ), 'no sitemap: nothing captured, reported incomplete' );
+}
+
+/**
+ * A pilot migration (site in a sub folder): a WordPress in a sub folder serves its sitemap under that
+ * folder, not at the root of the host.
+ */
+function test_capture_urls_of_a_site_in_a_sub_folder() {
+	$seen = array();
+	$http = devorba_impf_http(
+		$seen,
+		static function ( string $url ) {
+			switch ( $url ) {
+				case 'http://localhost:8888/site/sitemap_index.xml':
+					return array( 200, '<sitemapindex><sitemap><loc>http://localhost:8888/site/page-sitemap.xml</loc></sitemap></sitemapindex>' );
+				case 'http://localhost:8888/site/page-sitemap.xml':
+					return array( 200, '<urlset><url><loc>http://localhost:8888/site/</loc></url><url><loc>http://localhost:8888/site/en/about/</loc></url></urlset>' );
+			}
+			return 404;
+		}
+	);
+	try {
+		$r     = Verify::capture( 'http://localhost:8888/site' );
+		$slash = Verify::capture( 'http://localhost:8888/site/' );
+	} finally {
+		remove_filter( 'pre_http_request', $http, 10 );
+	}
+	devorba_assert_eq( $r['sitemap'], 'http://localhost:8888/site/sitemap_index.xml', 'the sitemap is looked up under the site folder' );
+	devorba_assert_eq( $r['urls'], array( 'http://localhost:8888/site/', 'http://localhost:8888/site/en/about/' ), 'URLs of a sub folder site captured' );
+	devorba_assert_eq( $slash['urls'], $r['urls'], 'trailing slash on --from makes no difference' );
+}
+
+function test_finish_failure_keeps_state_recoverable() {
+	devorba_impf_steps();
+	devorba_impf_site();
+	$seen  = array();
+	$http  = devorba_impf_http( $seen );
+	$boom  = static function () {
+		throw new \RuntimeException( 'disk full' );
+	};
+	add_filter( 'pre_update_option_' . Engine::REPORT, $boom );
+	try {
+		$engine = new Engine();
+		$engine->start( array( 'maintenance' => 1, 'compare_urls' => array( '/impf-post-ro/' ) ) );
+		$reason = '';
+		for ( $i = 0; $i < 100 && '' === $reason; $i++ ) {
+			$reason = devorba_impf_reason( array( $engine, 'run_batch' ) );
+		}
+		devorba_assert_eq( $reason, 'finish_failed', 'a failing finish is reported' );
+		$state = ( new Engine() )->state();
+		devorba_assert_eq( array( $state['step'], $state['done'] ), array( 'verify', false ), 'the saved state is not done (recoverable)' );
+		devorba_assert( false !== strpos( (string) end( $state['log'] ), 'disk full' ), 'the failure is logged' );
+		devorba_assert( ! Maintenance::active(), 'maintenance is off' );
+		devorba_assert_eq( get_option( Checks::MIGRATED_OPTION ), false, 'not marked migrated' );
+		devorba_assert_eq( get_transient( Engine::LOCK ), false, 'the lock is released' );
+
+		// The CLI reports it cleanly (exit 1), without a fatal.
+		$r = ( new ImportCommand() )->run_import( array() );
+		devorba_assert_eq( $r['exit'], 1, 'the CLI exits 1 when finishing fails' );
+		devorba_assert( false !== strpos( $r['message'], 'disk full' ), 'with the reason' );
+
+		remove_filter( 'pre_update_option_' . Engine::REPORT, $boom );
+		$state = devorba_impf_finish( $engine );
+	} finally {
+		remove_filter( 'pre_update_option_' . Engine::REPORT, $boom );
+		remove_filter( 'pre_http_request', $http, 10 );
+	}
+	devorba_assert( $state['done'] && (bool) get_option( Checks::MIGRATED_OPTION ), 'a resumed run finishes' );
+	devorba_assert_eq( $state['report']['verify']['compare']['ok'] ?? null, 1, 'the compare list survived the failed finish' );
+}
+
+function test_cli_catches_any_error() {
+	devorba_impf_steps();
+	devorba_impf_site();
+	$seen = array();
+	$http = devorba_impf_http( $seen );
+	try {
+		$r = ( new ImportCommand() )->run_import(
+			array(),
+			array(
+				'progress' => static function () {
+					throw new \LogicException( 'unexpected' );
+				},
+			)
+		);
+	} finally {
+		remove_filter( 'pre_http_request', $http, 10 );
+	}
+	devorba_assert_eq( $r['exit'], 1, 'any error exits 1' );
+	devorba_assert( false !== strpos( $r['message'], 'unexpected' ), 'with its message' );
+}
+
+function test_cli_reset_after_checks_and_confirmations() {
+	devorba_impf_steps();
+	devorba_impf_site();
+	update_option( Checks::MIGRATED_OPTION, 123 );
+	update_option( Engine::REPORT, array( 'old' => 1 ), false );
+	$cmd   = new ImportCommand();
+	$asked = array();
+	$hooks = array(
+		'confirm_reset' => static function () use ( &$asked ) {
+			$asked[] = 'reset:' . get_option( Checks::MIGRATED_OPTION );
+		},
+		'confirm'       => static function () use ( &$asked ) {
+			$asked[] = 'backup:' . get_option( Checks::MIGRATED_OPTION );
+		},
+	);
+
+	// A blocking check (other than "migrated"): nothing asked, nothing reset.
+	update_option( 'icl_sitepress_version', '4.2.0' );
+	$r = $cmd->run_import( array( 'reset' => true ), $hooks );
+	devorba_assert_eq( array( $r['exit'], $asked, get_option( Checks::MIGRATED_OPTION ) ), array( 1, array(), 123 ), 'checks first: no question, no reset' );
+	update_option( 'icl_sitepress_version', '4.8.1' );
+
+	// The reset question declined (WP-CLI exits; here it throws): nothing reset.
+	$decline = $hooks;
+	$decline['confirm_reset'] = static function () {
+		throw new \RuntimeException( 'declined' );
+	};
+	$r = $cmd->run_import( array( 'reset' => true ), $decline );
+	devorba_assert_eq( array( $r['exit'], get_option( Checks::MIGRATED_OPTION ), get_option( Engine::REPORT ) ), array( 1, 123, array( 'old' => 1 ) ), 'a declined reset changes nothing' );
+
+	// The backup question declined: nothing reset either.
+	$decline                  = $hooks;
+	$decline['confirm']       = static function () {
+		throw new \RuntimeException( 'declined' );
+	};
+	$r = $cmd->run_import( array( 'reset' => true ), $decline );
+	devorba_assert_eq( array( $r['exit'], get_option( Checks::MIGRATED_OPTION ) ), array( 1, 123 ), 'a declined backup confirmation changes nothing' );
+	devorba_assert_eq( $asked, array( 'reset:123' ), 'the reset question comes before the backup one' );
+	$asked = array();
+
+	// Both given: reset just before the start.
+	$seen = array();
+	$http = devorba_impf_http( $seen );
+	try {
+		$r = $cmd->run_import( array( 'reset' => true ), $hooks );
+	} finally {
+		remove_filter( 'pre_http_request', $http, 10 );
+	}
+	devorba_assert_eq( $asked, array( 'reset:123', 'backup:123' ), 'both questions asked, in order, before the reset' );
+	devorba_assert_eq( $r['exit'], 0, 'the re-import runs' );
+	devorba_assert( (int) get_option( Checks::MIGRATED_OPTION ) > 123, 'migrated again, now' );
+}
+
+function test_lock_lone_expired_timeout_no_double_acquire() {
+	global $wpdb;
+	Seed::site();
+	$lock    = '_transient_' . Engine::LOCK;
+	$timeout = '_transient_timeout_' . Engine::LOCK;
+	// A timeout row left alone by a crash, in the past; no lock row.
+	$wpdb->insert( $wpdb->options, array( 'option_name' => $timeout, 'option_value' => (string) ( time() - 100 ), 'autoload' => 'no' ) );
+	wp_cache_flush();
+	// Right after this process inserts its lock row (its old timeout row still in the past),
+	// another process tries to take the lock.
+	$fired  = false;
+	$second = null;
+	$race   = static function ( $sql ) use ( &$fired, &$second, $lock ) {
+		if ( ! $fired && 0 === strpos( ltrim( $sql ), 'SELECT option_value' ) && false !== strpos( $sql, "'" . $lock . "'" ) ) {
+			$fired  = true;
+			$second = devorba_impf_reason( static function () { ( new Engine() )->start( array() ); } );
+		}
+		return $sql;
+	};
+	add_filter( 'query', $race );
+	try {
+		$first = devorba_impf_reason( static function () { ( new Engine() )->start( array() ); } );
+	} finally {
+		remove_filter( 'query', $race );
+	}
+	devorba_assert( $fired, 'the race ran' );
+	devorba_assert_eq( $second, 'locked', 'the other process does not purge a fresh lock row whose timeout row is old' );
+	devorba_assert_eq( $first, '', 'this process keeps the lock it took' );
+}
+
+function test_capture_follows_same_host_redirects_only() {
+	$seen = array();
+	$http = devorba_impf_http(
+		$seen,
+		static function ( string $url ) {
+			switch ( $url ) {
+				case 'https://src.example/wp-sitemap.xml':
+					return array( 301, '', array( 'location' => '/moved-index.xml' ) );
+				case 'https://src.example/moved-index.xml':
+					return array( 200, '<sitemapindex><sitemap><loc>https://src.example/a.xml</loc></sitemap><sitemap><loc>https://src.example/b.xml</loc></sitemap><sitemap><loc>https://src.example/loop.xml</loc></sitemap></sitemapindex>' );
+				case 'https://src.example/a.xml':
+					return array( 200, '<urlset><url><loc>https://src.example/a/</loc></url></urlset>' );
+				case 'https://src.example/b.xml':
+					return array( 302, '', array( 'location' => 'https://evil.example/b.xml' ) );
+				case 'https://src.example/loop.xml':
+					return array( 302, '', array( 'location' => 'https://src.example/loop.xml?n=' . wp_rand() ) );
+			}
+			if ( 0 === strpos( $url, 'https://src.example/loop.xml' ) ) {
+				return array( 302, '', array( 'location' => 'https://src.example/loop.xml?n=' . wp_rand() ) );
+			}
+			return 500;
+		}
+	);
+	try {
+		$r = Verify::capture( 'https://src.example' );
+	} finally {
+		remove_filter( 'pre_http_request', $http, 10 );
+	}
+	devorba_assert_eq( $r['urls'], array( 'https://src.example/a/' ), 'same-host redirects followed' );
+	devorba_assert( ! $r['complete'], 'a sitemap behind an off-host redirect or a redirect loop makes the list incomplete' );
+	$loops = 0;
+	foreach ( $seen as $req ) {
+		devorba_assert( false === strpos( $req[0], 'evil.example' ), 'never requested off-host: ' . $req[0] );
+		devorba_assert_eq( $req[1]['redirection'], 0, 'WordPress never follows redirects itself' );
+		devorba_assert( ! isset( $req[1]['headers']['X-DeVorba-Verify'] ), 'no token header' );
+		$loops += 0 === strpos( $req[0], 'https://src.example/loop.xml' ) ? 1 : 0;
+	}
+	devorba_assert_eq( $loops, 4, 'at most 3 redirect hops' );
+}
+
+/**
+ * Run batches until the engine reaches $step (or is done).
+ */
+function devorba_impf_until( Engine $engine, string $step ): array {
+	$state = $engine->state();
+	for ( $i = 0; $i < 500 && $step !== $state['step'] && empty( $state['done'] ); $i++ ) {
+		$state = $engine->run_batch();
+	}
+	devorba_assert_eq( $state['step'], $step, 'the import reached step ' . $step );
+	return $state;
+}
+
+function test_verify_ignores_strings_and_links_added_during_import() {
+	global $wpdb;
+	devorba_impf_steps();
+	devorba_impf_site();
+	$seen = array();
+	$http = devorba_impf_http( $seen );
+	try {
+		$engine = new Engine();
+		$engine->start( array( 'batch' => 1000 ) );
+		// A plugin registers strings on every request (compat icl_register_string, site options):
+		// one before the strings step with a key WPML also has, one unknown to WPML.
+		Store::register( 'theme', 'hello', 'Salut' );
+		Store::register( 'quiz-master-next', 'Quiz title', 'Titlu quiz' );
+		devorba_impf_until( $engine, 'verify' );
+		// More strings and an editor's new post (with its own link) before verify prepares.
+		Store::register( 'quiz-master-next', 'Quiz button', 'Buton' );
+		$post = (int) wp_insert_post( array( 'post_title' => 'Impf editor post', 'post_status' => 'draft' ) );
+		\DeVorba\Core\Translations::set( 'post_post', $post, 'ro' );
+		$state = devorba_impf_finish( $engine );
+	} finally {
+		remove_filter( 'pre_http_request', $http, 10 );
+	}
+	$v = $state['report']['verify'];
+	devorba_assert_eq( array( $v['counts']['strings']['expected'], $v['counts']['strings']['imported'] ), array( 2, 2 ), 'only the keys the strings step imported are counted' );
+	devorba_assert( $v['counts']['strings']['ok'], 'strings registered during the import do not fail the counts' );
+	devorba_assert_eq( $v['counts']['strings']['extra'], 2, 'they are reported as extra (informative)' );
+	devorba_assert( $v['counts']['links_ok'], 'a link created during the import does not fail the counts' );
+	devorba_assert_eq( $v['counts']['links']['post_post']['ro'], array( 'expected' => 2, 'imported' => 2 ), 'the editor post is not counted as imported' );
+	devorba_assert_eq( $v['counts']['links_extra'], 1, 'it is reported as an extra link' );
+	devorba_assert( $v['ok'], 'the verification passes' );
+	$text = get_option( Engine::REPORT )['text'];
+	devorba_assert( false !== strpos( $text, 'not from WPML' ), 'the text report mentions the extras' );
+}
+
+function test_verify_still_fails_on_a_missing_string() {
+	global $wpdb;
+	devorba_impf_steps();
+	devorba_impf_site();
+	$seen = array();
+	$http = devorba_impf_http( $seen );
+	try {
+		$engine = new Engine();
+		$engine->start( array( 'batch' => 1000 ) );
+		devorba_impf_until( $engine, 'verify' );
+		// An imported string disappears, and another one is registered: the totals match, the keys do not.
+		$wpdb->delete( Store::strings_table(), array( 'name' => 'bye' ) );
+		Store::register( 'quiz-master-next', 'Quiz title', 'Titlu quiz' );
+		$state = devorba_impf_finish( $engine );
+	} finally {
+		remove_filter( 'pre_http_request', $http, 10 );
+	}
+	$v = $state['report']['verify'];
+	devorba_assert_eq( array( $v['counts']['strings']['expected'], $v['counts']['strings']['imported'], $v['counts']['strings']['ok'] ), array( 2, 1, false ), 'a missing imported string still fails' );
+	devorba_assert( ! $v['ok'], 'the verification fails' );
+}
+
+function test_site_strings_registered_after_finish_and_cancel() {
+	global $wpdb;
+	devorba_impf_steps();
+	devorba_impf_site();
+	update_option( 'blogname', 'Impf Site' );
+	update_option( 'blogdescription', 'Impf tagline' );
+	$site = static function (): array {
+		global $wpdb;
+		return array_map( 'strval', (array) $wpdb->get_col( $wpdb->prepare( 'SELECT name FROM ' . Store::strings_table() . " WHERE domain = %s AND name IN ( 'Blog Title', 'Tagline' ) ORDER BY name", \DeVorba\Strings\Options::SITE_DOMAIN ) ) );
+	};
+	\DeVorba\Strings\Options::register_all();
+	devorba_assert_eq( $site(), array( 'Blog Title', 'Tagline' ), 'sanity: the site strings are registered before the import' );
+	$seen = array();
+	$http = devorba_impf_http( $seen );
+	try {
+		$engine = new Engine();
+		$engine->start( array() );
+		devorba_assert_eq( $site(), array(), 'sanity: start empties the strings table' );
+		devorba_impf_finish( $engine );
+		devorba_assert_eq( $site(), array( 'Blog Title', 'Tagline' ), 'the site title and tagline are registered again when the import finishes' );
+		devorba_assert_eq( (int) $wpdb->get_var( 'SELECT COUNT(*) FROM ' . Store::strings_table() . " WHERE domain = 'theme'" ), 2, 'the imported strings are kept' );
+
+		( new Engine() )->reset( true );
+		$engine = new Engine();
+		$engine->start( array() );
+		devorba_assert_eq( $site(), array(), 'sanity: a new start empties the strings table' );
+		$engine->cancel();
+	} finally {
+		remove_filter( 'pre_http_request', $http, 10 );
+	}
+	devorba_assert_eq( $site(), array( 'Blog Title', 'Tagline' ), 'the site strings are registered again on cancel' );
+}
+
+function test_restart_resets_and_starts_under_one_lock() {
+	devorba_impf_steps();
+	devorba_impf_site();
+	$seen = array();
+	$http = devorba_impf_http( $seen );
+	try {
+		$engine = new Engine();
+		$engine->start( array() );
+		devorba_impf_finish( $engine );
+		$migrated = get_option( Checks::MIGRATED_OPTION );
+		$report   = get_option( Engine::REPORT );
+
+		devorba_assert_eq( devorba_impf_reason( static function () { ( new Engine() )->restart( false, array() ); } ), 'confirm', 'restart needs the confirmation' );
+
+		// The start part fails: the migration marker and the report survive.
+		$boom = static function () {
+			throw new \RuntimeException( 'disk full' );
+		};
+		add_filter( 'pre_update_option_' . Engine::SNAPSHOT, $boom );
+		$failed = '';
+		try {
+			( new Engine() )->restart( true, array() );
+		} catch ( \RuntimeException $e ) {
+			$failed = $e->getMessage();
+		} finally {
+			remove_filter( 'pre_update_option_' . Engine::SNAPSHOT, $boom );
+		}
+		devorba_assert_eq( $failed, 'disk full', 'the failure reaches the caller' );
+		devorba_assert_eq( get_option( Checks::MIGRATED_OPTION ), $migrated, 'the migration marker is kept' );
+		devorba_assert_eq( get_option( Engine::REPORT ), $report, 'the report is kept' );
+		devorba_assert( ( new Engine() )->state()['done'], 'the finished state is kept' );
+		devorba_assert_eq( get_transient( Engine::LOCK ), false, 'the lock is released' );
+
+		// Another process holds the lock: nothing is reset.
+		set_transient( Engine::LOCK, 'another-runner', 300 );
+		devorba_assert_eq( devorba_impf_reason( static function () { ( new Engine() )->restart( true, array() ); } ), 'locked', 'restart refuses while locked' );
+		delete_transient( Engine::LOCK );
+		devorba_assert_eq( get_option( Checks::MIGRATED_OPTION ), $migrated, 'a locked restart changes nothing' );
+
+		( new Engine() )->restart( true, array( 'batch' => 7 ) );
+		$state = ( new Engine() )->state();
+		devorba_assert_eq( array( $state['step'], $state['done'], $state['opts']['batch'] ), array( 'settings', false, 7 ), 'restart starts a new import' );
+		devorba_assert_eq( array( get_option( Checks::MIGRATED_OPTION ), get_option( Engine::REPORT ) ), array( false, false ), 'and clears the marker and the old report' );
+		$state = devorba_impf_finish( new Engine() );
+	} finally {
+		remove_filter( 'pre_http_request', $http, 10 );
+	}
+	devorba_assert( $state['done'] && (bool) get_option( Checks::MIGRATED_OPTION ), 'the restarted import finishes' );
+}
+
+function test_cli_reset_uses_restart() {
+	devorba_impf_steps();
+	devorba_impf_site();
+	$seen = array();
+	$http = devorba_impf_http( $seen );
+	try {
+		$engine = new Engine();
+		$engine->start( array() );
+		devorba_impf_finish( $engine );
+		$migrated = get_option( Checks::MIGRATED_OPTION );
+		$boom     = static function () {
+			throw new \RuntimeException( 'disk full' );
+		};
+		add_filter( 'pre_update_option_' . Engine::SNAPSHOT, $boom );
+		try {
+			$r = ( new ImportCommand() )->run_import( array( 'reset' => true ) );
+		} finally {
+			remove_filter( 'pre_update_option_' . Engine::SNAPSHOT, $boom );
+		}
+	} finally {
+		remove_filter( 'pre_http_request', $http, 10 );
+	}
+	devorba_assert_eq( $r['exit'], 1, 'the CLI reports the failed start' );
+	devorba_assert_eq( get_option( Checks::MIGRATED_OPTION ), $migrated, 'the CLI kept the migration marker' );
+	devorba_assert( false !== get_option( Engine::REPORT ), 'and the report' );
+}
+
+function test_unregistered_step_fails_outside_tests() {
+	Engine::reset_steps();
+	try {
+		$step = ( new \ReflectionMethod( Engine::class, 'step_callable' ) );
+		$step->setAccessible( true );
+		$state = call_user_func( $step->invoke( null, 'acf' ), array( 'cursor' => 0 ), 10 );
+	} finally {
+		devorba_impf_steps();
+	}
+	devorba_assert( ! empty( $state['step_complete'] ), 'under the test runner an unregistered step is a no-op' );
+	$code = 'DeVorba\\Import\\Engine::reset_steps(); $m = new ReflectionMethod( "DeVorba\\\\Import\\\\Engine", "step_callable" ); $m->setAccessible( true ); try { $m->invoke( null, "acf" ); echo "[no-op]"; } catch ( \\Throwable $e ) { echo "[threw:" . get_class( $e ) . "]"; }';
+	devorba_assert_eq( devorba_test_subprocess( $code ), '[threw:LogicException]', 'on a real site an unregistered step throws (never a silent "done")' );
+}
+
+function test_restart_drops_the_marker_before_emptying_the_tables() {
+	devorba_impf_steps();
+	devorba_impf_site();
+	$seen = array();
+	$http = devorba_impf_http( $seen );
+	try {
+		$engine = new Engine();
+		$engine->start( array() );
+		devorba_impf_finish( $engine );
+		devorba_assert( (bool) get_option( Checks::MIGRATED_OPTION ), 'sanity: migrated' );
+		// The request dies at the first DELETE of a DeVorba table.
+		$table = Installer::table();
+		$boom  = static function ( $query ) use ( $table ) {
+			if ( 0 === strpos( $query, 'DELETE FROM ' . $table ) ) {
+				throw new \RuntimeException( 'request killed' );
+			}
+			return $query;
+		};
+		add_filter( 'query', $boom );
+		$failed = '';
+		try {
+			( new Engine() )->restart( true, array() );
+		} catch ( \RuntimeException $e ) {
+			$failed = $e->getMessage();
+		} finally {
+			remove_filter( 'query', $boom );
+		}
+	} finally {
+		remove_filter( 'pre_http_request', $http, 10 );
+	}
+	devorba_assert_eq( $failed, 'request killed', 'sanity: the restart died while emptying the tables' );
+	devorba_assert_eq( get_option( Checks::MIGRATED_OPTION ), false, 'the site is no longer marked migrated once its DeVorba data may be gone' );
+	devorba_assert_eq( get_option( Engine::REPORT ), false, 'the old report is gone too' );
+	devorba_assert( in_array( 'not_migrated', array_column( ( new \DeVorba\Import\Cleanup() )->blockers(), 'reason' ), true ), 'the WPML data cannot be deleted' );
+}

@@ -1,0 +1,354 @@
+<?php
+use DeVorba\Core\Settings;
+use DeVorba\Import\Engine;
+use DeVorba\Import\Steps\SettingsStep;
+use DeVorba\Tests\Wpml\Seed;
+
+require_once __DIR__ . '/../fixtures/wpml/class-seed.php';
+
+/**
+ * Run the settings step on a fresh state; returns the new state.
+ */
+function devorba_run_settings_step(): array {
+	return SettingsStep::run( Engine::defaults(), 200 );
+}
+
+function test_settings_imported_from_wpml_options() {
+	register_post_type( 'mt_tour', array( 'public' => true, 'rewrite' => array( 'slug' => 'tour' ) ) );
+	register_taxonomy( 'mt_place', 'mt_tour', array( 'public' => true ) );
+	Seed::site(
+		array( 'en', 'ro', 'ru' ),
+		array(
+			'urls'                     => array( 'directory_for_default_language' => 1 ),
+			'custom_posts_sync_option' => array( 'post' => '1', 'page' => '2', 'mt_tour' => '1', 'mt_gone' => '1', 'attachment' => '0' ),
+			'taxonomies_sync_option'   => array( 'category' => '1', 'mt_place' => '2', 'mt_gone_tax' => '1' ),
+			'sync_page_parent'         => 0,
+			'sync_page_template'       => 1,
+			'sync_page_ordering'       => 0,
+			'sync_post_date'           => 1,
+			'sync_post_format'         => 0,
+			'sync_sticky_flag'         => 0,
+			'sync_comment_status'      => 1,
+			'sync_post_taxonomies'     => 0,
+			'sync_delete'              => 1,
+			'seo'                      => array( 'head_langs' => 0 ),
+		)
+	);
+	$state = devorba_run_settings_step();
+	$s     = Settings::get();
+	unregister_taxonomy( 'mt_place' );
+	unregister_post_type( 'mt_tour' );
+
+	devorba_assert( ! empty( $state['step_complete'] ), 'the step completes in one batch' );
+	devorba_assert_eq( $s['languages'], array( 'en', 'ro', 'ru' ), 'languages in WPML order' );
+	devorba_assert_eq( $s['default_language'], 'en', 'default language' );
+	devorba_assert_eq( $s['url']['prefix_default'], 1, 'prefix for the default language' );
+	devorba_assert_eq( $s['post_types'], array_merge( Settings::defaults()['post_types'], array( 'mt_tour' => 1, 'attachment' => 0 ) ), 'post types: defaults overlaid; 0 stays 0, 1 and 2 become 1, unknown ones are left out' );
+	devorba_assert_eq( $s['taxonomies'], array_merge( Settings::defaults()['taxonomies'], array( 'mt_place' => 1 ) ), 'taxonomies' );
+	devorba_assert_eq(
+		$s['sync'],
+		array(
+			'parent'         => 0,
+			'template'       => 1,
+			'menu_order'     => 0,
+			'date'           => 1,
+			'format'         => 0,
+			'sticky'         => 0,
+			'comment_status' => 1,
+			'taxonomies'     => 0,
+			'delete'         => 1,
+		),
+		'sync flags'
+	);
+	devorba_assert_eq( $s['hreflang'], 0, 'hreflang from seo.head_langs' );
+	devorba_assert_eq( $s['compat_wpml'], 1, 'compat on' );
+	devorba_assert_eq( $state['report']['settings']['unknown_post_types'], array( 'mt_gone' ), 'unknown post type is reported' );
+	devorba_assert_eq( $state['report']['settings']['unknown_taxonomies'], array( 'mt_gone_tax' ), 'unknown taxonomy is reported' );
+	devorba_assert( false !== strpos( end( $state['log'] ), 'Settings imported' ), 'a summary line is logged' );
+	devorba_assert_eq( get_option( 'icl_sitepress_settings' ), Seed::settings_array( array(
+		'default_language'         => 'en',
+		'active_languages'         => array( 'en', 'ro', 'ru' ),
+		'languages_order'          => array( 'en', 'ro', 'ru' ),
+		'urls'                     => array( 'directory_for_default_language' => 1 ),
+		'custom_posts_sync_option' => array( 'post' => '1', 'page' => '2', 'mt_tour' => '1', 'mt_gone' => '1', 'attachment' => '0' ),
+		'taxonomies_sync_option'   => array( 'category' => '1', 'mt_place' => '2', 'mt_gone_tax' => '1' ),
+		'sync_page_parent'         => 0,
+		'sync_page_template'       => 1,
+		'sync_page_ordering'       => 0,
+		'sync_post_date'           => 1,
+		'sync_post_format'         => 0,
+		'sync_sticky_flag'         => 0,
+		'sync_comment_status'      => 1,
+		'sync_post_taxonomies'     => 0,
+		'sync_delete'              => 1,
+		'seo'                      => array( 'head_langs' => 0 ),
+	) ), 'WPML options are not modified' );
+}
+
+function test_acf_keys_not_in_fields_v2() {
+	Seed::site(
+		array( 'ro', 'en' ),
+		array(
+			'translation-management' => array(
+				'custom_fields_translation' => array( 'hero' => 2, 'plain' => 2, 'other' => 1, 'hidden' => 0, 'once' => 3 ),
+			),
+		)
+	);
+	$post = wp_insert_post( array( "post_title" => "t", "post_status" => "publish" ) );
+	update_post_meta( $post, 'hero', 'x' );
+	update_post_meta( $post, '_hero', 'field_5f0c0ffee0001' );
+	update_post_meta( $post, '_other', 'not a field key' );
+	devorba_run_settings_step();
+	devorba_assert_eq(
+		Settings::get()['fields'],
+		array( 'plain' => 'translate', 'other' => 'copy', 'hidden' => 'ignore', 'once' => 'copy_once' ),
+		'the ACF field stays out of the global fields (V2); the others get their mode'
+	);
+}
+
+function test_slugs_from_wordpress_context() {
+	register_post_type( 'mt_tour', array( 'public' => true, 'rewrite' => array( 'slug' => 'tour' ) ) );
+	register_post_type( 'mt_adventures', array( 'public' => true, 'rewrite' => array( 'slug' => 'adventures' ) ) );
+	register_post_type( 'mt_plain', array( 'public' => true, 'rewrite' => false ) );
+	register_taxonomy( 'mt_place', 'mt_tour', array( 'public' => true, 'rewrite' => array( 'slug' => 'place' ) ) );
+	Seed::site( array( 'ro', 'en', 'ru' ) );
+	Seed::string( 'WordPress', 'URL slug: mt_tour', 'tour', array( 'ro' => 'tur', 'en' => 'tour', 'ru' => 'tury' ) );
+	Seed::string( 'WordPress', 'URL slug: mt_adventures', 'mt_adventures', array( 'ro' => 'mt_adventures', 'en' => 'mt_adventures' ) );
+	Seed::string( 'WordPress', 'URL slug: mt_plain', 'mt_plain', array( 'en' => 'plain-en' ) );
+	Seed::string( 'WordPress', 'URL slug: mt_gone', 'gone', array( 'en' => 'gone-en' ) );
+	Seed::string( 'WordPress', 'URL mt_place tax slug', 'place', array( 'en' => 'places', 'ru' => array( 'mesta', 2 ) ) );
+	Seed::string( 'Other', 'URL slug: mt_tour', 'tour', array( 'en' => 'wrong' ) );
+	$state = devorba_run_settings_step();
+	$s     = Settings::get();
+	foreach ( array( 'mt_place' ) as $t ) {
+		unregister_taxonomy( $t );
+	}
+	foreach ( array( 'mt_tour', 'mt_adventures', 'mt_plain' ) as $t ) {
+		unregister_post_type( $t );
+	}
+	devorba_assert_eq( $s['slugs']['post_type'], array( 'mt_tour' => array( 'ru' => 'tury' ) ), 'post type slugs: non-default languages only, translations equal to the original are skipped' );
+	devorba_assert_eq( $s['slugs']['taxonomy'], array( 'mt_place' => array( 'en' => 'places' ) ), 'taxonomy slugs: only status-10 translations' );
+	devorba_assert( in_array( 'mt_gone', $state['report']['settings']['unknown_post_types'], true ), 'a slug of an unregistered type is reported' );
+}
+
+function test_switcher_template_and_skip_missing() {
+	Seed::site( array( 'ro', 'en' ), array( 'icl_lso_link_empty' => 1 ) );
+	Seed::switcher( 'wpml-legacy-dropdown' );
+	devorba_run_settings_step();
+	$s = Settings::get();
+	devorba_assert_eq( $s['compat_switcher_template'], 'dropdown', 'dropdown template' );
+	devorba_assert_eq( $s['compat_skip_missing'], 0, 'link_empty = 1 means do not skip missing' );
+
+	Seed::options( array( 'icl_lso_link_empty' => 0 ) );
+	Seed::switcher( 'wpml-legacy-horizontal-list' );
+	devorba_run_settings_step();
+	$s = Settings::get();
+	devorba_assert_eq( $s['compat_switcher_template'], 'list', 'other templates map to list' );
+	devorba_assert_eq( $s['compat_skip_missing'], 1, 'link_empty = 0 skips missing' );
+	devorba_assert_eq( Settings::defaults()['compat_skip_missing'], 1, 'default keeps the current behaviour' );
+	devorba_assert_eq( Settings::defaults()['compat_switcher_template'], '', 'default template is empty' );
+}
+
+function test_switcher_slot_options_imported() {
+	// A pilot site: vertical list, current language hidden, native names only, no flags.
+	Seed::site( array( 'ro', 'en' ) );
+	Seed::switcher(
+		'wpml-legacy-vertical-list',
+		'wpml-legacy-horizontal-list',
+		array( 'display_flags' => 0, 'display_link_for_current_lang' => 0, 'display_names_in_native_lang' => 1, 'display_names_in_current_lang' => 0 ),
+		array( 'display_flags' => 1, 'display_link_for_current_lang' => 1, 'display_names_in_native_lang' => 0, 'display_names_in_current_lang' => 1 )
+	);
+	devorba_run_settings_step();
+	$s = Settings::get();
+	devorba_assert_eq( $s['compat_switcher_template'], 'list_vertical', 'vertical list template' );
+	devorba_assert_eq( $s['compat_switcher_current'], 0, 'current language hidden (the footer slot is not read)' );
+	devorba_assert_eq( $s['compat_switcher_names'], 'native', 'native names only' );
+	devorba_assert_eq( $s['compat_switcher_flags'], 0, 'no flags' );
+
+	$cases = array(
+		array( array( 1, 1 ), 'both' ),
+		array( array( 0, 1 ), 'current' ),
+		array( array( 0, 0 ), 'none' ),
+	);
+	foreach ( $cases as $case ) {
+		Seed::switcher( 'wpml-legacy-horizontal-list', 'wpml-legacy-horizontal-list', array( 'display_flags' => 1, 'display_link_for_current_lang' => 1, 'display_names_in_native_lang' => $case[0][0], 'display_names_in_current_lang' => $case[0][1] ) );
+		devorba_run_settings_step();
+		$s = Settings::get();
+		devorba_assert_eq( $s['compat_switcher_names'], $case[1], 'names mode ' . $case[1] );
+		devorba_assert_eq( $s['compat_switcher_flags'], 1, 'flags on' );
+		devorba_assert_eq( $s['compat_switcher_current'], 1, 'current language shown' );
+		devorba_assert_eq( $s['compat_switcher_template'], 'list', 'horizontal list' );
+	}
+
+	// A slot without these options (older WPML) keeps the defaults.
+	Seed::switcher( 'wpml-legacy-dropdown' );
+	devorba_test_settings( array( 'compat_switcher_current' => 0, 'compat_switcher_names' => 'both', 'compat_switcher_flags' => 1 ) );
+	devorba_run_settings_step();
+	$s = Settings::get();
+	devorba_assert_eq( array( $s['compat_switcher_current'], $s['compat_switcher_names'], $s['compat_switcher_flags'] ), array( 1, 'native', 0 ), 'missing options fall back to the defaults' );
+}
+
+function test_language_names_imported() {
+	Seed::site( array( 'ro', 'en' ) );
+	Seed::language_name( 'en', 'en', 'En' );
+	Seed::language_name( 'ro', 'ro', 'Română' ); // same as the default: not stored
+	Seed::language_name( 'ru', 'ru', 'Rusă' );   // not active: not stored
+	Seed::language_name( 'en', 'ro', 'Engleză' ); // another display language: not read
+	devorba_run_settings_step();
+	devorba_assert_eq( Settings::get()['language_names'], array( 'en' => 'En' ), 'only renamed active languages are stored' );
+	devorba_assert_eq( devorba_active_languages()['en']['native'], 'En', 'the imported name is the native name' );
+}
+
+function test_language_names_merge_and_matrix() {
+	Seed::site( array( 'ro', 'en', 'ru' ) );
+	// Nothing in the WPML table: names set in DeVorbaWP stay.
+	devorba_test_settings( array( 'language_names' => array( 'en' => 'Eng', 'de' => 'Deutsch!' ), 'language_display_names' => array( 'ro' => array( 'en' => 'Englezeşte' ) ) ) );
+	devorba_run_settings_step();
+	devorba_assert_eq( Settings::get()['language_names'], array( 'en' => 'Eng', 'de' => 'Deutsch!' ), 'no WPML names: kept' );
+	devorba_assert_eq( Settings::get()['language_display_names'], array( 'ro' => array( 'en' => 'Englezeşte' ) ), 'no WPML matrix: kept' );
+
+	Seed::language_name( 'en', 'en', 'En' );
+	Seed::language_name( 'ro', 'ro', 'Română' );
+	Seed::language_name( 'en', 'ro', 'Engleză' );
+	Seed::language_name( 'ru', 'ro', 'Rusă' );
+	Seed::language_name( 'en', 'ru', 'Английский' );
+	Seed::language_name( 'en', 'fr', 'Anglais' ); // display language not active: not read
+	devorba_run_settings_step();
+	devorba_assert_eq( Settings::get()['language_names'], array( 'en' => 'En', 'de' => 'Deutsch!' ), 'WPML names win for the languages WPML defines; others kept' );
+	devorba_assert_eq(
+		Settings::get()['language_display_names'],
+		array(
+			'ro' => array( 'en' => 'Engleză', 'ru' => 'Rusă' ),
+			'ru' => array( 'en' => 'Английский' ),
+		),
+		'matrix of the active languages imported'
+	);
+}
+
+function test_dropdown_click_template_imported() {
+	Seed::site( array( 'ro', 'en' ) );
+	Seed::switcher( 'wpml-legacy-dropdown-click' );
+	devorba_run_settings_step();
+	devorba_assert_eq( Settings::get()['compat_switcher_template'], 'dropdown_click', 'click dropdown kept apart' );
+}
+
+function test_slot_without_protected_properties_is_bounded() {
+	global $wpdb;
+	Seed::site( array( 'ro', 'en' ) );
+	$key = "\0WPML_LS_Slot\0properties";
+	$obj = static function ( string $class, string $slug, string $template, int $current ) use ( $key ): string {
+		$props = 's:9:"slot_slug";s:' . strlen( $slug ) . ':"' . $slug . '";s:8:"template";s:' . strlen( $template ) . ':"' . $template . '";s:29:"display_link_for_current_lang";i:' . $current . ';';
+		return 'O:' . strlen( $class ) . ':"' . $class . '":1:{s:' . strlen( $key ) . ':"' . $key . '";a:3:{' . $props . '}}';
+	};
+	// The shortcode slot (no display options of its own, no protected_properties) is followed by another slot.
+	$raw = 'a:1:{s:7:"statics";a:2:{'
+		. 's:17:"shortcode_actions";O:30:"WPML_LS_Shortcode_Actions_Slot":1:{s:' . strlen( $key ) . ':"' . $key . '";a:2:{s:9:"slot_slug";s:17:"shortcode_actions";s:8:"template";s:27:"wpml-legacy-horizontal-list";}}'
+		. 's:6:"footer";' . $obj( 'WPML_LS_Footer_Slot', 'footer', 'wpml-legacy-dropdown', 0 )
+		. '}}';
+	$wpdb->replace( $wpdb->options, array( 'option_name' => 'wpml_language_switcher', 'option_value' => $raw, 'autoload' => 'no' ) );
+	wp_cache_delete( 'wpml_language_switcher', 'options' );
+	$source = new \DeVorba\Import\Source();
+	devorba_assert_eq( $source->switcher_slot_flags(), array(), 'the next slot\'s options are not read' );
+	devorba_assert_eq( $source->switcher_template(), 'wpml-legacy-horizontal-list', 'template of the slot itself' );
+}
+
+function test_widget_language_copied() {
+	Seed::site( array( 'ro', 'en' ) );
+	update_option( 'widget_text', array( 2 => array( 'title' => 'a', 'wpml_language' => 'en' ), 3 => array( 'title' => 'b', 'wpml_language' => 'all' ), 4 => array( 'title' => 'c' ), '_multiwidget' => 1 ) );
+	update_option( 'widget_text_icl', array( 2 => array( 'title' => 'legacy', 'wpml_language' => 'en' ) ) );
+	$state = devorba_run_settings_step();
+	$text  = get_option( 'widget_text' );
+	devorba_assert_eq( $text[2]['devorba_lang'], 'en', 'language copied' );
+	devorba_assert_eq( $text[3]['devorba_lang'], '', 'all becomes empty' );
+	devorba_assert( ! isset( $text[4]['devorba_lang'] ), 'instance without language untouched' );
+	devorba_assert_eq( $text[2]['wpml_language'], 'en', 'the WPML key stays' );
+	devorba_assert_eq( $text['_multiwidget'], 1, 'other keys stay' );
+	devorba_assert( ! isset( get_option( 'widget_text_icl' )[2]['devorba_lang'] ), 'widget_*_icl legacy copies are not touched' );
+	devorba_assert( false !== strpos( end( $state['log'] ), '2 widget' ), 'widget count in the summary' );
+
+	// Running again changes nothing.
+	devorba_run_settings_step();
+	devorba_assert_eq( get_option( 'widget_text' ), $text, 'idempotent' );
+}
+
+function test_settings_step_runs_through_the_engine() {
+	Seed::site( array( 'ro', 'en' ) );
+	SettingsStep::register();
+	try {
+		$engine = new Engine();
+		$engine->start( array() );
+		$state = $engine->run_batch();
+	} finally {
+		Engine::reset_steps();
+	}
+	devorba_assert_eq( $state['step'], 'translations', 'the engine advances after the settings step' );
+	devorba_assert_eq( $state['report']['settings']['unknown_post_types'], array(), 'the report survives in the state' );
+	devorba_assert_eq( Settings::get()['languages'], array( 'ro', 'en' ), 'settings written' );
+}
+
+function test_compat_skip_missing_follows_setting() {
+	$f = devorba_compat_fixture();
+	devorba_test_go( get_permalink( $f['en'] ) );
+	devorba_assert_eq( array_keys( icl_get_languages() ), array( 'ro', 'en' ), 'skip missing by default' );
+	Settings::update( array_replace( Settings::get(), array( 'compat_skip_missing' => 0 ) ) );
+	devorba_assert_eq( array_keys( icl_get_languages() ), array( 'ro', 'en', 'ru' ), 'the setting turns the default off' );
+	devorba_assert_eq( array_keys( icl_get_languages( 'skip_missing=1' ) ), array( 'ro', 'en' ), 'an explicit argument still wins' );
+}
+
+function test_implicit_types_stay_translatable_w4() {
+	register_post_type( 'mt_hotel', array( 'public' => true ) );
+	register_post_type( 'mt_off', array( 'public' => true ) );
+	register_taxonomy( 'mt_kind', 'mt_hotel', array( 'public' => true ) );
+	Seed::site(
+		array( 'ro', 'en' ),
+		array(
+			'custom_posts_sync_option' => array( 'mt_hotel' => '2', 'mt_off' => '0', 'page' => '0' ),
+			'taxonomies_sync_option'   => array( 'mt_kind' => '1' ),
+		)
+	);
+	devorba_run_settings_step();
+	$s = Settings::get();
+	unregister_taxonomy( 'mt_kind' );
+	unregister_post_type( 'mt_hotel' );
+	unregister_post_type( 'mt_off' );
+	foreach ( array( 'post', 'page', 'attachment', 'wp_navigation', 'wp_block' ) as $t ) {
+		devorba_assert_eq( $s['post_types'][ $t ], 1, "$t stays translatable" );
+	}
+	foreach ( array( 'category', 'post_tag', 'nav_menu' ) as $t ) {
+		devorba_assert_eq( $s['taxonomies'][ $t ], 1, "$t stays translatable" );
+	}
+	devorba_assert_eq( array( $s['post_types']['mt_hotel'], $s['post_types']['mt_off'], $s['taxonomies']['mt_kind'] ), array( 1, 0, 1 ), 'listed custom types follow WPML' );
+}
+
+function test_widget_language_skips_the_wpml_own_widgets() {
+	Seed::site( array( 'ro', 'en' ) );
+	$own = array( 2 => array( 'title' => 'switcher', 'wpml_language' => 'en' ), '_multiwidget' => 1 );
+	update_option( 'widget_icl_lang_sel_widget', $own );
+	update_option( 'widget_text', array( 2 => array( 'title' => 'a', 'wpml_language' => 'en' ), '_multiwidget' => 1 ) );
+	devorba_run_settings_step();
+	devorba_assert_eq( get_option( 'widget_icl_lang_sel_widget' ), $own, 'the options of the WPML widgets (widget_icl_*) are never written' );
+	devorba_assert_eq( get_option( 'widget_text' )[2]['devorba_lang'], 'en', 'other widgets still get their language' );
+}
+
+function test_wpml_media_duplication_imported() {
+	Seed::site( array( 'ro', 'en' ) );
+	foreach ( array( 1 => 1, 0 => 0 ) as $wpml => $expected ) {
+		update_option( '_wpml_media', array( 'new_content_settings' => array( 'duplicate_media' => $wpml, 'duplicate_featured' => $wpml ) ) );
+		devorba_test_settings( array( 'media_duplicate' => 1 - $expected ) );
+		devorba_run_settings_step();
+		devorba_assert_eq( Settings::get()['media_duplicate'], $expected, 'WPML Media duplicate_media=' . $wpml );
+	}
+	delete_option( '_wpml_media' );
+	devorba_test_settings( array( 'media_duplicate' => 1 ) );
+	devorba_run_settings_step();
+	devorba_assert_eq( Settings::get()['media_duplicate'], 1, 'without WPML Media settings the current value stays' );
+}
+
+function test_wpml_import_leaves_the_options_fallback_on() {
+	delete_option( Settings::OPTION );
+	Settings::flush_cache();
+	Seed::site( array( 'ro', 'en' ) );
+	update_option( 'options_en_phone', '+44 1' );
+	devorba_run_settings_step();
+	devorba_assert_eq( Settings::get()['acf_options_fallback'], 1, 'a site imported from WPML has the options fallback on' );
+}

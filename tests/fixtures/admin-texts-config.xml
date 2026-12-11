@@ -1,0 +1,26 @@
+<wpml-config>
+  <admin-texts>
+    <key name="date_format" />
+    <key name="theme_opts">
+      <key name="phone" />
+      <key name="group">
+        <key name="title" />
+      </key>
+      <key name="item_*" />
+    </key>
+    <key name="wild_opts">
+      <key name="*" />
+    </key>
+    <key name="theme_mods_mytheme">
+      <key name="mytheme_header_cta_text" />
+      <key name="mytheme_contact_address_full" />
+      <key name="mytheme_contact_address_short" />
+      <key name="mytheme_contact_hours" />
+      <key name="mytheme_services_hours" />
+      <key name="mytheme_services_notice" />
+      <key name="mytheme_footer_description" />
+      <key name="mytheme_footer_support_text" />
+      <key name="mytheme_footer_copyright_text" />
+    </key>
+  </admin-texts>
+</wpml-config>

@@ -1,0 +1,439 @@
+<?php
+/**
+ * Plugin settings stored in the `devorba_settings` option.
+ *
+ * @package DeVorba
+ */
+
+namespace DeVorba\Core;
+
+defined( 'ABSPATH' ) || exit;
+
+class Settings {
+
+	const OPTION = 'devorba_settings';
+
+	/**
+	 * Valid custom-field handling modes.
+	 */
+	const FIELD_MODES = array( 'ignore', 'copy', 'copy_once', 'translate' );
+
+	/**
+	 * Supported URL modes. Only language directories are implemented; other values are
+	 * stored as 'directory' rather than accepted and silently half-working.
+	 */
+	const URL_MODES = array( 'directory' );
+
+	/**
+	 * Templates of the compat language selector ('' keeps the list markup).
+	 */
+	const SWITCHER_TEMPLATES = array( '', 'list', 'list_vertical', 'dropdown', 'dropdown_click' );
+
+	/**
+	 * Language names shown by the compat language selector: native, translated (in the current
+	 * language), both, or none (flags only).
+	 */
+	const SWITCHER_NAMES = array( 'native', 'current', 'both', 'none' );
+
+	/**
+	 * Layouts of the DeVorbaWP switcher (block, shortcode, PHP function, menu item).
+	 */
+	const SWITCHER_LAYOUTS = array( 'list', 'dropdown' );
+
+	/**
+	 * Language names of the DeVorbaWP switcher: native, in the language of the page, both, or
+	 * the short code ("Ro", "En"; the native name stays the accessible name).
+	 */
+	const SWITCHER_NAME_MODES = array( 'native', 'current', 'both', 'code' );
+
+	/**
+	 * How the dropdown of the DeVorbaWP switcher opens: on click (a plain <details>), or on hover
+	 * too (and on focus and tap).
+	 */
+	const SWITCHER_DROPDOWN_OPEN = array( 'click', 'hover' );
+
+	/**
+	 * Maximum length (characters) of a custom language name.
+	 */
+	const LANGUAGE_NAME_MAX = 50;
+
+	public static function defaults(): array {
+		return array(
+			'languages'        => array( 'ro' ),
+			'default_language' => 'ro',
+			'url'              => array(
+				'mode'           => 'directory',
+				'prefix_default' => 0,
+			),
+			'post_types'       => array(
+				'post'               => 1,
+				'page'               => 1,
+				'attachment'         => 1,
+				'wp_block'           => 1,
+				'wp_navigation'      => 1,
+				'wp_template'        => 1,
+				'wp_template_part'   => 1,
+				'wpcf7_contact_form' => 1,
+			),
+			'taxonomies'       => array(
+				'category' => 1,
+				'post_tag' => 1,
+				'nav_menu' => 1,
+			),
+			'slugs'            => array(
+				'post_type' => array(),
+				'taxonomy'  => array(),
+			),
+			'sync'             => array(
+				'parent'         => 1,
+				'template'       => 1,
+				'menu_order'     => 1,
+				'date'           => 1,
+				'format'         => 1,
+				'sticky'         => 1,
+				'comment_status' => 1,
+				'taxonomies'     => 1,
+				'delete'         => 0,
+			),
+			'fields'           => array(),
+			// Translations share the attachment (one file, one media item). Sites with settings
+			// stored before 0.5.1 keep copies on (Plugin::keep_previous_defaults()).
+			'media_duplicate'  => 0,
+			// ACF/SCF options pages: an empty field of another language shows the default
+			// language's value on the site (Integrations\Acf\Options). Kept off on sites upgraded
+			// with per-language values (Plugin::keep_previous_defaults()).
+			'acf_options_fallback' => 1,
+			'hreflang'         => 1,
+			'adjust_ids'       => 0,
+			'compat_wpml'      => 1,
+			// The DeVorbaWP switcher: the defaults of the block, shortcode, PHP function and menu
+			// item. They are the look it had before these settings existed.
+			'switcher_layout'       => 'list',
+			'switcher_dropdown_open' => 'click',
+			'switcher_flags'        => 1,
+			'switcher_names'        => 'native',
+			'switcher_current'      => 1,
+			'switcher_skip_missing' => 0,
+			'compat_switcher_template' => '',
+			'compat_switcher_current'  => 1,
+			'compat_switcher_names'    => 'native',
+			'compat_switcher_flags'    => 0,
+			'compat_skip_missing'      => 1,
+			'language_names'   => array(),
+			'language_display_names' => array(),
+			'widget_languages' => array(),
+			'strings_autoregister'         => 0,
+			'strings_autoregister_domains' => array(),
+		);
+	}
+
+	/**
+	 * Normalise a key used in settings maps (post type, taxonomy, field slug...).
+	 */
+	private static function key( $key ): string {
+		return strtolower( preg_replace( '/[^A-Za-z0-9_\-]/', '', (string) $key ) );
+	}
+
+	/**
+	 * Keep only known, unique, lowercased language codes.
+	 *
+	 * @param mixed $codes
+	 */
+	private static function codes( $codes ): array {
+		$out = array();
+		foreach ( is_array( $codes ) ? $codes : array() as $code ) {
+			$code = strtolower( trim( (string) $code ) );
+			if ( null !== Languages::get( $code ) && ! in_array( $code, $out, true ) ) {
+				$out[] = $code;
+			}
+		}
+		return $out;
+	}
+
+	/**
+	 * Map of key => 0/1 flags. Keys missing from $in are not carried over.
+	 *
+	 * @param mixed $in
+	 */
+	private static function flags( $in ): array {
+		$out = array();
+		foreach ( is_array( $in ) ? $in : array() as $k => $v ) {
+			$k = self::key( $k );
+			if ( '' !== $k ) {
+				$out[ $k ] = empty( $v ) ? 0 : 1;
+			}
+		}
+		return $out;
+	}
+
+	/**
+	 * Slug translations: [ type => [ lang => slug ] ].
+	 *
+	 * @param mixed $in
+	 */
+	private static function slug_map( $in ): array {
+		$out = array();
+		foreach ( is_array( $in ) ? $in : array() as $type => $langs ) {
+			$type = self::key( $type );
+			if ( '' === $type || ! is_array( $langs ) ) {
+				continue;
+			}
+			foreach ( $langs as $lang => $slug ) {
+				$lang = strtolower( (string) $lang );
+				$slug = trim( (string) preg_replace( '/[^\p{L}\p{N}_\-]+/u', '-', strtolower( trim( (string) $slug ) ) ), '-' );
+				if ( null !== Languages::get( $lang ) && '' !== $slug ) {
+					$out[ $type ][ $lang ] = $slug;
+				}
+			}
+		}
+		return $out;
+	}
+
+	/**
+	 * Custom names of languages: [ code => name ] for known codes. Tags and control characters
+	 * are removed, whitespace is collapsed, names are cut to LANGUAGE_NAME_MAX characters; empty names
+	 * are dropped, and with $drop_native names equal to the built-in native name too (the built-in
+	 * one applies).
+	 *
+	 * @param array $in
+	 * @param bool  $drop_native Drop names equal to the built-in native name.
+	 */
+	private static function language_names( array $in, bool $drop_native = true ): array {
+		$out = array();
+		foreach ( $in as $code => $name ) {
+			$code     = strtolower( trim( (string) $code ) );
+			$language = Languages::get( $code );
+			if ( null === $language || ! is_scalar( $name ) ) {
+				continue;
+			}
+			$name = strip_tags( (string) $name );
+			$name = trim( (string) preg_replace( '/[\p{Cc}\s]+/u', ' ', $name ) );
+			if ( function_exists( 'mb_substr' ) ) {
+				$name = trim( mb_substr( $name, 0, self::LANGUAGE_NAME_MAX, 'UTF-8' ) );
+			} else {
+				$name = trim( (string) preg_replace( '/^(.{' . self::LANGUAGE_NAME_MAX . '}).*$/us', '$1', $name ) );
+			}
+			if ( '' !== $name && ( ! $drop_native || $name !== $language['native'] ) ) {
+				$out[ $code ] = $name;
+			}
+		}
+		return $out;
+	}
+
+	/**
+	 * Sanitize raw input into a complete, valid settings array.
+	 * Keys absent from $in take their default value. Pure PHP (no WordPress calls).
+	 */
+	public static function sanitize( array $in ): array {
+		$d   = self::defaults();
+		$out = $d;
+
+		$languages = self::codes( isset( $in['languages'] ) ? $in['languages'] : null );
+		if ( ! $languages ) {
+			$languages = $d['languages'];
+		}
+		$out['languages'] = $languages;
+
+		$default = isset( $in['default_language'] ) ? strtolower( (string) $in['default_language'] ) : '';
+		$out['default_language'] = in_array( $default, $languages, true ) ? $default : $languages[0];
+
+		if ( isset( $in['url'] ) && is_array( $in['url'] ) ) {
+			$mode                     = isset( $in['url']['mode'] ) ? (string) $in['url']['mode'] : '';
+			$out['url']['mode']       = in_array( $mode, self::URL_MODES, true ) ? $mode : $d['url']['mode'];
+			$out['url']['prefix_default'] = empty( $in['url']['prefix_default'] ) ? 0 : 1;
+		}
+
+		foreach ( array( 'post_types', 'taxonomies' ) as $k ) {
+			if ( isset( $in[ $k ] ) && is_array( $in[ $k ] ) ) {
+				$out[ $k ] = self::flags( $in[ $k ] );
+			}
+		}
+
+		if ( isset( $in['slugs'] ) && is_array( $in['slugs'] ) ) {
+			foreach ( array( 'post_type', 'taxonomy' ) as $k ) {
+				$out['slugs'][ $k ] = self::slug_map( isset( $in['slugs'][ $k ] ) ? $in['slugs'][ $k ] : array() );
+			}
+		}
+
+		if ( isset( $in['sync'] ) && is_array( $in['sync'] ) ) {
+			foreach ( $d['sync'] as $flag => $default_value ) {
+				if ( array_key_exists( $flag, $in['sync'] ) ) {
+					$out['sync'][ $flag ] = empty( $in['sync'][ $flag ] ) ? 0 : 1;
+				}
+			}
+		}
+
+		if ( isset( $in['fields'] ) && is_array( $in['fields'] ) ) {
+			$out['fields'] = array();
+			foreach ( $in['fields'] as $meta_key => $mode ) {
+				$meta_key = trim( preg_replace( '/[^A-Za-z0-9_\-\.:*]/', '', (string) $meta_key ) );
+				if ( '' !== $meta_key && in_array( $mode, self::FIELD_MODES, true ) ) {
+					$out['fields'][ $meta_key ] = $mode;
+				}
+			}
+		}
+
+		foreach ( array( 'media_duplicate', 'acf_options_fallback', 'hreflang', 'adjust_ids', 'compat_wpml', 'compat_skip_missing', 'compat_switcher_current', 'compat_switcher_flags', 'strings_autoregister', 'switcher_flags', 'switcher_current', 'switcher_skip_missing' ) as $k ) {
+			if ( array_key_exists( $k, $in ) ) {
+				$out[ $k ] = empty( $in[ $k ] ) ? 0 : 1;
+			}
+		}
+
+		if ( isset( $in['compat_switcher_template'] ) && is_string( $in['compat_switcher_template'] ) && in_array( $in['compat_switcher_template'], self::SWITCHER_TEMPLATES, true ) ) {
+			$out['compat_switcher_template'] = $in['compat_switcher_template'];
+		}
+
+		if ( isset( $in['compat_switcher_names'] ) && is_string( $in['compat_switcher_names'] ) && in_array( $in['compat_switcher_names'], self::SWITCHER_NAMES, true ) ) {
+			$out['compat_switcher_names'] = $in['compat_switcher_names'];
+		}
+
+		if ( isset( $in['switcher_layout'] ) && is_string( $in['switcher_layout'] ) && in_array( $in['switcher_layout'], self::SWITCHER_LAYOUTS, true ) ) {
+			$out['switcher_layout'] = $in['switcher_layout'];
+		}
+
+		if ( isset( $in['switcher_dropdown_open'] ) && is_string( $in['switcher_dropdown_open'] ) && in_array( $in['switcher_dropdown_open'], self::SWITCHER_DROPDOWN_OPEN, true ) ) {
+			$out['switcher_dropdown_open'] = $in['switcher_dropdown_open'];
+		}
+
+		if ( isset( $in['switcher_names'] ) && is_string( $in['switcher_names'] ) && in_array( $in['switcher_names'], self::SWITCHER_NAME_MODES, true ) ) {
+			$out['switcher_names'] = $in['switcher_names'];
+		}
+
+		if ( isset( $in['language_names'] ) && is_array( $in['language_names'] ) ) {
+			$out['language_names'] = self::language_names( $in['language_names'] );
+		}
+
+		if ( isset( $in['language_display_names'] ) && is_array( $in['language_display_names'] ) ) {
+			$out['language_display_names'] = array();
+			foreach ( $in['language_display_names'] as $display => $names ) {
+				$display = strtolower( trim( (string) $display ) );
+				if ( null === Languages::get( $display ) || ! is_array( $names ) ) {
+					continue;
+				}
+				unset( $names[ $display ] ); // A language's own name lives in language_names.
+				$names = self::language_names( $names, false );
+				unset( $names[ $display ] );
+				if ( $names ) {
+					$out['language_display_names'][ $display ] = $names;
+				}
+			}
+		}
+
+		if ( isset( $in['widget_languages'] ) && is_array( $in['widget_languages'] ) ) {
+			$out['widget_languages'] = array();
+			foreach ( $in['widget_languages'] as $widget => $codes ) {
+				$widget = self::key( $widget );
+				$codes  = self::codes( $codes );
+				if ( '' !== $widget && $codes ) {
+					$out['widget_languages'][ $widget ] = $codes;
+				}
+			}
+		}
+
+		if ( isset( $in['strings_autoregister_domains'] ) && is_array( $in['strings_autoregister_domains'] ) ) {
+			$out['strings_autoregister_domains'] = array();
+			foreach ( $in['strings_autoregister_domains'] as $domain ) {
+				// Text domains are case-sensitive slugs: keep the case, drop everything else.
+				$domain = is_scalar( $domain ) ? preg_replace( '/[^A-Za-z0-9_\-]/', '', (string) $domain ) : '';
+				if ( '' !== $domain && ! in_array( $domain, $out['strings_autoregister_domains'], true ) ) {
+					$out['strings_autoregister_domains'][] = $domain;
+				}
+			}
+		}
+
+		return $out;
+	}
+
+	/**
+	 * Per-request memo of get(): the sanitized settings, or null when not computed yet.
+	 *
+	 * @var array|null
+	 */
+	private static $cache = null;
+
+	/**
+	 * Incremented whenever the memoised settings are recomputed (dependent caches key on it).
+	 *
+	 * @var int
+	 */
+	private static $generation = 0;
+
+	/**
+	 * Drop the memo whenever the option is written or deleted.
+	 */
+	public static function init(): void {
+		foreach ( array( 'add_option_', 'update_option_', 'delete_option_' ) as $hook ) {
+			add_action( $hook . self::OPTION, array( __CLASS__, 'flush_cache' ) );
+		}
+		// Multisite: another site's options.
+		add_action( 'switch_blog', array( __CLASS__, 'flush_cache' ) );
+	}
+
+	/**
+	 * Forget the memo. Called by the option hooks and Settings::update(); also for writes that
+	 * bypass the hooks (a rolled-back transaction in tests, a direct SQL write).
+	 */
+	public static function flush_cache(): void {
+		self::$cache = null;
+	}
+
+	/**
+	 * Changes whenever get() recomputes its result.
+	 */
+	public static function generation(): int {
+		return self::$generation;
+	}
+
+	/**
+	 * Current settings, always complete and valid. Memoised for the request: the option is read
+	 * and sanitized once, then again only after a write (option hooks, update()) or flush_cache().
+	 */
+	public static function get(): array {
+		if ( null !== self::$cache ) {
+			return self::$cache;
+		}
+		$stored      = get_option( self::OPTION, array() );
+		self::$cache = self::sanitize( is_array( $stored ) ? $stored : array() );
+		self::$generation++;
+		return self::$cache;
+	}
+
+	/**
+	 * Whether a post type ('post_types') or taxonomy ('taxonomies') is translatable.
+	 * Settings win; types missing from the settings fall back to the XML config.
+	 */
+	public static function translatable( string $group, string $name ): bool {
+		$settings = self::get();
+		if ( isset( $settings[ $group ][ $name ] ) ) {
+			return ! empty( $settings[ $group ][ $name ] );
+		}
+		$config = \DeVorba\Config\Reader::get();
+		return ! empty( $config[ $group ][ $name ] );
+	}
+
+	/**
+	 * Settings that shape the rewrite rules and generated links.
+	 */
+	const ROUTING_KEYS = array( 'languages', 'default_language', 'url', 'slugs', 'post_types', 'taxonomies' );
+
+	/**
+	 * Sanitize and persist (autoloaded). Returns what was stored.
+	 *
+	 * Flushes the rewrite rules when routing settings change and re-establishes
+	 * the current language for the running request.
+	 */
+	public static function update( array $in ): array {
+		$old   = self::get();
+		$clean = self::sanitize( $in );
+		update_option( self::OPTION, $clean, true );
+		self::flush_cache();
+		foreach ( self::ROUTING_KEYS as $key ) {
+			if ( $old[ $key ] !== $clean[ $key ] ) {
+				Router::flush();
+				break;
+			}
+		}
+		Context::reset();
+		return $clean;
+	}
+}

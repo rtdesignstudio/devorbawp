@@ -1,0 +1,20 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "devorba/switcher",
+	"title": "Language switcher",
+	"category": "widgets",
+	"icon": "translation",
+	"description": "Links to the translations of the current page.",
+	"textdomain": "devorba",
+	"attributes": {
+		"layout": { "type": "string", "enum": [ "list", "dropdown" ] },
+		"skipMissing": { "type": "boolean" },
+		"flags": { "type": "boolean" },
+		"names": { "type": "string", "enum": [ "native", "current", "both", "code" ] },
+		"showCurrent": { "type": "boolean" },
+		"dropdownOpen": { "type": "string", "enum": [ "click", "hover" ] }
+	},
+	"supports": { "html": false },
+	"editorScript": "devorba-switcher-editor"
+}

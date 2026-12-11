@@ -1,0 +1,68 @@
+// The design tokens of the DeVorbaWP admin screens: one set of surfaces,
+// borders, spacing and colours for every screen. The WordPress components keep
+// their own look; these tokens style the layout around them. assets/import.css
+// (the Import page, plain CSS) mirrors the panel values.
+
+// Surfaces and borders. The page itself keeps the WordPress admin grey.
+$devorba-surface: #fff;
+$devorba-surface-subtle: #f6f7f7; // Hover, insets.
+$devorba-border-color: #dcdcde; // WordPress gray-5.
+$devorba-border: 1px solid $devorba-border-color;
+$devorba-divider: 1px solid #f0f0f1; // Between rows inside a panel.
+$devorba-radius: 8px;
+$devorba-radius-small: 4px; // Items inside a panel.
+
+// Spacing.
+$devorba-pad: 24px;
+$devorba-pad-compact: 16px;
+$devorba-gap: 16px;
+$devorba-gap-large: 24px;
+
+// Text. Muted text is #646970 (WordPress gray-50): 5.7:1 on white, 5.3:1 on the
+// subtle surface.
+$devorba-text: #1d2327;
+$devorba-muted: #646970;
+$devorba-error: #cc1818;
+
+// Accent: the user's admin colour scheme.
+$devorba-accent: var(--wp-admin-theme-color, #2271b1);
+// Accent as text on the selected background: the darker shade keeps AA on every
+// scheme.
+$devorba-accent-text: var(--wp-admin-theme-color-darker-20, #0a4b78);
+$devorba-selected-bg: rgba(var(--wp-admin-theme-color--rgb, 34, 113, 177), 0.08);
+
+// The three Strings columns (and the Settings nav) stack below this width.
+$devorba-stack-below: 959px;
+
+// A section title: 14px, semibold.
+@mixin devorba-title {
+	margin: 0;
+	color: $devorba-text;
+	font-size: 14px;
+	font-weight: 600;
+	line-height: 1.4;
+}
+
+// The muted sentence under a title.
+@mixin devorba-description {
+	margin: 4px 0 0;
+	color: $devorba-muted;
+	font-size: 13px;
+	line-height: 1.5;
+}
+
+// A small group label (Theme, Plugins…).
+@mixin devorba-group-label {
+	color: $devorba-muted;
+	font-size: 11px;
+	font-weight: 600;
+	line-height: 1.4;
+	text-transform: uppercase;
+	letter-spacing: 0.02em;
+}
+
+// The focus ring of the WordPress components, for our own links.
+@mixin devorba-focus {
+	outline: 2px solid transparent;
+	box-shadow: 0 0 0 2px $devorba-accent;
+}

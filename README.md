@@ -1,0 +1,284 @@
+# DeVorbaWP
+
+In-house multilingual translation plugin for WordPress (WPML replacement), by RT.md.
+
+## Requirements
+
+- PHP 7.4 or newer
+- WordPress 6.5 or newer
+- No runtime dependencies (Composer is not used; npm only builds the admin app, see Development)
+
+DeVorbaWP refuses to run while WPML is active; deactivate WPML first.
+
+## Installation
+
+1. Copy the `devorbawp` folder to `wp-content/plugins/` (or upload the zip in Plugins > Add New).
+2. Activate **DeVorbaWP** in Plugins.
+3. Open **DeVorbaWP → Settings → Languages** and choose the active languages and the default language.
+
+The admin interface is available in English, Romanian (`ro_RO`) and Russian (`ru_RU`); it follows each user's WordPress language.
+
+A release zip or a copy of a release already contains the built admin app (`build/`). From a git checkout, build it first: `npm ci && npm run build`, or `bash bin/build.sh` (Node 22). Without a build the DeVorbaWP screens show a notice that says so; the rest of the plugin works.
+
+## Admin
+
+The **DeVorbaWP** menu (WordPress 6.5 or newer) has these screens:
+
+- **Overview** (administrators): translated content per language, untranslated strings, a to-do list, and, on a site migrated from WPML, the import status with a link to its report.
+- **Strings** (editors and administrators): the strings of the theme, plugins, WordPress and site settings, grouped by source, with a translation panel. Administrators also have the tools: scan, `.po` import and export, delete. See [Strings screen](#strings-screen).
+- **Settings** (administrators): one screen with the sections Languages (active languages, order, default, URL prefix, names), Content (translated post types and taxonomies, translated slugs), Fields (custom and ACF field modes), Synchronization, Language switcher (how to add it, its look with a live preview, and the switcher of themes made for WPML when the WPML compatibility is on) and Advanced (hreflang, links, WPML compatibility, deleting translations, auto-registration of strings).
+- **Import from WPML** (administrators): shown while there is WPML data to import or an import to finish; after a finished import it leaves the menu and is opened from the Overview.
+
+The screens are a React app (`src/admin`, built with `@wordpress/scripts` into `build/admin`) using the WordPress components; they talk to the REST API under `devorba/v1` (cookie authentication with the REST nonce). Every route checks the capability: `manage_options` for settings, statistics, tools and the import; the strings capability for listing and translating strings.
+
+**Who can translate strings.** The capability `devorba_translate_strings` goes to every role with `edit_others_posts` (editors and administrators) by default. Change it with the `devorba/strings_capability` filter, which returns the capability to require (an empty value allows nobody):
+
+```php
+add_filter( 'devorba/strings_capability', function () {
+	return 'edit_posts'; // Authors too.
+} );
+```
+
+A user who can only translate strings sees one item, **Strings**; every other route answers 403.
+
+**WordPress translations of a language.** When an active language's WordPress translation (its locale, e.g. `ru_RU`) is not installed, Settings → Languages says so and offers a button that installs the WordPress, plugin and theme translations of that locale from WordPress.org (what `wp language core install` and `wp language plugin|theme install --all` do), then lists what was installed and what has no translation there (plugins and themes not published on WordPress.org: normal). Without them the pages of that language show the texts of WordPress, the theme and plugins in English (search titles, dates, Contact Form 7 messages). Needs the `install_languages` capability and file changes allowed.
+
+## Language switcher
+
+The switcher links each language to the translation of the page being read (or to the home page of a language without one). Put it on the site in any of these ways:
+
+- **Block** — "Language switcher", in the editor, the Site Editor or Appearance → Widgets.
+- **Shortcode** — `[devorba_switcher]`.
+- **PHP** — `<?php echo devorba_language_switcher(); ?>` in a theme template. `devorba_get_switcher_items()` returns the data (code, names, URL, active, missing, flag) for your own markup.
+- **Menu item** — Appearance → Menus has a "Language switcher" box that adds a custom link to `#devorba-switcher`. In a block theme, add a Custom Link with the address `#devorba-switcher` to the Navigation block (its menu inline or saved as a Navigation menu); in the dropdown layout it becomes a real submenu that opens the way the Navigation's submenus do (hover or click). On the site the item becomes the languages: one item per language (list), or the current language with the others as its submenu (dropdown).
+
+**Settings → Language switcher → Appearance** sets the look of all of them (the stored keys, with their defaults):
+
+| Setting | Key | Values (default first) |
+| --- | --- | --- |
+| Layout | `switcher_layout` | `list`, `dropdown` |
+| Dropdown opens | `switcher_dropdown_open` | `click`, `hover` |
+| Flags | `switcher_flags` | `1`, `0` |
+| Language names | `switcher_names` | `native`, `current` (in the language of the page), `both`, `code` (short code: `Ro`, `En`; the link's accessible name starts with the visible code, then the native name (`Ro – Română`), and its tooltip is the native name; when two active languages share the first part, e.g. `pt` and `pt-br`, the region is kept: `Pt-BR`) |
+| Show the current language | `switcher_current` | `1`, `0` |
+| Hide languages without a translation | `switcher_skip_missing` | `0`, `1` |
+
+A block (its sidebar) or a shortcode can set its own look; what it leaves out follows the settings. Shortcode attributes and PHP arguments: `style`, `open`, `flags`, `names`, `current`, `skip_missing`, e.g. `[devorba_switcher style="dropdown" flags="0"]` or `devorba_language_switcher( array( 'style' => 'dropdown' ) )`. The defaults are the look the switcher had before these settings, so blocks and shortcodes added earlier look the same.
+
+**Dropdown opening.** With `click` (the default) the dropdown is a plain `<details>`: its button opens and closes it. With `hover` it also opens while the mouse is over it and closes shortly after the mouse leaves. It stays usable without a mouse: it opens when the keyboard focus enters it and closes when the focus leaves, Escape closes it, a tap on its button opens and closes it, and `aria-expanded` follows its state. Switchers added to the page later (AJAX, page builders, popups) are set up too. A small script, `assets/switcher-hover.js`, does this. It has no dependencies and loads only on pages that show a hover dropdown. This setting applies to the block, the shortcode and the PHP function. Menu items open the way the theme's menus do; in a block theme, as set in the Navigation block ("Open on click").
+
+Notes on the menu item:
+
+- Keep it without sub-items. In the list layout, items nested under it are left without a parent: WordPress prints them at the end of the menu (or drops them when the menu has a depth limit). In the dropdown layout they join the language submenu.
+- It is replaced only where the menu is printed with `wp_nav_menu()` (classic menus) or by the Navigation block (block themes). Code that reads the items itself (`wp_get_nav_menu_items()`, the REST API, a headless front end) gets the raw `#devorba-switcher` link. Theme walkers that escape the item title show the language names without flags.
+- The languages link to the translations of the page being read, so the menu's HTML differs on every page. Page caches that store each URL separately are fine. Do not cache the menu's HTML once for the whole site, e.g. with a menu or fragment cache plugin.
+
+On a site migrated from WPML, themes may print their own switcher with `do_action( 'wpml_add_language_selector' )`; its look is in the **WPML compatibility** part of the same section, shown while the WPML compatibility is on.
+
+## What stage 1 includes
+
+- Language-prefixed URLs (`/en/...`), translated post type and taxonomy slugs
+- Translation groups for posts, pages, custom post types, terms, menus and media
+- Per-language querying: lists, archives, search, front page and posts page
+- Duplicating a post or term into another language, and synchronization of chosen fields from the original to its translations
+- Custom field handling modes (ignore, copy, copy once, translate), with `wpml-config.xml` support
+- Language switcher (function, shortcode `[devorba_switcher]`, block), `hreflang` links
+- Admin: language column in lists, translations metabox, settings screen
+- WPML API compatibility layer (optional, on by default)
+
+### Developer tools
+
+- `devorba_duplicate_post( int $post_id, string $lang )` duplicates a post into `$lang` as a draft translation and returns the new post id or a `WP_Error` (`devorba_exists`, `devorba_not_translatable`, `devorba_bad_lang`).
+- `devorba_duplicate_term( int $term_id, string $taxonomy, string $lang )` duplicates a term into `$lang` as its translation: same name and description, slug `{slug}-{lang}`, parent mapped to its translation (duplicated too when missing), term meta copied. Returns the new term id or a `WP_Error` with the same codes.
+- `wp devorba duplicate <post-id> --lang=<code> [--status=draft|pending|private|publish]` does the same as `devorba_duplicate_post()` from WP-CLI (default status: draft), e.g. for migrations and seed scripts.
+
+## What stage 2 includes
+
+Optional integrations, loaded only when the plugin they extend is active (ACF, SCF and Contact Form 7). Nothing changes, and nothing errors, when they are missing. ACF Pro and SCF behave the same, because both use the `acf_*` API.
+
+### ACF / SCF custom fields
+
+- **Field modes.** Every field has a "Translation" setting: Default, Don't translate, Copy, Copy once or Translate. "Default" inherits the mode of the parent field (a sub field of a repeater, group or flexible content follows its container). Precedence, highest first: a mode set for the meta key in the DeVorbaWP settings (`settings['fields']`) overrides the field setting; then the field's own setting (or its parent's); then, only while the WPML compatibility layer is on, the ACFML preference (`wpml_cf_preferences`) of an imported field, so sites migrated from ACFML keep their choices; then `wpml-config.xml` / `devorba-config.xml`; then Copy once.
+- **Relational fields.** Post object, page link, relationship, taxonomy, link and similar fields are mapped to the translated post, term or URL when a translation is duplicated or synchronized. Values are not mapped when they are read. A Copy field with a relational value is mapped again each time the original changes (sync).
+- **Options pages per language.** As in ACFML, an options page stores each language under `options_{lang}` (the default language keeps plain `options`), so existing ACFML values are read as they are. In the admin, a notice shows the language being edited and links to the other languages. Options pages with a custom post ID are left alone.
+  - Top-level option fields whose mode is Copy or Don't translate (field setting, or the ACFML preference while the compatibility layer is on) are shared by all languages, with their sub fields (repeater rows, group and flexible content sub fields): every language reads them from `options`, and writes go to `options` whenever the read does, so a value is always read back where it was written. This covers saving another language's options page in the admin (only the fields that page submitted) and code that uses `'option'`/`'options'` (`update_field()`, `add_row()`, `update_row()`, `delete_row()`, `update_sub_field()`, including inside a `have_rows( …, 'option' )` loop). Because it is a write through `'option'`, `update_field( 'x', null, 'option' )` on another language clears a shared value for every language, while `delete_field( 'x', 'option' )` only removes that language's row. Code that reads options inside an `acf/save_post` hook never changes where a form saves. Inside an `acf/save_post` hook, `update_field( 'x', $value, 'option' )` on another language writes that language's own row even for a shared field, so it is not visible through `get_field( 'x', 'option' )`; write a shared value from such a hook with the explicit `'options'` ID. Explicit `options_{lang}` IDs, a front-end `acf_form()` (it shows and saves the language's own row) and `delete_field()` stay on `options_{lang}` and never change the shared value. Translate, Copy once and fields without a mode stay per language. The DeVorbaWP settings and the XML configuration do not apply to options pages.
+  - **Fallback (on by default):** on the front end, a top-level field that has no value of its own in a language (never saved, empty, a repeater/flexible content without rows, or a group whose sub fields are all empty) shows the default language value. It is only read, never written: the options page of that language still shows the field empty, with a notice that says so. Repeaters and groups fall back as a whole, so `have_rows()` loops work; the row functions (`add_row()`, `update_row()`…) work on the language's own rows. The field setting "Options fallback → Leave empty in other languages" turns it off for a field, and Settings → Advanced → "Fill empty option fields from the default language" for the whole site (off on sites upgraded from 0.5.0 that already had per-language option values). (Before 0.5.1 the fallback was an opt-in setting.)
+  - `get_fields( 'option' )` in a non-default language lists only the rows stored for that language.
+- **Not covered yet.** ACF fields on terms are not mode-resolved or mapped, and relational values inside ACF blocks are not mapped.
+
+### Contact Form 7
+
+- Forms are translated like posts. The form template, mail templates and messages are in translate mode; the form hash is never copied, so each translation gets its own hash and the `_locale` of its language.
+- When a form is duplicated, its messages that are still Contact Form 7's default text in the original's language become the default text in the translation's language (from Contact Form 7's translations in `wp-content/languages/plugins`, installed with its language pack). Messages you edited stay as they are, to be translated. Without the language pack the messages are copied unchanged.
+- A shortcode or block that names a form (by hash, id or title) shows the translation in the visitor's language. A form without a published translation is shown as it is.
+- There is no admin screen to create form translations yet: Contact Form 7 uses its own admin screens, which DeVorbaWP does not extend. Translations come from the WPML import or from `devorba_duplicate_post( $form_id, $lang )`. A translation UI is planned.
+
+### LearnDash
+
+LearnDash is not integrated. DeVorbaWP follows LearnDash's own configuration: course, lesson and topic structure IDs are not mapped between languages. Each translated course is its own course with its own structure, as on WPML.
+
+## Stage 3 — String Translation
+
+Translates texts that are not posts or terms: strings from themes and plugins, texts registered by code, and a few built-in WordPress texts.
+
+### What is translated
+
+- **Gettext strings** of themes and plugins (`__()`, `_e()`, `_x()`, `_n()` and the `esc_*` variants), once they are registered as strings. No `.mo` files are generated: translations live in the database and are applied through the gettext filters.
+- **Registered strings**, added with `devorba_register_string()` or the WPML string functions (see below).
+- **Admin texts** declared in `wpml-config.xml` (`<admin-texts>`), such as theme or plugin options.
+- **Site title and tagline.**
+- **Classic widget titles.**
+
+Translations apply on the front end and on REST and AJAX requests that start from the front end. The admin interface is not translated by this feature.
+
+The default language is a translation target too: a theme or plugin string written in English can be translated into the default language (for example Romanian) on the Strings screen, by PO import or from WP-CLI, and the translation replaces the original on default-language pages.
+
+When code on the front end saves a translated option (for example `set_theme_mod()` on an `/en/` page), the declared texts that still hold the translation shown on that page are saved with their original text, so a translation never replaces the original.
+
+### How strings get in
+
+- **Scanner.** Scans the PHP files of the active theme (and its parent) or of one installed plugin for literal gettext calls and registers every text under its domain. Run it from the Strings screen, or with `wp devorba strings scan [--theme] [--plugin=<slug>] [--domain=<domain>] [--dry-run]`. Existing strings are never overwritten.
+- **Registration on the front end is insert-only.** Strings registered by code while pages are viewed (`devorba_register_string()`, `icl_register_string()`, `wpml_register_single_string`) are added when they are new, but an existing string is never changed there; known strings are answered from memory, without a query. The original text of a registered string is updated only from the admin, WP-CLI or cron. Domains, contexts and names longer than 190 characters are not registered.
+- **Site texts on install and upgrade.** The site title, the tagline, the declared admin texts and the widget titles are registered when the plugin is activated or upgraded, and admin texts declared by a newly activated theme or plugin are registered as soon as its configuration is read.
+- **Auto-registration (optional).** In **Settings → Advanced** you can list text domains whose strings are registered while pages are viewed. Use it only for your own theme or plugin domains; it is off by default. Texts built at runtime are collected this way, while the scanner only sees literal strings.
+
+### Strings screen
+
+Open the **Strings** item of the DeVorbaWP admin menu. Choose a source (the theme, WordPress, a plugin, or Other for text domains that match nothing installed), filter by language and status (translated or untranslated), or search the originals and translations. Open a string to translate it into each active language (the default language comes last); **Next untranslated** (or Ctrl+Enter) saves and moves on. Administrators can also scan the theme or a plugin, import and export `.po` files and delete strings, from **Tools**.
+
+**Admin-only strings.** A string the scanner finds only in admin code is marked **Admin only**: it is listed with that badge, left out of the untranslated numbers (sources, Overview) and hidden from the default list; the **Used in** filter shows the front-end strings (default), the admin-only ones, or both. Admin code means a file inside a folder named `admin` (any case) on its path, relative to the scanned theme or plugin: `admin/`, `inc/Admin/`, `includes/admin/`. Every occurrence counts, so a string also used in a template stays a front-end one. File names (`admin.php`) and `is_admin()` checks are not looked at: the path is the only reliable signal a static scan has, and texts of the admin outside such folders (field labels, menu locations) are common. For those, administrators use the row actions **Mark as admin only** and **Mark as shown on the site**; a mark is kept by later scans. Strings that were not scanned (registered at run time, imported) count as front end. On the update to 0.5.1 the registered strings are classified from the locations stored by earlier scans (at most a few per string); when a theme's or plugin's strings have none, the Strings screen asks for a rescan once. A rescan refines that classification (it sees every occurrence). The scanner skips `dist/` and `build/` only when they hold a copy of a plugin or theme (a file with a "Plugin Name:" or "Theme Name:" header in them or one level down); a block's `build/` is scanned.
+
+**Strings translated by their own plugin or theme.** A string that the translation file of its own text domain translates for a language (a language pack in `wp-content/languages/plugins|themes`, or the plugin's `languages/`, `lang/` or main folder, the theme's `languages/` folder) counts as translated: it is left out of the untranslated numbers and of the Untranslated filter, and the translation panel shows the file's text as a hint. A translation saved in DeVorbaWP still replaces it. The files are read once per language and the result is cached until strings are added or removed, or plugins, themes or translations change; only singular texts are matched.
+
+The scanner skips the folders `vendor`, `node_modules` and `.git`, and `dist`/`build` folders that hold a copy of the plugin or theme.
+
+Editors can translate strings too: the capability `devorba_translate_strings` goes to every role with `edit_others_posts` by default (change it with the `devorba/strings_capability` filter, see [Admin](#admin)); settings and the tools (scan, PO import and export, delete) stay with administrators.
+
+**Translations by users without `unfiltered_html`** (for example editors on a multisite, or roles given the strings capability through the filter) are filtered, because themes and plugins often print translated strings without escaping:
+
+- a translation keeps only the HTML tags its original has (with the attribute rules of `wp_kses_post()`); other tags are removed;
+- a translation may not add a double quote `"`, `<` or `>`, nor their entities (`&quot;`, `&lt;`, `&gt;`, `&#34;`, `&#x3c;`…), that the original does not have: it is refused (a PO import skips it and counts it). Apostrophes stay allowed.
+
+This blocks breaking out of a double-quoted HTML attribute, but it is not escaping: themes and plugins must still escape translated strings where they print them in attributes (`esc_attr__()`), URLs (`esc_url()`) and JavaScript (`esc_js()`, `wp_json_encode()`), since single quotes stay allowed. Users with `unfiltered_html` (administrators on a single site) save translations exactly as typed.
+
+### PO export and import
+
+On the Strings screen (**Tools**), export the strings of a domain and language as a `.po` file, or import one (up to 2 MB). Entries with an empty translation or marked fuzzy are skipped; unknown entries are reported, or registered with the "also register strings that do not exist yet" option. Any active language can be chosen, the default one included. For users without the `unfiltered_html` capability, imported translations are filtered like manual edits (see above): entries that add quotes or angle brackets are skipped and counted, and only the original's tags are kept. The same is available from WP-CLI: `wp devorba strings export --domain=<domain> --lang=<lang> [--file=<file>]` and `wp devorba strings import <file> --domain=<domain> --lang=<lang> [--register-unknown]`. The CLI import requires an active language and a domain that already has strings, unless `--register-unknown` is given.
+
+### WPML string API compatibility
+
+While the compatibility layer is on, `icl_register_string()`, `icl_t()`, `icl_translate()`, `icl_add_string_translation()` and the `wpml_register_single_string` and `wpml_translate_single_string` hooks work on the same strings, so themes and plugins written for WPML keep working. As in WPML, `icl_t()` and `wpml_translate_single_string` answer in any request (admin, WP-CLI and cron included) when a language is given or current; only the gettext filters are limited to the front end.
+
+### Limitations
+
+- Plurals: only singular and plural forms are modelled, as in WPML. The singular and the plural text are two separate strings; further plural forms of languages such as Russian are not used.
+- The translation maps are cached in the object cache under a version that changes on every write; with a persistent object cache, maps of older versions are no longer read and expire after a day.
+- Gettext translations are applied for the current language only; strings of a domain are looked up by the original text (and context), so a changed original text becomes a new string.
+
+## Development
+
+- `bash bin/dev-setup.sh [plugins-folder]` creates a local WordPress in `.dev/wp` (MAMP MySQL socket by default; override with `DEVORBA_DB_HOST`, `DEVORBA_DB_USER` / `DEVORBA_DB_PASS`). The integration tests need Secure Custom Fields and Contact Form 7, copied (never downloaded) from a local `wp-content/plugins` folder that has both: pass it as the argument or set `DEVORBA_PLUGIN_SOURCE` (needed only on the first run).
+- `bash bin/build.sh` (`npm ci && npm run build`, Node 22) builds the admin app from `src/` into `build/`, which is not committed; `bin/test.sh` and `bin/smoke.sh` run it when the build is missing. `npm test` runs the stylesheet lint (`npm run lint:style`) and the JavaScript unit tests.
+- `bash bin/test.sh` runs the identifier check, the unit tests (`tests/run.php`) and the WordPress integration tests (`tests/wp/run.php`).
+- `bash bin/smoke.sh` runs an HTTP smoke test. It builds a separate WordPress in `.dev/smoke` (database `devorba_smoke`, rebuilt on every run), serves it with PHP's built-in server on `127.0.0.1:8899` and checks language URLs, `hreflang`, translated slugs, the REST index, an ACF/SCF options page per language and a Contact Form 7 form in two languages, a registered gettext string and the site title in two languages, then a WPML import end to end: WPML tables and options seeded from `tests/fixtures/wpml` (no WPML code), `capture-urls`, `import-wpml` with the captured list, the pages, strings and switcher served from the imported data, and `cleanup-wpml` (SCF and CF7 are copied from `.dev/wp`). Run `bin/dev-setup.sh` first, and make sure nothing else listens on port 8899. It also sets up WordPress 6.5 on PHP 7.4 (the minimum versions) in `.dev/wp65` (database `devorba_wp65`, downloaded once; PHP 7.4 from MAMP, or `DEVORBA_PHP74`), activates the plugin there and compares `Slugs::truncate()` with core's `_truncate_post_slug()`.
+- `npx playwright test` runs the end-to-end tests of the admin (`tests/e2e/`; `npx playwright install chromium` once). `bin/e2e-site.sh` rebuilds two sites for each run and Playwright serves them: the latest WordPress in `.dev/e2e` (database `devorba_e2e`, port 8898) and WordPress 6.5 on PHP 7.4 in `.dev/wp65` (port 8897). Every test runs on both; a test fails on any browser console error or warning and on any PHP notice. The test users get generated passwords, written to `.dev/e2e-<site>-users.json`.
+- `bash bin/package.sh` (`npm ci && npm run build`) writes the release zip, `dist/devorbawp-<version>.zip`, with only what the plugin needs at run time (no `src/`, `node_modules/`, `tests/`, `bin/`, `tools/`, `.dev/` or internal docs).
+- `bash bin/i18n.sh` regenerates `languages/devorba.pot` (PHP, the admin app in `src/`, and the texts of the bundled `@wordpress/dataviews` package, read from the freshly built `build/admin/dataviews.js`, where webpack moved them to the `devorba` domain), merges it into the `.po` files, compiles the `.mo` files and writes the JSON catalogs of the admin app (`languages/devorba-{locale}-{md5}.json`, one per locale for `build/admin/index.js`, which the lazily loaded chunks share). Needs WP-CLI and gettext.
+
+PHP 7.4 syntax only. License: GPL-2.0-or-later.
+
+## Updates
+
+DeVorbaWP updates itself through WordPress's own update screens, from signed files on [devorba.rt.md](https://devorba.rt.md/), never from WordPress.org (the `Update URI: https://devorba.rt.md/` header). How it works (ported from BiscuitWP; see [devorba.rt.md/securitate](https://devorba.rt.md/securitate/)):
+
+- The plugin downloads `manifest-stable.json` (or `manifest-beta.json`) and its detached Ed25519 signature (`.json.sig`), and uses the manifest only if the signature verifies with a public key built into the plugin (`includes/class-updater.php`). The manifest names the version, the zip on GitHub Releases (`https://github.com/rtdesignstudio/devorbawp/releases/download/vX.Y.Z/devorbawp.zip`), its sha256 and its signature with a second key.
+- The zip is installed only if it is exactly that URL (`…/vX.Y.Z/…` of the manifest's version) and both its sha256 and its signature match, and only if its `devorbawp.php` declares that same version; otherwise it is refused and the installed plugin is left alone. A manifest older than the newest one seen is refused (anti-rollback), one is valid for at most 60 days, and its list of withdrawn (`revoked`) versions is never offered and shows a warning on sites that run one. Without the PHP sodium extension nothing is installed.
+- No data about the site is sent: an anonymous user agent (`DeVorbaWP/<version>`), no query string. The manifest is cached for 6 hours (1 hour after a failure).
+- **Check for updates** on the plugin's row (users who can update plugins) clears the cache, runs WordPress's update check at once and says whether the plugin is up to date, an update is available, or why it could not check. **View details** takes the version, requirements, date and changelog from a valid signed manifest that offers an update to this site, and the plugin's own data otherwise.
+- Uninstalling with `DEVORBA_REMOVE_DATA` keeps one option on purpose, `devorba_manifest_issued` (the anti-rollback counter), so a reinstalled plugin still refuses older manifests.
+
+Constants (`wp-config.php`):
+
+- `define( 'DEVORBA_UPDATE_CHANNEL', 'beta' );` also offers beta versions (default: stable).
+- `define( 'DEVORBA_UPDATE_BASE', 'https://staging.example/' );` reads the manifests from another https host (staging). It changes nothing else: the manifests there must be signed with the same keys, and the zips must still come from the GitHub releases.
+
+### Releasing (maintainers)
+
+Keys: three Ed25519 key pairs, separate from BiscuitWP's. `bin/keygen.sh manifest` and `bin/keygen.sh signing` write the secret keys to `~/.config/devorba-release/{manifest,signing}.key` (chmod 600, never committed); `bin/keygen.sh rescue --out <offline path>` writes the rescue key, which stays offline. Each command prints the public key and the constant of `includes/class-updater.php` it goes into (`MANIFEST_PUBLIC_KEY`, `SIGN_PUBLIC_KEY`, `RESCUE_PUBLIC_KEY`). Until they are set, the plugin never looks for updates and `bin/release.sh` refuses to publish.
+
+- `bin/release.sh X.Y.Z` (on `main`, clean tree, header, `DEVORBA_VERSION` and a dated README changelog entry for X.Y.Z): runs `bin/test.sh`, builds the zip with `bin/package.sh`, signs it, writes and signs `manifest-beta.json` with the last changelog entries as release notes, checks both with the keys built into the plugin, tags `vX.Y.Z`, creates a GitHub prerelease with `devorbawp.zip` and `devorbawp.zip.sig`, rebuilds the public pages (`bin/build-site.sh` → `release/site`, with the manifests) and commits the state in `release/`.
+- `bin/release.sh --promote X.Y.Z` moves the current beta to `manifest-stable.json` (GitHub "latest"); `--revoke X.Y.Z` withdraws a version in both manifests; `--resign` signs both again with new dates (needed at least every 60 days).
+- The script uploads nothing: it prints `scp -r release/site/. $DEVORBA_SERVER_HOST:~/domains/devorba.rt.md/public_html/` to run by hand (`DEVORBA_SERVER_HOST` must be set; `DEVORBA_SERVER_DIR` overrides the folder).
+- `--dry-run` signs with test keys only (`DEVORBA_SIGNING_KEY`, `DEVORBA_MANIFEST_KEY`), writes to `dist/` (state in `dist/state`, pages in `dist/site`) and never calls git, gh or the server; `--skip-checks` (dry run only) skips the version check and the tests.
+
+### Publishing the public repository (maintainers)
+
+Development happens in a private repository; the public repository `rtdesignstudio/devorbawp` gets a cleaned export of each release as one new commit by `RT.md <noreply@rt.md>`, without the private history.
+
+- `bash bin/publish-public.sh <target-dir> [--message "..."]` exports `HEAD` (the tree must be clean) into `<target-dir>`, a clone of the public repository kept only for publishing (or an empty folder, which gets `git init`). Its content is replaced by the export (everything but `.git` is deleted first), then committed with the message (default `DeVorbaWP X.Y.Z`).
+- The export is an explicit allow-list (the plugin code, `src/`, `assets/`, `blocks/`, `languages/`, the tests and their tooling, the public `bin/` scripts, `site/`, `release/`, the user docs, `package.json` and `package-lock.json`, `README.md`, `LICENSE`, `.gitignore`) minus an exclude list (internal docs and notes, private scripts, the denylist).
+- Before committing, it aborts with the list of matches if the export contains a term of the private denylist, a local path or a personal address, a key or `.env` file, a PHP syntax error, or lacks the plugin header and version.
+- It never pushes: it prints the push command. Publish the release commit to the public repository before `bin/release.sh` creates the GitHub release there.
+
+## Migrating from WPML
+
+DeVorbaWP imports the data of an existing WPML site: languages and settings, translated slugs, the translation links of posts, pages, custom post types, terms, menus and Contact Form 7 forms, ACF field modes and the translated strings. URLs stay the same. WPML data is only read, never changed, until you choose to delete it in a separate step.
+
+> **⚠️ Make a full backup (database and files) before importing.** Run the migration on a copy of the site (staging) first, not directly on the live site. If something goes wrong, the backup is the only safe way back.
+
+Supported: WPML 4.4 or newer, languages in directories (`/en/...`), a single site (multisite is refused). The checks before the import refuse other WPML versions, URL formats and multisite installs. PHP 7.4+ and WordPress 6.5+ are required by the plugin header (WordPress does not activate the plugin on older versions); they are not import checks.
+
+Deactivate WPML and its add-ons, activate DeVorbaWP, then:
+
+```
+wp devorba capture-urls --from=https://www.example.com --file=urls-before.txt
+wp devorba import-wpml --compare-urls=urls-before.txt
+```
+
+The first command saves the URLs of the live site from its sitemap; the import then checks that each one still answers. The same import is available in the admin under **DeVorbaWP → Import from WPML**. After the migration, `wp devorba cleanup-wpml` (or the admin screen) deletes the WPML data; it cannot be undone, so wait until you are sure everything works (we recommend 30 days).
+
+Read the full guide before migrating a live site: [English](docs/migration-guide.md), [Română](docs/migration-guide.ro.md). It covers the checks, the report, themes that test for WPML internals, what is not migrated and how to go back to WPML.
+
+## Changelog
+
+### 0.6.0 (2026-12-11, signed updates)
+
+- **Updates from devorba.rt.md.** WordPress offers new DeVorbaWP versions on its update screens, from Ed25519-signed manifests on devorba.rt.md and zips on GitHub Releases, each zip checked (sha256 and signature) before it is installed; anti-rollback, 60-day expiry and withdrawn versions as in BiscuitWP. `DEVORBA_UPDATE_CHANNEL` (`beta`) and `DEVORBA_UPDATE_BASE` (staging). See [Updates](#updates).
+- **Check for updates** on the plugin's row says at once whether DeVorbaWP is up to date, an update is available, or why the check could not be made.
+- **View details** shows the version, requirements and changelog of the signed manifest when one is available.
+- Release tools for maintainers: `bin/keygen.sh`, `bin/release.sh` (beta, promote, revoke, re-sign, dry run) and `bin/build-site.sh` (the pages of devorba.rt.md).
+
+### 0.5.2 (2026-12-11, Plugins screen row)
+
+- The plugin's row on Plugins has a **Settings** link (administrators) and **View details**, which opens WordPress's plugin information window with a description, installation steps, FAQ and this changelog. The window is built from the plugin's own files (this README's changelog); nothing is fetched, and WordPress.org is never asked about the `devorbawp` slug.
+- New plugin description and `Plugin URI` (https://devorba.rt.md/), translated in Romanian and Russian.
+
+### 0.5.1 (2026-12-11, fixes from a real-site pilot)
+
+**Upgrade notice:** on sites upgraded from 0.5.0 that already store ACF/SCF option values per language, the new options fallback stays off, so their pages do not change; a one-time notice on DeVorbaWP → Settings and the options pages explains it, and Settings → Advanced → "Fill empty option fields from the default language" turns it on. New installs, and sites without per-language option values, have it on; with it off, fields that had "Fall back to the default language" ticked in 0.5.0 still fall back. Sites imported from WPML get the fallback on (Settings → Advanced turns it off). Existing installs also keep their media setting.
+
+- **Dates.** With Synchronization → Publish date on, a duplicated translation gets the original's date, and a translation whose date is still unset takes the original's date when it is first published (classic and block editor), so posts are ordered the same in every language. A date set by hand while publishing wins.
+- **Slugs.** A translation's slug follows its translated title (`sanitize_title()`, unique per language; Cyrillic titles give percent-encoded slugs, as WordPress makes them) until it is published, and at its first publish. A published translation with its own slug, and a slug set by hand, are never replaced.
+- **Media (new installs).** Translations share the same media item by default (`media_duplicate` is off); sites with settings saved before 0.5.1 keep their copies on, and the WPML import follows WPML Media's "duplicate media" setting. Settings → Synchronization explains both choices.
+- **Terms.** A term created while it is assigned to a post (`wp_set_post_tags()`, `wp_set_object_terms()` by name, `tags_input`) gets the post's language, also from WP-CLI and cron. The Overview links missing terms to the term list filtered to what has no translation.
+- **ACF/SCF options.** In another language, an options field without a value of its own shows the default language's value on the site (read only, never written); Settings → Advanced turns it off for the site, the field setting "Leave empty in other languages" for one field. The options page says so. See the upgrade notice above.
+- **Contact Form 7.** A duplicated form gets Contact Form 7's default messages in its own language (from CF7's language pack); edited messages stay to be translated.
+- **WordPress translations.** Settings → Languages offers to install the WordPress, plugin and theme translations of a language whose WordPress translation is missing, and reports what was installed and what WordPress.org has no translation for.
+- **Menus.** Appearance → Menus lists the pages and posts of the admin language only, and explains how menus are translated.
+- **Strings.** Strings their own plugin or theme translates (its translation file for the language) count as translated, with the file's text as a hint. The scanner skips `dist/` and `build/` folders that hold a copy of the plugin or theme. Strings found only in admin code are "admin only": left out of the untranslated numbers, with a "Used in" filter and row actions to mark strings either way (schema 5). A plugin's strings are listed under the plugin when its code uses a text domain other than its header's (domains found by scanning it, and the main file names of its folder).
+- **Settings → Content** says what each switch does ("Translated" / "Not translated", or whether it agrees with the configuration file) and offers "Follow the configuration" only when that would change something.
+- "Add a language" also finds languages by their name in the admin language ("Rusă").
+- Developer tools: `wp devorba duplicate <post-id> --lang=<code> [--status=…]` and `devorba_duplicate_term()` (see [Developer tools](#developer-tools)).
+- REST: routes check the capability before the parameters (an editor gets 403 from `POST /strings/scan` without `source`, not 400).
+
+### 0.5.0 (2026-12-10, stage 4c, pilot fixes, new admin)
+
+- New admin (see [Admin](#admin)): Overview, Strings and Settings screens built on the WordPress components and the `devorba/v1` REST API; editors can translate strings (`devorba/strings_capability`); flags from flag-icons for every known language. The old PHP Settings and Strings pages and their `admin-post.php` actions (`devorba_save_settings`, `devorba_strings_*`) are removed; the settings, strings and `.po` files work as before, from the new screens. The Import from WPML screen has the same steps in the new style.
+- Requires WordPress 6.5 or newer.
+- The lists of the new admin (DataViews: filters, view options, paging) are translated in Romanian and Russian too: the texts of the bundled `@wordpress/dataviews` package are moved to the `devorba` text domain at build time and are part of the plugin's catalog.
+- Release zip: `bash bin/package.sh` builds the admin app and writes `dist/devorbawp-<version>.zip` with only the files the plugin needs at run time.
+
+- `home_url()` with no path in a non-default (prefixed) language now returns that language's home **with a trailing slash** (`https://example.com/en/`), as WPML does; before it returned `/en`, which redirects. In the default language without a prefix, `home_url()` is unchanged (no slash added).
+- New setting **Adjust links to the current language** (`adjust_ids`), imported from WPML's "Adjust IDs for multilingual functionality" (`auto_adjust_ids`), off on sites that never imported: on the site (not in the admin or REST), `get_permalink()`/`get_term_link()` of an element in another language give its published translation in the current language, and ACF `url`/`link` values and links inside `wysiwyg`/`textarea` values follow, as with WPML and ACFML. The switcher, hreflang, URL translation, core sitemaps and the import verification keep each element's own URL. Unlike WPML, nothing is adjusted in cron, WP-CLI or XML-RPC (code reacting to a save gets the element's own URL), and comments posted through `wp-comments-post.php` follow the commented post's language. Unlike ACFML, field values are converted only with this setting on and only on front-end pages (ACFML converts `url`/`link` values always, in the admin too, and converts `wysiwyg` but not `textarea`).
+- A menu with no translation in the current language (one menu shared by every language) is translated item by item on the front end, as WPML does: links to translatable posts point at the translation (its ID, title and permalink; a custom label is replaced), and are dropped when there is no translation or the visitor cannot read it. Custom links and term links are unchanged; menus that have a translation still switch whole. In a non-default language, items pointing at posts with no language record (untagged, so default-language) are dropped too, and the children of a dropped item move up a level, as in WPML. Turn it off with the `devorba/translate_menu_items` filter.
+- The WPML-compatible switcher follows the imported slot options (vertical list, current language hidden, native/translated names, flags) and WPML's language names; front-end comment queries and hreflang/switcher links on date, author and post type archives follow WPML's per-language rules; no hreflang on paged listings.

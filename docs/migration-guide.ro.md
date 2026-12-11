@@ -1,0 +1,407 @@
+# Migrarea de la WPML la DeVorbaWP
+
+*English version: [migration-guide.md](migration-guide.md).*
+
+> ## ⚠️ Fă întâi backup complet: baza de date ȘI fișierele
+>
+> Înainte să instalezi DeVorbaWP pe un site cu WPML, și din nou chiar înainte de import, fă un
+> backup complet al bazei de date și al fișierelor și verifică faptul că îl poți restaura.
+> Importul schimbă felul în care site-ul afișează limbile. Dacă ceva iese prost, **backup-ul e
+> singura cale sigură înapoi**. Rulează migrarea întâi pe o copie a site-ului (staging), niciodată
+> direct pe live.
+
+Adevărul tehnic, ca să nu te sperii degeaba și nici să nu te liniștești prea devreme:
+
+- Importul **nu șterge și nu modifică** datele WPML. Doar le citește.
+- Ce editezi în DeVorbaWP după import **nu ajunge înapoi** în WPML.
+- Ștergerea datelor WPML e un **pas separat și ireversibil**. Nimic nu le șterge decât dacă ceri
+  asta explicit.
+
+## Ce e suportat
+
+- WPML 4.4 sau mai nou (versiunile mai vechi sunt refuzate).
+- Formatul de URL „limbi diferite în directoare” (`/en/...`). Limbile pe domenii separate sau cu
+  `?lang=` sunt refuzate.
+- Fiecare limbă activă în WPML trebuie să fie o limbă cunoscută de DeVorbaWP.
+- Un site simplu. Multisite e refuzat (atât importul, cât și ștergerea datelor WPML).
+- Cel puțin 128 MB de memorie PHP și cel puțin 20 de secunde de timp de execuție pe cerere
+  (pentru importul din admin contează valorile serverului web).
+
+Verificările dinainte de import testează tot ce e mai sus. Când una eșuează, importul nu
+pornește: nu se migrează niciodată pe jumătate.
+
+DeVorbaWP însuși are nevoie de PHP 7.4+ și WordPress 6.5+. Acestea nu sunt verificări ale
+importului: sunt declarate în header-ul pluginului, iar WordPress nu activează pluginul pe
+versiuni mai vechi.
+
+## Pe scurt
+
+1. Fă backup la site-ul live, apoi o copie a lui (staging).
+2. Pe copie: dezactivează WPML și toate add-on-urile WPML, apoi activează DeVorbaWP.
+3. De pe copie, capturează URL-urile site-ului live, care rulează încă WPML:
+   `wp devorba capture-urls --from=<url live>`. Fă asta **înainte să atingi site-ul live**.
+4. Pe copie: importă (din WP-CLI sau din ecranul de admin).
+5. Citește raportul, verifică site-ul, rezolvă ce indică raportul.
+6. Treci pe live, în unul din două feluri (vezi „Trecerea pe live” mai jos):
+   - muți copia migrată pe live (fără nicio pauză pe site-ul live), sau
+   - repeți pașii 2 și 4 pe site-ul live, după un backup proaspăt, cu un interval cât mai scurt
+     între dezactivarea WPML și pornirea importului sau cu site-ul pus după propria ta pagină de
+     mentenanță.
+7. După aproximativ 30 de zile, când totul merge, șterge datele WPML (opțional, ireversibil).
+
+## 1. Backup și lucru pe o copie
+
+Fă backup-ul complet (baza de date și fișierele) al site-ului live și păstrează-l. Apoi fă o
+copie a site-ului (staging sau o copie locală) și fă tot ce urmează întâi pe copie. Abia când
+copia merge, repeți migrarea pe site-ul live, din nou după un backup proaspăt.
+
+Dacă accesul la copie e protejat cu HTTP basic auth, cererile verificării au nevoie de date de
+autentificare: adaugă-le cu filtrul `devorba/import/verify_request_args` (primește argumentele
+cererii și URL-ul).
+
+### Trecerea pe live
+
+URL-urile site-ului live trebuie capturate cât timp rulează încă WPML: fă pasul 3 primul, înainte
+să schimbi ceva pe site-ul live.
+
+Pe site-ul live, între momentul în care dezactivezi WPML și cel în care pornește importul,
+site-ul nu are niciun plugin multilingv activ: URL-urile limbilor (`/en/...`) răspund cu 404, iar
+vizitatorii văd conținut greșit. Pagina de mentenanță a DeVorbaWP pornește abia odată cu
+importul, deci nu acoperă acest interval. Fie îl ții scurt (ai totul pregătit, dezactivezi WPML,
+activezi DeVorbaWP și pornești importul imediat), fie pui site-ul după propria ta pagină de
+mentenanță pe toată durata operațiunii. Dacă muți pe live copia deja migrată, eviți complet
+intervalul (și un al doilea import).
+
+## 2. Dezactivează WPML, activează DeVorbaWP
+
+DeVorbaWP refuză să ruleze cât timp WPML (`sitepress-multilingual-cms`) e activ. Dezactivează WPML
+și toate add-on-urile lui, de exemplu:
+
+- `sitepress-multilingual-cms` și orice alt plugin al cărui folder începe cu `sitepress-` sau
+  `wpml-` (String Translation, Media Translation, Translation Management...);
+- `acfml` (Advanced Custom Fields Multilingual);
+- `woocommerce-multilingual`;
+- `ld-multilingual` (LearnDash);
+- `wp-seo-multilingual` (Yoast SEO Multilingual);
+- `gravityforms-multilingual`, `contact-form-7-multilingual`, `buddypress-multilingual`.
+
+Dezactivarea nu le șterge datele: tabelele și opțiunile WPML rămân în baza de date.
+
+Lasă active toate pluginurile care înregistrează tipuri de conținut sau taxonomii (LearnDash,
+WooCommerce, pluginul tău de CPT-uri...): legăturile de traducere ale tipurilor care nu sunt
+înregistrate în momentul importului sunt omise (motivul `unregistered_type`).
+
+Apoi activează DeVorbaWP. Când în baza de date există date WPML, apare meniul **DeVorbaWP →
+Import din WPML**.
+
+## 3. Capturează URL-urile înainte de migrare
+
+Verificarea poate compara site-ul de după import cu o listă de URL-uri capturată înainte. Așa
+dovedești că nicio pagină tradusă nu și-a pierdut adresa.
+
+```
+wp devorba capture-urls --from=https://www.example.com --file=urls-before.txt
+```
+
+- `--file=<fișier>` (obligatoriu): unde se scriu URL-urile, câte unul pe rând.
+- `--from=<url>`: site-ul citit. Îndreaptă-l spre **site-ul live, care rulează încă WPML**. Fără
+  el, comanda citește site-ul pe care rulează.
+- `--max=<url-uri>`: se oprește după atâtea URL-uri (implicit 10000).
+
+URL-urile vin din sitemap-ul site-ului: `wp-sitemap.xml` (WordPress), `sitemap_index.xml` (Yoast
+SEO, Rank Math) sau `sitemap.xml`; indexurile de sitemap sunt urmate doar pe același host. Un
+avertisment îți spune când lista poate fi parțială (s-a atins o limită sau un sitemap a eșuat).
+
+La verificare, URL-urile se compară după cale și query (schema, host-ul, slash-ul final și
+codificarea procentuală sunt ignorate), așa că o listă capturată pe site-ul live poate fi
+verificată pe o copie aflată la altă adresă.
+
+## 4. Importul
+
+Importul are două uși de intrare, care fac aceiași pași cu aceeași stare salvată: WP-CLI și
+ecranul din admin. Rulează în loturi, în ordinea aceasta:
+
+1. **Setări:** limbile active, limba implicită, tipurile de conținut și taxonomiile traductibile,
+   opțiunile de sincronizare, modurile câmpurilor custom (`custom_fields_translation`; doar
+   pentru cheile care nu sunt câmpuri ACF), slug-urile traduse ale tipurilor de conținut și ale
+   taxonomiilor, hreflang, limba widgeturilor clasice, opțiunea selectorului „ascunde traducerile
+   lipsă” și șablonul selectorului (dropdown-ul vechi al WPML devine dropdown, orice altceva
+   devine listă).
+2. **Legăturile de traducere** ale articolelor și termenilor (`icl_translations`): pagini,
+   articole, tipuri de conținut custom, categorii, etichete, taxonomii custom, meniuri, meniuri de
+   navigare din blocuri, formulare Contact Form 7 și fișiere media, așa cum le-a legat WPML.
+   Fiecare grup de traduceri primește exact un original: membrul în limba implicită, altfel
+   membrul pe care WPML îl avea drept original (cel cu ID-ul cel mai mic, dacă sunt mai mulți).
+3. **Modurile câmpurilor ACF:** preferința ACFML (`wpml_cf_preferences`) a fiecărui grup de
+   câmpuri salvat în baza de date devine modul de traducere DeVorbaWP al câmpului. Grupurile din
+   `acf-json` sau din PHP nu se modifică; cât timp stratul de compatibilitate WPML e pornit
+   (implicit după import), preferința lor ACFML e citită în continuare. Paginile de opțiuni ACF
+   rămân pe loc: ACFML le salvează deja ca `options_{lang}`, iar DeVorbaWP le citește așa.
+4. **Textele (string-urile):** textele WPML cu cel puțin o traducere finalizată și nevidă,
+   împreună cu traducerile respective.
+5. **Verificarea** (vezi secțiunea 5).
+
+Importul înlocuiește limbile, setările, legăturile de traducere și textele DeVorbaWP ale
+site-ului. La final, site-ul e marcat ca migrat (`devorba_migrated_at`) și importul refuză să mai
+ruleze, ca să nu suprascrie niciodată ce ai editat în DeVorbaWP. Se poate reîncepe de la zero
+(`--reset` sau „Avansat: reia de la zero” în admin), cu același avertisment și aceleași
+confirmări: se pierde tot ce ai editat în DeVorbaWP de la migrare. Resetarea și noul import
+pornesc împreună: dacă pornirea eșuează înainte să schimbe ceva, site-ul rămâne migrat, cu
+raportul lui. Odată pornit noul import, cel vechi nu mai există: dacă anulezi noul import, site-ul
+nu mai e migrat și nu mai are legături de traducere DeVorbaWP sau texte importate, iar atunci ai
+nevoie de un import nou (datele WPML sunt încă acolo, așa că îl poți rula).
+
+Importul golește textele DeVorbaWP înainte să le importe pe cele din WPML. Când se termină (și când
+e anulat), textele proprii ale site-ului se înregistrează din nou în ecranul Texte: titlul
+site-ului, sloganul, textele de admin declarate de fișierele `wpml-config.xml` și titlurile
+widgeturilor. Cele pe care WPML le avea traduse vin cu traducerile lor; celelalte rămân de tradus.
+
+### Mentenanța
+
+Implicit, cât timp se importă datele, vizitatorii văd o pagină de mentenanță (HTTP 503 cu
+`Retry-After: 300`). Utilizatorii cu permisiunea `manage_options` (administratorii) văd site-ul în
+continuare. Pagina de mentenanță se scoate singură:
+
+- când pornește verificarea (datele sunt la locul lor, iar verificarea URL-urilor poate dura);
+- la final, la anulare și când un pas eșuează;
+- după două ore fără activitate de import.
+
+Nu se scrie niciun fișier (niciun `.maintenance`), așa că nimic nu te poate bloca pe dinafară.
+
+Pentru că administratorii văd site-ul normal, DeVorbaWP le amintește: cât timp mentenanța e
+pornită sau un import e început și neterminat, fiecare ecran de admin arată o notificare cu un link
+spre ecranul de import (mentenanța e pornită; importul e în curs sau s-a întrerupt la un pas; sau
+un pas a eșuat, iar atunci vizitatorii văd un site importat pe jumătate până alegi **Reîncearcă**
+sau **Anulează importul**). Pe site, bara de admin arată „Mentenanța e pornită” cât timp e pornită.
+
+### Din WP-CLI
+
+Întâi rularea de probă: verificările și analiza, fără să se scrie nimic.
+
+```
+wp devorba import-wpml --dry-run
+```
+
+Apoi importul:
+
+```
+wp devorba import-wpml --compare-urls=urls-before.txt
+```
+
+| Opțiune | Ce face |
+|---|---|
+| `--dry-run` | Rulează doar verificările și analiza. Nu se scrie nimic. |
+| `--batch=<rânduri>` | Rânduri pe lot (implicit 1000, cel mult 2000). |
+| `--no-maintenance` | Lasă site-ul deschis vizitatorilor în timpul importului (mentenanța e pornită implicit). |
+| `--compare-urls=<fișier>` | URL-urile capturate înainte de migrare; verificarea le controlează pe fiecare. |
+| `--reset` | Permite un import nou pe un site migrat (cere o confirmare separată). |
+| `--yes` | Răspunde „da” la confirmări. |
+
+Comanda rulează verificările, îți cere să confirmi că ai făcut backup, apoi arată o bară de
+progres și jurnalul, iar la final afișează raportul. Coduri de ieșire:
+
+- `0`: importul s-a încheiat și verificarea a trecut;
+- `1`: eșuat sau refuzat (o verificare blocantă, o eroare de citire, un pas eșuat). Site-ul nu e
+  marcat ca migrat;
+- `2`: importul s-a încheiat, dar verificarea a găsit probleme: citește raportul.
+
+Un import întrerupt (terminal închis, o cădere) se reia rulând din nou aceeași comandă, fără
+`--reset`. Nimic nu se dublează: fiecare scriere e un upsert, iar poziția avansează doar după ce
+un lot reușește. Un lock împiedică rularea simultană a două loturi (inclusiv din admin și din
+CLI); expiră după cinci minute fără activitate. Ca să anulezi un import în desfășurare, folosește
+butonul **Anulează importul** din ecranul de admin.
+
+### Din admin
+
+Deschide **DeVorbaWP → Import din WPML** (doar pentru administratori). Ecranul are patru părți:
+
+1. **Avertismentul.** Citește-l.
+2. **Verificări înainte de import.** Fiecare verificare e marcată cu ✓ (trecută), ✗ (blochează
+   importul) sau ! (un avertisment care nu îl blochează, cum e verificarea temei din secțiunea 6).
+3. **Analiză (rulare de probă).** Obligatorie: arată ce se va importa, pe tipuri și limbi, și ce
+   nu se va importa și de ce. Nu se scrie nimic. Importul poate porni doar într-o oră de la
+   propria ta analiză.
+4. **Pornește importul.** Bifează „Am făcut backup la baza de date și la fișiere”, scrie `IMPORT`
+   cu majuscule, lasă bifată căsuța de mentenanță (sau debifeaz-o ca să rămână site-ul deschis)
+   și, opțional, alege fișierul de URL-uri de la `capture-urls` (un fișier text, cel mult 2 MB și
+   50.000 de rânduri).
+
+Importul rulează în loturi mici, trimise din browser (200 de rânduri pe lot). Ține tab-ul
+deschis. Dacă se închide sau cade conexiunea, progresul e salvat: când revii, ecranul arată unde
+s-a oprit importul și oferă **Continuă**. **Reîncearcă** continuă după o eroare. **Anulează
+importul** șterge datele DeVorbaWP importate până atunci (legături de traducere, texte) și
+restaurează setările DeVorbaWP de dinainte de import; datele WPML nu sunt atinse. Rămân două chei
+mici, citite doar de DeVorbaWP: `devorba_lang` (limba), adăugată widgeturilor care aveau o limbă în
+WPML, și `devorba_translate` (modul de traducere), adăugată în setările câmpurilor ACF.
+
+La final, ecranul afișează raportul; **Descarcă raportul (JSON)** îl salvează.
+
+După ce importul s-a încheiat, **Import din WPML** iese din meniul DeVorbaWP. Ecranul
+**DeVorbaWP → Prezentare** arată apoi când a fost migrat site-ul și dacă verificarea a trecut;
+**Vezi raportul** deschide din nou ecranul de import (raportul, reluarea de la zero și ștergerea
+datelor WPML din secțiunea 9). Limbile și setările importate sunt în **DeVorbaWP → Setări**
+(secțiunile Limbi, Conținut, Câmpuri, Sincronizare, Selector de limbă și Avansat), iar textele
+importate în **DeVorbaWP → Texte**.
+
+## 5. Cum citești raportul
+
+Raportul e scris în limba interfeței. Începe cu `Verificare: trecută.` sau `Verificare: s-au
+găsit probleme.` (în engleză: `Verification: passed.` / `Verification: problems found.`), apoi:
+
+- **Legăturile de traducere:** câte s-au importat, câte grupuri au primit un original nou
+  („surse normalizate”) și rândurile **omise**, pe motive:
+  - `missing`: articolul sau termenul nu mai există (rânduri orfane lăsate de WPML după ștergeri);
+  - `unregistered_type`: tipul de conținut sau taxonomia nu e înregistrată pe acest site (un
+    plugin e inactiv sau a fost șters);
+  - `inactive_language`: limba nu e activă în WPML;
+  - `type_mismatch`: WPML a înregistrat elementul cu alt tip de conținut sau altă taxonomie decât
+    are acum;
+  - `mixed_types`: un grup WPML amesteca tipuri de elemente; se păstrează tipul majoritar, ceilalți
+    membri sunt omiși.
+- **Câmpurile ACF:** actualizate, păstrate (câmpuri care aveau deja modul lor), locale
+  (`acf-json` sau PHP).
+- **Textele:** textele și traducerile importate și cele omise: `wordpress` (contextul `WordPress`
+  al WPML; traducerile de slug-uri din el se importă odată cu setările), `acf_field_group`
+  (etichetele grupurilor de câmpuri ACF), `gutenberg` și `package` (pachete de texte),
+  `inactive_language`, `invalid` (fără domeniu, nume sau limbă), `too_long` (domeniu, context
+  sau nume de peste 190 de caractere).
+- **Legăturile (așteptate / importate)**, pe tip de element și limbă. „Așteptate” înseamnă
+  rândurile WPML minus cele omise; orice diferență e marcată `mismatch` și pică verificarea.
+  „Importate” înseamnă rândurile grupurilor scrise de import: articolele și termenii creați pe
+  site cât timp rula importul (de un editor) nu se numără și apar ca legături în plus (informativ).
+- **Textele (așteptate / importate)** și **slug-urile traduse (WPML / importate)**. Textele
+  importate sunt cele scrise de import; textele înregistrate de teme și pluginuri cât timp rula
+  importul (o fac la fiecare cerere) apar ca texte în plus (informativ, nu pică verificarea).
+- **URL-urile care răspund cu 200:** până la 50 de elemente publicate alese aleatoriu pe fiecare
+  limbă (articole, pagini, termeni) sunt cerute pe acest site. Fiecare trebuie să răspundă el
+  însuși cu 200; un URL canonic care redirecționează apare în listă cu codul lui.
+- Cu o listă de URL-uri de la `capture-urls`:
+  - **Lipsă (404/410):** URL-uri ale site-ului vechi care nu mai există. Asta costă SEO: rezolvă-le
+    pe fiecare (un slug, o legătură de traducere lipsă, o redirecționare);
+  - **Alte coduri de stare**, de exemplu 500 sau o redirecționare spre alt host;
+  - **Redirecționate pe acest site:** URL-uri care merg încă printr-o redirecționare pe același
+    host (cel mult 3 pași), cu URL-ul final. Informativ, nu pică verificarea;
+  - **În sitemap acum, dar nu și în listă:** URL-uri noi. Informativ.
+- **Jurnalul:** ultimele operații.
+
+Verificarea trece când numerele legăturilor și ale textelor se potrivesc, fiecare URL din
+eșantion răspunde cu 200 și niciun URL din listă nu lipsește și nu răspunde cu alt cod.
+
+## 6. Teme și pluginuri care folosesc cod WPML
+
+DeVorbaWP are un strat de compatibilitate WPML, pornit implicit pe site-urile migrate: oferă
+constantele `ICL_LANGUAGE_CODE` și `ICL_LANGUAGE_NAME`, funcțiile `icl_get_languages()`,
+`icl_object_id()`, `icl_t()`, `icl_register_string()` și `icl_translate()`, filtrele și acțiunile
+publice WPML pentru limbi, ID-uri traduse și texte (`wpml_current_language`, `wpml_object_id`,
+`wpml_translate_single_string`...) și markup-ul vechi al selectorului din
+`do_action( 'wpml_add_language_selector' )`, cu clasele CSS ale WPML. Îl poți opri din
+**DeVorbaWP → Setări → Avansat** (Compatibilitate cu WPML) sau cu
+`define( 'DEVORBA_WPML_COMPAT', false );`. Cum arată acel selector (aspect, nume, drapele) setezi
+în **DeVorbaWP → Setări → Selector de limbă**, cu previzualizare.
+
+Intenționat, **nu** definește `ICL_SITEPRESS_VERSION`, clasa `SitePress` sau variabila globală
+`$sitepress`. Pluginurile terțe (Yoast SEO, ACF, Contact Form 7...) caută aceste nume ca să-și
+pornească propria integrare WPML, care apoi apelează funcții interne WPML ce nu există: cu
+DeVorbaWP, aceste integrări rămân oprite, intenționat.
+
+O temă care testează aceste nume va lua alt drum în cod după migrare sau va da eroare la apeluri
+de tipul `$sitepress->...`. Verificările scanează fișierele PHP ale temei active și ale temei
+părinte (fără `vendor` și `node_modules`) și listează fiecare loc, cu fișier și linie, ca
+avertisment (nu blochează importul). Înlocuiește aceste teste cu:
+
+```php
+if ( defined( 'ICL_LANGUAGE_CODE' ) ) { ... }
+```
+
+iar apelurile pe `$sitepress` cu API-ul public, de exemplu
+`apply_filters( 'wpml_current_language', null )`.
+
+## 7. Ce nu se migrează
+
+- Job-urile de traducere WPML, editorul de traduceri (ATE), rolurile de traducător și memoria de
+  traduceri. DeVorbaWP nu are nimic din acestea.
+- Pachetele de texte: blocuri Gutenberg, page buildere și pachetele altor pluginuri, precum și
+  textele din contextul `WordPress`, în afară de slug-uri. Textul tradus al unui articol e de
+  regulă salvat chiar în articolul tradus, așa că paginile își păstrează conținutul; ce citește un
+  plugin doar din pachetul lui nu se preia.
+- Textele fără o traducere finalizată.
+- Etichetele grupurilor de câmpuri ACF (textele `acf-field-group-*`).
+- Legăturile de traducere care nu sunt articole sau termeni (comentarii, pachete).
+- Pozițiile selectorului de limbă din WPML (meniu, footer, widget) și setările add-on-urilor
+  (Media Translation, WooCommerce Multilingual, opțiunile ACFML în afară de preferințele
+  câmpurilor...). Pune selectorul DeVorbaWP (`[devorba_switcher]`, blocul sau funcția) unde ai
+  nevoie de el.
+- Datele WooCommerce Multilingual (prețuri pe valute, sincronizarea produselor): WooCommerce nu e
+  acoperit de această versiune.
+- ID-urile de structură LearnDash (`course_id`, `lesson_id`, `ld_course_steps`, `quiz_pro_id`,
+  `ld_quiz_questions`...) nu se mapează între limbi, exact ca în WPML: fiecare curs tradus e un
+  curs separat, cu structura lui.
+- „Display as translated” (afișarea originalului când lipsește traducerea) și redirecționarea
+  după limba browserului nu sunt suportate.
+
+Analiza listează, cu numere, pachetele de texte, job-urile de traducere, textele netraduse și
+celelalte legături care nu vor fi importate.
+
+## 8. Revenirea la WPML
+
+Cât timp nu ai șters datele WPML, revenirea înseamnă: dezactivezi DeVorbaWP, apoi activezi din
+nou WPML și add-on-urile lui. WPML își găsește datele exact cum le-a lăsat.
+
+Ce se pierde: tot ce trăiește doar în DeVorbaWP și s-a făcut după import, de exemplu legăturile de
+traducere create sau schimbate, traducerile textelor și setările DeVorbaWP. WPML nu cunoaște limba
+articolelor sau termenilor creați după import. Articolele și termenii înșiși sunt conținut
+WordPress obișnuit: modificările făcute în ei rămân.
+
+După ce datele WPML au fost șterse, singura cale înapoi e backup-ul.
+
+## 9. Ștergerea datelor WPML (după aproximativ 30 de zile)
+
+DeVorbaWP nu mai are nevoie de datele WPML, dar ele sunt calea ta înapoi. Așteaptă până ești
+sigur că totul funcționează; recomandăm cel puțin 30 de zile (ecranul din admin arată câte zile au
+trecut de la migrare, dar nu impune limita). Fă întâi un backup proaspăt. **Operațiunea e
+ireversibilă.**
+
+Ștergerea e refuzată pe un multisite, cât timp site-ul nu e migrat, cât timp un import e în desfășurare și cât timp
+un plugin sau add-on WPML e activ (foldere care încep cu `sitepress-` sau `wpml-`, `acfml`,
+`woocommerce-multilingual`, `ld-multilingual`, `wp-seo-multilingual`,
+`gravityforms-multilingual`, `contact-form-7-multilingual`, `buddypress-multilingual`).
+
+Se șterg exact următoarele (ambele uși de intrare listează fiecare element, cu numere, înainte
+să te întrebe ceva):
+
+- tabelele bazei de date al căror nume începe cu `{prefix}icl_` (doar prefixul acestui site),
+  cu rândurile lor;
+- opțiunile al căror nume începe cu `icl_`, `_icl_`, `_wpml_`, `wpml_`, `wpml-`, `wpml.` sau
+  `wpml(` (cu litere mari sau mici, deci și `WPML(TM)`...), precum și transient-urile și
+  transient-urile de site, cu timeout-urile lor, al căror nume începe cu `wpml_`, `wpml-`,
+  `wpml.` sau `wpml(`;
+- meta-urile de articole `_wpml_*`, `_icl_*` și `wpml_media_processed`;
+- meta-urile de termeni `_wpml_*` și `_icl_*`;
+- meta-urile de utilizatori `icl_*`, `wpml_*`, `_wpml_*`, `wpml-*` și `{prefix}wpml_*`.
+
+Nimic altceva: datele DeVorbaWP, conținutul tău, copiile de widgeturi `widget_*_icl` (inclusiv
+`widget_icl_lang_sel_widget`), numele care doar conțin „wpml” (`rank_math_wpml_*`...) și setările
+câmpurilor ACF (din care stratul de compatibilitate citește încă preferința ACFML) rămân.
+
+În admin: în ecranul de import (**DeVorbaWP → Prezentare**, **Vezi raportul**), secțiunea
+**Șterge datele WPML**, apasă **Arată ce
+se va șterge**, citește lista, bifează „Am făcut un backup complet al bazei de date și al
+fișierelor și înțeleg că operațiunea e ireversibilă”, scrie `ȘTERGE` (se acceptă și `ŞTERGE` și
+`STERGE`, cu majuscule) și apasă **Șterge datele WPML**.
+
+Din WP-CLI:
+
+```
+wp devorba cleanup-wpml --dry-run
+wp devorba cleanup-wpml
+```
+
+`--dry-run` doar listează ce s-ar șterge. Fără ea, comanda listează tot, îți cere să confirmi
+backup-ul, apoi să scrii `ȘTERGE`. `--yes` sare peste ambele întrebări. Coduri de ieșire:
+
+- `0`: datele au fost șterse; cu `--dry-run`: există date de șters și nimic nu blochează;
+- `1`: refuzată, eșuată sau nu mai există date WPML de șters. Asta e valabil și pentru
+  `--dry-run`: o rulare de probă pe un site unde totul a fost deja șters iese cu `1`.
+
+Fiecare element șters e înregistrat (opțiunea `devorba_wpml_cleanup`), așa că o rulare care se
+oprește la jumătate lasă o evidență completă; rulează din nou ca să ștergi ce a rămas.

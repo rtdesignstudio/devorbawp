@@ -1,0 +1,10 @@
+.devorba-langs{display:inline-flex;align-items:center;gap:6px}
+.devorba-langs a,.devorba-langs .devorba-own,.devorba-langs .devorba-flag{display:inline-flex;align-items:center;text-decoration:none}
+.devorba-own{opacity:.55}
+.devorba-add{font-weight:600;border:1px solid #c3c4c7;border-radius:3px;padding:0 5px;line-height:1.4}
+.devorba-flag-img{vertical-align:middle;border-radius:2px;box-shadow:0 0 0 1px rgba(0,0,0,.1)}
+.devorba-code{font-size:11px;text-transform:uppercase}
+.devorba-metabox-list{margin:12px 0 0}
+.devorba-metabox-list li{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.devorba-views{float:none;margin:6px 0 0}
+#wpadminbar .devorba-flag-img{width:16px!important;height:12px!important;margin-right:4px;display:inline-block;vertical-align:middle}

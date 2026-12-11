@@ -1,0 +1,45 @@
+<wpml-config>
+  <!-- Mirrors the structure of a real theme configuration file, trimmed. -->
+  <custom-types>
+    <custom-type translate="1">serviciu</custom-type>
+    <custom-type translate="1">proiect</custom-type>
+    <custom-type translate="0">act_local</custom-type>
+    <custom-type translate="0">achizitie</custom-type>
+  </custom-types>
+
+  <taxonomies>
+    <taxonomy translate="1">localitate</taxonomy>
+    <taxonomy translate="1">categorie-serviciu</taxonomy>
+  </taxonomies>
+
+  <custom-fields>
+    <custom-field action="translate">_yoast_wpseo_title</custom-field>
+    <custom-field action="copy">coords</custom-field>
+    <custom-field action="copy-once">subtitle</custom-field>
+    <custom-field action="ignore">legacy_flag</custom-field>
+  </custom-fields>
+
+  <admin-texts>
+    <key name="theme_mods_mytheme">
+      <key name="mytheme_header_cta_text" />
+      <key name="mytheme_contact_hours" />
+    </key>
+    <key name="theme_opts">
+      <key name="phone" />
+    </key>
+    <key name="deep_opts">
+      <key name="level1">
+        <key name="level2" />
+      </key>
+      <key name="item_*" />
+    </key>
+  </admin-texts>
+
+  <!-- Elements the core does not use must be skipped silently. -->
+  <shortcodes>
+    <shortcode><tag>gallery</tag></shortcode>
+  </shortcodes>
+  <language-switcher-settings>
+    <key name="font-current-normal">#222222</key>
+  </language-switcher-settings>
+</wpml-config>

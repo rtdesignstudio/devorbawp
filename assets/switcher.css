@@ -1,0 +1,11 @@
+.devorba-switcher ul{list-style:none;margin:0;padding:0}
+.devorba-switcher--list ul{display:flex;flex-wrap:wrap;gap:.75em}
+.devorba-switcher a{display:inline-flex;align-items:center;gap:.4em;text-decoration:none}
+.devorba-switcher [aria-current="true"]{font-weight:600}
+.devorba-switcher .is-missing a{opacity:.7}
+.devorba-switcher__flag{display:inline-block;vertical-align:middle;border-radius:2px;box-shadow:0 0 0 1px rgba(0,0,0,.1)}
+.devorba-switcher--dropdown{position:relative;display:inline-block}
+.devorba-switcher__summary{cursor:pointer;list-style:none}
+.devorba-switcher__summary::-webkit-details-marker{display:none}
+.devorba-switcher--dropdown ul{position:absolute;z-index:10;min-width:100%;padding:.4em .6em;background:#fff;border:1px solid rgba(0,0,0,.15)}
+.devorba-switcher--dropdown li{padding:.2em 0}

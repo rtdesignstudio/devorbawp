@@ -1,0 +1,164 @@
+<?php
+/**
+ * The plugin's row on the Plugins screen (Admin\PluginRow): the Settings action link, the
+ * "View details" row link and the plugin-information window built from bundled data only.
+ */
+
+use DeVorba\Admin\PluginRow;
+
+require_once __DIR__ . '/test-admin.php';
+
+function devorba_plugin_row_api( $action, $slug ) {
+	return PluginRow::plugins_api( false, $action, (object) array( 'slug' => $slug ) );
+}
+
+function test_plugin_row_settings_link_first_for_administrators() {
+	devorba_admin_user( 'administrator' );
+	$links = PluginRow::action_links( array( 'deactivate' => '<a href="#">Deactivate</a>' ) );
+	devorba_assert_eq( count( $links ), 2, 'admin: one link added' );
+	$first = reset( $links );
+	devorba_assert( false !== strpos( $first, 'admin.php?page=devorba-settings' ), 'admin: first link opens DeVorbaWP Settings' );
+	devorba_assert( false !== strpos( $first, '>Settings</a>' ), 'admin: first link is "Settings"' );
+	devorba_assert_eq( array_key_last( $links ), 'deactivate', 'admin: core links kept after it' );
+	devorba_assert( has_filter( 'plugin_action_links_' . plugin_basename( DEVORBA_FILE ), array( PluginRow::class, 'action_links' ) ) !== false, 'action links filter registered for the plugin file' );
+}
+
+function test_plugin_row_no_settings_link_for_editors() {
+	devorba_admin_user( 'editor' );
+	$in = array( 'deactivate' => '<a href="#">Deactivate</a>' );
+	devorba_assert_eq( PluginRow::action_links( $in ), $in, 'editor: no Settings link' );
+}
+
+function test_plugin_row_view_details_link() {
+	devorba_admin_user( 'administrator' );
+	$meta = PluginRow::row_meta( array( 'Version 1' ), plugin_basename( DEVORBA_FILE ) );
+	devorba_assert_eq( count( $meta ), 2, 'details link added' );
+	$link = end( $meta );
+	devorba_assert( false !== strpos( $link, 'class="thickbox open-plugin-details-modal"' ), 'thickbox classes as core' );
+	devorba_assert( false !== strpos( $link, '>View details</a>' ), 'core "View details" label' );
+	devorba_assert( false !== strpos( $link, 'aria-label="More information about DeVorbaWP"' ), 'core aria-label' );
+	$args = devorba_admin_args( (string) preg_replace( '/^.*href="([^"]*)".*$/s', '$1', $link ) );
+	devorba_assert_eq( $args['tab'] ?? '', 'plugin-information', 'opens plugin-information' );
+	devorba_assert_eq( $args['plugin'] ?? '', 'devorbawp', 'for the devorbawp slug' );
+	devorba_assert_eq( $args['TB_iframe'] ?? '', 'true', 'in a thickbox iframe' );
+
+	$other = array( 'Version 2' );
+	devorba_assert_eq( PluginRow::row_meta( $other, 'hello.php' ), $other, 'other plugins untouched' );
+}
+
+function test_plugin_row_no_details_link_without_install_plugins() {
+	devorba_admin_user( 'editor' );
+	$meta = array( 'Version 1' );
+	devorba_assert_eq( PluginRow::row_meta( $meta, plugin_basename( DEVORBA_FILE ) ), $meta, 'editor: no details link' );
+}
+
+function test_plugins_api_leaves_other_slugs_and_actions_alone() {
+	devorba_assert_eq( devorba_plugin_row_api( 'plugin_information', 'akismet' ), false, 'other slug untouched' );
+	devorba_assert_eq( devorba_plugin_row_api( 'query_plugins', 'devorbawp' ), false, 'other action untouched' );
+	devorba_assert_eq( PluginRow::plugins_api( false, 'plugin_information', array( 'slug' => 'devorbawp' ) ), false, 'non-object args untouched' );
+	devorba_assert( false !== has_filter( 'plugins_api', array( PluginRow::class, 'plugins_api' ) ), 'plugins_api filter registered' );
+}
+
+function test_plugins_api_builds_the_details_without_network() {
+	// Offline, the window is built from the bundled data. The only request allowed is the signed
+	// manifest (made only once the release keys are in the plugin); never wordpress.org.
+	$requests = 0;
+	$block    = static function ( $pre, $args, $url ) use ( &$requests ) {
+		if ( 0 !== strpos( (string) $url, 'https://devorba.rt.md/manifest-' ) ) {
+			++$requests;
+		}
+		return new WP_Error( 'blocked', 'no network in this test' );
+	};
+	delete_site_transient( \DeVorba\Updater::cache_key() );
+	if ( ! function_exists( 'plugins_api' ) ) {
+		require_once ABSPATH . 'wp-admin/includes/plugin-install.php';
+	}
+	add_filter( 'pre_http_request', $block, 1, 3 );
+	try {
+		$info = plugins_api( 'plugin_information', array( 'slug' => 'devorbawp' ) );
+	} finally {
+		remove_filter( 'pre_http_request', $block, 1 );
+	}
+	devorba_assert_eq( $requests, 0, 'no HTTP request but the signed manifest' );
+	devorba_assert( is_object( $info ) && ! is_wp_error( $info ), 'plugins_api returns an object' );
+	devorba_assert_eq( $info->name, 'DeVorbaWP', 'name' );
+	devorba_assert_eq( $info->slug, 'devorbawp', 'slug' );
+	devorba_assert_eq( $info->version, DEVORBA_VERSION, 'version' );
+	devorba_assert_eq( $info->requires, '6.5', 'requires' );
+	devorba_assert_eq( $info->requires_php, '7.4', 'requires_php' );
+	devorba_assert_eq( $info->tested, PluginRow::tested( get_bloginfo( 'version' ) ), 'tested' );
+	devorba_assert( (bool) preg_match( '/^\d{4}-\d{2}-\d{2}$/', $info->last_updated ), 'last_updated is the release date' );
+	devorba_assert_eq( $info->homepage, 'https://devorba.rt.md/', 'homepage' );
+	devorba_assert( false !== strpos( $info->author, 'https://rt.md' ) && false !== strpos( $info->author, 'RT.md' ), 'author links RT.md' );
+	devorba_assert_eq( $info->external, true, 'external' );
+	devorba_assert_eq( array_keys( $info->sections ), array( 'description', 'installation', 'faq', 'changelog' ), 'sections' );
+	devorba_assert( false !== strpos( $info->sections['description'], 'WPML' ), 'description mentions WPML import' );
+	devorba_assert( false !== strpos( $info->sections['faq'], 'WooCommerce' ), 'faq answers WooCommerce' );
+	devorba_assert( false !== strpos( $info->sections['changelog'], '<h4>' . DEVORBA_VERSION ), 'changelog starts with the current version' );
+	foreach ( $info->sections as $key => $html ) {
+		devorba_assert_eq( wp_kses_post( $html ), $html, "section $key holds allowed HTML only" );
+	}
+}
+
+function test_plugin_row_tested_covers_minor_releases() {
+	$major = PluginRow::TESTED;
+	devorba_assert_eq( PluginRow::tested( $major ), $major, 'same major' );
+	devorba_assert_eq( PluginRow::tested( $major . '.5' ), $major . '.5', 'minor release of the tested major' );
+	devorba_assert_eq( PluginRow::tested( $major . '.5-RC1' ), $major . '.5', 'pre-release suffix dropped' );
+	devorba_assert_eq( PluginRow::tested( '99.0.1' ), $major, 'newer major: the tested one (WordPress warns)' );
+	devorba_assert_eq( PluginRow::tested( '6.5.15' ), $major, 'older site: the tested one' );
+	devorba_assert_eq( PluginRow::tested( $major . '0.1' ), $major, 'no prefix confusion (7.10 is not 7.1)' );
+}
+
+function test_plugin_row_changelog_parse_and_escape() {
+	$readme  = "# X\n\n## Changelog\n\n### 1.2.0 (2026-01-02, things)\n\n**Note:** a <script>alert(1)</script> & `code`, see [docs](#docs) and [site](https://example.com/).\n\n- **Bold** item\n- other `x`\n\n### 1.1.0\n\n- old\n\n## After\n\n- not changelog\n";
+	$entries = PluginRow::parse_changelog( $readme );
+	devorba_assert_eq( count( $entries ), 2, 'two versions' );
+	devorba_assert_eq( $entries[0]['version'], '1.2.0', 'version' );
+	devorba_assert_eq( $entries[0]['date'], '2026-01-02', 'date from the heading' );
+	devorba_assert_eq( $entries[1]['date'], '', 'no date' );
+	devorba_assert_eq( PluginRow::release_date( $entries, '1.2.0' ), '2026-01-02', 'release date of a version' );
+	devorba_assert_eq( PluginRow::release_date( $entries, '9.9' ), '', 'unknown version: no date' );
+	$html = PluginRow::changelog_html( $entries );
+	devorba_assert( false === strpos( $html, '<script' ), 'script escaped' );
+	devorba_assert( false !== strpos( $html, '&lt;script&gt;' ), 'shown as text' );
+	devorba_assert( false !== strpos( $html, '<h4>1.2.0 – 2026-01-02</h4>' ), 'heading with date' );
+	devorba_assert( false !== strpos( $html, '<li><strong>Bold</strong> item</li>' ), 'bold in a list item' );
+	devorba_assert( false !== strpos( $html, '<code>code</code>' ), 'inline code' );
+	devorba_assert( false !== strpos( $html, 'see docs and' ), 'README anchor links become text' );
+	devorba_assert( false !== strpos( $html, '<a href="https://example.com/">site</a>' ), 'web links kept' );
+	devorba_assert( false === strpos( $html, 'not changelog' ), 'stops at the next section' );
+	devorba_assert_eq( PluginRow::parse_changelog( "# no changelog\n" ), array(), 'no section: nothing' );
+}
+
+function test_plugin_readme_has_the_current_version_with_a_date() {
+	$entries = PluginRow::parse_changelog( (string) file_get_contents( DEVORBA_PATH . 'README.md' ) );
+	devorba_assert( ! empty( $entries ), 'README has a changelog' );
+	devorba_assert_eq( $entries[0]['version'] ?? '', DEVORBA_VERSION, 'first changelog entry is DEVORBA_VERSION' );
+	devorba_assert( '' !== PluginRow::release_date( $entries, DEVORBA_VERSION ), 'current version has a release date' );
+}
+
+function test_plugin_header_description_and_uri() {
+	if ( ! function_exists( 'get_plugin_data' ) ) {
+		require_once ABSPATH . 'wp-admin/includes/plugin.php';
+	}
+	$data = get_plugin_data( DEVORBA_FILE, false, false );
+	devorba_assert_eq( $data['PluginURI'], 'https://devorba.rt.md/', 'Plugin URI' );
+	devorba_assert_eq( $data['UpdateURI'], 'https://devorba.rt.md/', 'Update URI kept' );
+	devorba_assert( false !== strpos( $data['Description'], 'WPML' ) && strlen( $data['Description'] ) <= 300, 'Description mentions WPML, at most 300 characters' );
+	devorba_assert_eq( $data['Version'], DEVORBA_VERSION, 'header version = DEVORBA_VERSION' );
+}
+
+function test_plugin_header_description_translated() {
+	if ( ! function_exists( 'get_plugin_data' ) ) {
+		require_once ABSPATH . 'wp-admin/includes/plugin.php';
+	}
+	$data = get_plugin_data( DEVORBA_FILE, false, false );
+	foreach ( array( 'ro_RO', 'ru_RU' ) as $locale ) {
+		$domain = 'devorba-test-desc-' . $locale;
+		load_textdomain( $domain, DEVORBA_PATH . 'languages/devorba-' . $locale . '.mo' );
+		$translated = translate( $data['Description'], $domain ); // phpcs:ignore WordPress.WP.I18n
+		unload_textdomain( $domain );
+		devorba_assert( $translated !== $data['Description'] && '' !== $translated, "$locale translates the header Description" );
+	}
+}

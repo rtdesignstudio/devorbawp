@@ -1,0 +1,39 @@
+{
+    "key": "group_devorba_test",
+    "title": "DeVorba test (local JSON)",
+    "fields": [
+        {
+            "key": "field_devorba_json_motto",
+            "label": "Motto",
+            "name": "devorba_json_motto",
+            "type": "text",
+            "devorba_translate": "copy"
+        },
+        {
+            "key": "field_devorba_json_links",
+            "label": "Links",
+            "name": "devorba_json_links",
+            "type": "repeater",
+            "devorba_translate": "translate",
+            "sub_fields": [
+                {
+                    "key": "field_devorba_json_link_url",
+                    "label": "URL",
+                    "name": "url",
+                    "type": "text"
+                }
+            ]
+        }
+    ],
+    "location": [
+        [
+            {
+                "param": "post_type",
+                "operator": "==",
+                "value": "post"
+            }
+        ]
+    ],
+    "active": true,
+    "modified": 1765238400
+}

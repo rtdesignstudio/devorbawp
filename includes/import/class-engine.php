@@ -1,0 +1,612 @@
+<?php
+/**
+ * Import engine: a resumable state machine that runs the import steps in batches.
+ *
+ * Steps run in order (settings, translations, acf, strings, verify), then the state is done.
+ * Each step is a callable( array $state, int $batch ): array $state that processes one batch
+ * from $state['cursor'] and returns the new state; it sets $state['step_complete'] = true when
+ * the step has nothing left. An unregistered step fails (a site must never be marked migrated
+ * with nothing imported); only under the test runner (DEVORBA_TESTING) is it a no-op. The state
+ * is saved in an option (not autoloaded) only after a batch succeeds, so an interrupted batch is
+ * simply run again.
+ * A transient lock keeps two batches from running at the same time; it expires after five
+ * minutes, so a crashed batch never blocks the import for good.
+ *
+ * When the last step completes the import is finished: the DeVorba caches are dropped, the
+ * rewrite rules are regenerated, maintenance (V6) is turned off, the report is saved in
+ * devorba_import_report (not autoloaded) and devorba_migrated_at is set, all before the done
+ * state is saved: if finishing fails, the state stays on the verify step (run again) and the
+ * error is reported.
+ *
+ * While an import is started and not finished, cancelled or reset, the small autoloaded option
+ * devorba_import_active is set: the admin notice (Admin\ImportNotices) reads it, so sites
+ * without an import never read the state option (not autoloaded) on every admin screen.
+ *
+ * Finishing and cancelling register the site strings again (title, tagline, declared admin
+ * texts, widget titles; insert-only): start empties the string table, and only WPML strings
+ * with complete translations are imported.
+ *
+ * Maintenance covers the data steps only: it is turned off when the verify step starts (the
+ * data is in place and checking URLs can take long), when a step fails and on cancel; a later
+ * successful batch of a data step turns it back on.
+ *
+ * @package DeVorba
+ */
+
+namespace DeVorba\Import;
+
+use DeVorba\Core\Context;
+use DeVorba\Core\Links;
+use DeVorba\Core\Router;
+use DeVorba\Core\Settings;
+use DeVorba\Installer;
+use DeVorba\Strings\Options;
+use DeVorba\Strings\Scanner;
+use DeVorba\Strings\Store;
+use DeVorba\Strings\Widgets;
+
+defined( 'ABSPATH' ) || exit;
+
+class Engine {
+
+	const STATE    = 'devorba_import_state';
+	const SNAPSHOT = 'devorba_import_snapshot';
+	const LOCK     = 'devorba_import_lock';
+	const LOCK_TTL = 300;
+	const REPORT   = 'devorba_import_report';
+	const ACTIVE   = 'devorba_import_active';
+
+	const STEPS = array( 'settings', 'translations', 'acf', 'strings', 'verify' );
+	const DONE  = 'done';
+
+	const DEFAULT_BATCH = 200;
+	const MAX_BATCH     = 2000;
+	const LOG_LINES     = 20;
+
+	/**
+	 * Registered steps: name => callable.
+	 *
+	 * @var callable[]
+	 */
+	private static $steps = array();
+
+	/**
+	 * Token of the lock this instance holds ('' when none).
+	 *
+	 * @var string
+	 */
+	private $token = '';
+
+	/**
+	 * Register the callable of a step (one of STEPS), replacing the previous one.
+	 */
+	public static function register_step( string $name, callable $step ): void {
+		if ( ! in_array( $name, self::STEPS, true ) ) {
+			throw new \InvalidArgumentException( 'Unknown import step: ' . $name );
+		}
+		self::$steps[ $name ] = $step;
+	}
+
+	/**
+	 * Forget the registered steps (tests register their own).
+	 */
+	public static function reset_steps(): void {
+		self::$steps = array();
+	}
+
+	/**
+	 * The callable of a step. An unregistered step throws (run_batch() reports the step as
+	 * failed); it is a no-op only under the test runner.
+	 *
+	 * @throws \LogicException
+	 */
+	private static function step_callable( string $name ): callable {
+		if ( isset( self::$steps[ $name ] ) ) {
+			return self::$steps[ $name ];
+		}
+		if ( ! defined( 'DEVORBA_TESTING' ) || ! DEVORBA_TESTING ) {
+			/* translators: %s: step name. */
+			throw new \LogicException( sprintf( __( 'The import step %s is not available.', 'devorba' ), $name ) );
+		}
+		return static function ( array $state ): array {
+			$state['step_complete'] = true;
+			return $state;
+		};
+	}
+
+	public static function defaults(): array {
+		return array(
+			'step'    => '',
+			'cursor'  => 0,
+			'totals'  => array(),
+			'done'    => false,
+			'started' => 0,
+			'updated' => 0,
+			'log'     => array(),
+			'opts'    => array(
+				'batch'       => self::DEFAULT_BATCH,
+				'maintenance' => 0,
+			),
+			'error'   => '',
+		);
+	}
+
+	/**
+	 * The saved state (idle defaults when no import was started): step ('' when idle), cursor,
+	 * totals, done, started, updated, log (last 20 lines), opts, error.
+	 */
+	public function state(): array {
+		$stored = get_option( self::STATE, array() );
+		$state  = array_replace( self::defaults(), is_array( $stored ) ? $stored : array() );
+		$state['log']  = array_values( (array) $state['log'] );
+		$state['opts'] = array_replace( self::defaults()['opts'], (array) $state['opts'] );
+		return $state;
+	}
+
+	/**
+	 * Start an import: snapshot the DeVorba settings, empty the DeVorba translation and string
+	 * tables, and set the first step. Refused on a migrated site, while an import is in progress
+	 * or while the lock is held.
+	 *
+	 * @param array $opts batch (rows per batch), maintenance (0/1), compare_urls (URLs captured
+	 *                    before the migration, checked by the verify step).
+	 * @throws ImportError
+	 */
+	public function start( array $opts ): void {
+		$this->lock();
+		try {
+			if ( false !== get_option( Checks::MIGRATED_OPTION, false ) ) {
+				throw new ImportError( 'migrated', __( 'This site was already migrated. Reset the import first.', 'devorba' ) );
+			}
+			$current = $this->fresh_state();
+			if ( '' !== $current['step'] && empty( $current['done'] ) ) {
+				throw new ImportError( 'running', __( 'An import is already in progress. Resume it or cancel it first.', 'devorba' ) );
+			}
+			$this->begin( $opts, false );
+		} finally {
+			$this->unlock();
+		}
+	}
+
+	/**
+	 * Start over on a migrated site: reset() and start() under one lock, so that no other
+	 * process runs in between and a start that fails before it writes anything (the lock, then
+	 * the snapshot, come first) leaves the migration marker, the finished state and its report in
+	 * place.
+	 * The caller must have asked the user for an explicit confirmation.
+	 *
+	 * @param array $opts As for start().
+	 * @throws ImportError confirm, running, locked.
+	 */
+	public function restart( bool $confirmed, array $opts ): void {
+		if ( true !== $confirmed ) {
+			throw new ImportError( 'confirm', __( 'A reset needs an explicit confirmation.', 'devorba' ) );
+		}
+		$this->lock();
+		try {
+			$current = $this->fresh_state();
+			if ( '' !== $current['step'] && empty( $current['done'] ) ) {
+				throw new ImportError( 'running', __( 'An import is in progress. Cancel it instead.', 'devorba' ) );
+			}
+			$this->begin( $opts, true );
+		} finally {
+			$this->unlock();
+		}
+	}
+
+	/**
+	 * The writes of a start (the caller holds the lock and checked the preconditions). With
+	 * $restart, the migration marker and the old report go right after the snapshot, before the
+	 * tables are emptied: a request that dies while emptying them never leaves a site marked
+	 * migrated without its DeVorba data (the deletion of the WPML data needs the marker).
+	 */
+	private function begin( array $opts, bool $restart ): void {
+		$settings = get_option( Settings::OPTION, null );
+		update_option(
+			self::SNAPSHOT,
+			array(
+				'exists'   => null !== $settings,
+				'settings' => $settings,
+				'taken'    => time(),
+			),
+			false
+		);
+		if ( $restart ) {
+			delete_option( Checks::MIGRATED_OPTION );
+			delete_option( self::REPORT );
+		}
+		$this->empty_tables();
+		Verify::cleanup();
+		Verify::save_compare_list( isset( $opts['compare_urls'] ) && is_array( $opts['compare_urls'] ) ? $opts['compare_urls'] : array() );
+		$batch = isset( $opts['batch'] ) ? (int) $opts['batch'] : self::DEFAULT_BATCH;
+		$state = array_replace(
+			self::defaults(),
+			array(
+				'step'    => self::STEPS[0],
+				'started' => time(),
+				'opts'    => array(
+					'batch'       => $batch > 0 ? min( $batch, self::MAX_BATCH ) : self::DEFAULT_BATCH,
+					'maintenance' => empty( $opts['maintenance'] ) ? 0 : 1,
+				),
+			)
+		);
+		$state = self::log( $state, __( 'Import started.', 'devorba' ) );
+		$this->save( $state );
+		update_option( self::ACTIVE, 1, true );
+		if ( $state['opts']['maintenance'] ) {
+			Maintenance::on();
+		} elseif ( $restart ) {
+			Maintenance::off();
+		}
+	}
+
+	/**
+	 * Run one batch of the current step and advance when the step is complete. Returns the new
+	 * state (unchanged once done).
+	 *
+	 * @throws ImportError not_started, locked, step_failed.
+	 */
+	public function run_batch(): array {
+		$state = $this->state();
+		if ( '' === $state['step'] ) {
+			throw new ImportError( 'not_started', __( 'No import is in progress.', 'devorba' ) );
+		}
+		if ( ! empty( $state['done'] ) ) {
+			return $state;
+		}
+		$this->lock();
+		try {
+			// Read again under the lock: another batch may have finished meanwhile.
+			$state = $this->fresh_state();
+			if ( '' === $state['step'] || ! empty( $state['done'] ) ) {
+				return $state;
+			}
+			$step = (string) $state['step'];
+			try {
+				$next = call_user_func( self::step_callable( $step ), $state, (int) $state['opts']['batch'] );
+			} catch ( \Throwable $e ) {
+				Maintenance::off();
+				$state['error'] = $e->getMessage();
+				/* translators: 1: step name, 2: error message. */
+				$this->save( self::log( $state, sprintf( __( 'Step %1$s failed: %2$s', 'devorba' ), $step, $e->getMessage() ) ) );
+				/* translators: 1: step name, 2: error message. */
+				throw new ImportError( 'step_failed', sprintf( __( 'Step %1$s failed: %2$s', 'devorba' ), $step, $e->getMessage() ), $e );
+			}
+			if ( ! is_array( $next ) ) {
+				$next = $state;
+			}
+			// The engine owns these keys.
+			foreach ( array( 'step', 'started', 'opts', 'done' ) as $key ) {
+				$next[ $key ] = $state[ $key ];
+			}
+			$next['error'] = '';
+			if ( ! empty( $next['step_complete'] ) ) {
+				$index          = array_search( $step, self::STEPS, true );
+				$following      = false === $index ? null : ( self::STEPS[ $index + 1 ] ?? null );
+				$next['step']   = null === $following ? self::DONE : $following;
+				$next['cursor'] = 0;
+				$next['done']   = null === $following;
+				/* translators: %s: step name. */
+				$next = self::log( $next, sprintf( __( 'Step %s complete.', 'devorba' ), $step ) );
+			}
+			unset( $next['step_complete'] );
+			if ( $next['done'] ) {
+				$next = self::log( $next, __( 'Import finished.', 'devorba' ) );
+				try {
+					$this->finish( $next );
+				} catch ( \Throwable $e ) {
+					Maintenance::off();
+					// Not done: the verify step runs again from its start, then finishing again.
+					$retry = $state;
+					unset( $retry[ Verify::PHASE ] );
+					$retry['cursor'] = 0;
+					$retry['error']  = $e->getMessage();
+					/* translators: %s: error message. */
+					$this->save( self::log( $retry, sprintf( __( 'Finishing the import failed: %s', 'devorba' ), $e->getMessage() ) ) );
+					/* translators: %s: error message. */
+					throw new ImportError( 'finish_failed', sprintf( __( 'Finishing the import failed: %s', 'devorba' ), $e->getMessage() ), $e );
+				}
+				$this->save( $next );
+			} else {
+				$this->save( $next );
+				if ( 'verify' === $next['step'] ) {
+					Maintenance::off();
+				} elseif ( $next['opts']['maintenance'] && ! Maintenance::active() ) {
+					Maintenance::on();
+				}
+			}
+			return $this->state();
+		} finally {
+			$this->unlock();
+		}
+	}
+
+	/**
+	 * Cancel an import in progress (V7): restore the settings snapshot, empty the DeVorba
+	 * tables the import fills and register the site strings again. WPML data is never touched.
+	 * No-op when nothing was started. Not undone: the devorba_lang key the settings step added to
+	 * widget instances and the devorba_translate key the ACF step added to field settings (both
+	 * read by DeVorbaWP only).
+	 *
+	 * @throws ImportError locked, finished.
+	 */
+	public function cancel(): void {
+		if ( '' === $this->fresh_state()['step'] ) {
+			return;
+		}
+		$this->lock();
+		try {
+			// Read again under the lock: a batch may have finished the import meanwhile.
+			$state = $this->fresh_state();
+			if ( '' === $state['step'] ) {
+				return;
+			}
+			if ( ! empty( $state['done'] ) ) {
+				throw new ImportError( 'finished', __( 'The import is finished and cannot be cancelled. Use a reset to import again.', 'devorba' ) );
+			}
+			$snapshot = get_option( self::SNAPSHOT, false );
+			if ( is_array( $snapshot ) ) {
+				if ( ! empty( $snapshot['exists'] ) ) {
+					update_option( Settings::OPTION, $snapshot['settings'] );
+				} else {
+					delete_option( Settings::OPTION );
+				}
+				Settings::flush_cache();
+				Router::flush();
+				Context::reset();
+			}
+			$this->empty_tables();
+			Verify::cleanup();
+			delete_option( self::SNAPSHOT );
+			delete_option( self::STATE );
+			delete_option( self::ACTIVE );
+			Maintenance::off();
+			self::register_site_strings();
+		} finally {
+			$this->unlock();
+		}
+	}
+
+	/**
+	 * Finish the import (called with the done state, before it is saved): caches, rewrite
+	 * rules, maintenance off, report, the site strings (after the verification counted the
+	 * imported ones), then the migration marker, so that a failure before the end leaves the site
+	 * not migrated.
+	 */
+	private function finish( array $state ): void {
+		self::clear_caches();
+		Router::flush();
+		Maintenance::off();
+		update_option( self::REPORT, Verify::build_report( $state ), false );
+		self::register_site_strings();
+		update_option( Checks::MIGRATED_OPTION, time() );
+		delete_option( self::SNAPSHOT );
+		delete_option( self::ACTIVE );
+		Verify::cleanup();
+	}
+
+	/**
+	 * Register the site strings again (insert-only): the title, tagline and declared admin
+	 * texts, and the widget titles. start() emptied the string table.
+	 */
+	private static function register_site_strings(): void {
+		Options::register_all();
+		Widgets::register_all();
+	}
+
+	/**
+	 * Drop every DeVorba cache: translation rows and string maps (object cache group), the
+	 * strings version, the settings memo, the slug map and the language context.
+	 */
+	public static function clear_caches(): void {
+		if ( function_exists( 'wp_cache_supports' ) && wp_cache_supports( 'flush_group' ) ) {
+			wp_cache_flush_group( Store::CACHE_GROUP );
+		} else {
+			wp_cache_flush();
+		}
+		Store::invalidate();
+		// The Overview numbers count translation links, written here with plain SQL.
+		\DeVorba\Admin\Stats::forget();
+		Settings::flush_cache();
+		Links::flush_slug_cache();
+		Context::reset();
+	}
+
+	/**
+	 * Allow a new import on a migrated site: forget the migration marker, the finished state and
+	 * its report. The caller must have asked the user for an explicit confirmation.
+	 *
+	 * @throws ImportError confirm, running, locked.
+	 */
+	public function reset( bool $confirmed ): void {
+		if ( true !== $confirmed ) {
+			throw new ImportError( 'confirm', __( 'A reset needs an explicit confirmation.', 'devorba' ) );
+		}
+		$this->lock();
+		try {
+			$state = $this->fresh_state();
+			if ( '' !== $state['step'] && empty( $state['done'] ) ) {
+				throw new ImportError( 'running', __( 'An import is in progress. Cancel it instead.', 'devorba' ) );
+			}
+			delete_option( Checks::MIGRATED_OPTION );
+			delete_option( self::SNAPSHOT );
+			delete_option( self::STATE );
+			delete_option( self::REPORT );
+			delete_option( self::ACTIVE );
+			Verify::cleanup();
+			Maintenance::off();
+		} finally {
+			$this->unlock();
+		}
+	}
+
+	/**
+	 * Run $fn( array $state, Engine $engine ) while holding the import lock (the state is read
+	 * again under it), so that no import batch, cancel, reset or other exclusive operation runs at
+	 * the same time. A long $fn calls $engine->renew_lock() now and then. Returns what $fn returns.
+	 *
+	 * @return mixed
+	 * @throws ImportError locked.
+	 */
+	public function exclusive( callable $fn ) {
+		$this->lock();
+		try {
+			return $fn( $this->fresh_state(), $this );
+		} finally {
+			$this->unlock();
+		}
+	}
+
+	/**
+	 * Extend the lock this instance holds by another LOCK_TTL (its time is now): for work that may
+	 * run longer than the TTL. Throws when the lock is no longer ours (it expired and was taken or
+	 * purged), so that the caller stops instead of running unprotected.
+	 *
+	 * @throws ImportError locked.
+	 */
+	public function renew_lock(): void {
+		global $wpdb;
+		$lost = new ImportError( 'locked', __( 'The import lock was lost (it expired). Nothing more was changed; run the operation again.', 'devorba' ) );
+		if ( '' === $this->token ) {
+			throw $lost;
+		}
+		$token = (string) strstr( $this->token, '|', true ) . '|' . time();
+		if ( wp_using_ext_object_cache() ) {
+			if ( get_transient( self::LOCK ) !== $this->token ) {
+				throw $lost;
+			}
+			set_transient( self::LOCK, $token, self::LOCK_TTL );
+		} else {
+			$name    = '_transient_' . self::LOCK;
+			$timeout = '_transient_timeout_' . self::LOCK;
+			$changed = $wpdb->query( $wpdb->prepare( "UPDATE {$wpdb->options} SET option_value = %s WHERE option_name = %s AND option_value = %s", $token, $name, $this->token ) );
+			self::forget_lock_cache();
+			if ( 1 !== (int) $changed && $token !== $wpdb->get_var( $wpdb->prepare( "SELECT option_value FROM {$wpdb->options} WHERE option_name = %s", $name ) ) ) {
+				throw $lost;
+			}
+			$wpdb->query( $wpdb->prepare( "UPDATE {$wpdb->options} SET option_value = %s WHERE option_name = %s", (string) ( time() + self::LOCK_TTL ), $timeout ) );
+			self::forget_lock_cache();
+		}
+		$this->token = $token;
+	}
+
+	/**
+	 * State read past the object cache (another process may have written it).
+	 */
+	private function fresh_state(): array {
+		wp_cache_delete( self::STATE, 'options' );
+		return $this->state();
+	}
+
+	private function save( array $state ): void {
+		$state['updated'] = time();
+		$state['log']     = array_slice( array_values( (array) $state['log'] ), -self::LOG_LINES );
+		update_option( self::STATE, $state, false );
+	}
+
+	/**
+	 * Append a timestamped line to the state log (steps use it for their summaries).
+	 */
+	public static function log( array $state, string $line ): array {
+		$state['log'][] = gmdate( 'H:i:s' ) . ' ' . $line;
+		return $state;
+	}
+
+	/**
+	 * Empty the DeVorba translation, import log, string and string location tables (DELETE, not TRUNCATE: TRUNCATE commits
+	 * an open transaction) and drop every cached read of them.
+	 */
+	private function empty_tables(): void {
+		global $wpdb;
+		foreach ( array( Installer::table(), Installer::import_log_table(), Store::strings_table(), Store::translations_table(), Store::locations_table() ) as $table ) {
+			$wpdb->query( "DELETE FROM {$table}" ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		}
+		if ( function_exists( 'wp_cache_supports' ) && wp_cache_supports( 'flush_group' ) ) {
+			wp_cache_flush_group( Store::CACHE_GROUP );
+		} else {
+			wp_cache_flush();
+		}
+		// A new strings version: maps cached under the old one are never served again.
+		update_option( Store::VERSION_OPTION, str_replace( '.', '', (string) microtime( true ) ) . '-' . wp_generate_password( 8, false ), true );
+		Store::reset_state();
+		Store::forget_stats();
+		\DeVorba\Admin\Stats::forget();
+		// Its string ids are gone.
+		delete_option( Scanner::LAST_SCAN_OPTION );
+	}
+
+	/**
+	 * Take the lock atomically, or throw. With a persistent object cache the transient lives in
+	 * the cache (wp_cache_add is atomic); otherwise in the options table, as the usual transient
+	 * rows (value and timeout):
+	 * - the lock row holds "token|time taken"; an expired lock is purged with one conditional
+	 *   DELETE of both rows, which matches only while the timeout row is in the past AND the
+	 *   lock row itself is older than the TTL: a lock another process renewed or just took (its
+	 *   timeout row not written yet) is never removed;
+	 * - both rows are inserted with one INSERT IGNORE, and the lock is ours only if its row holds
+	 *   our token. A row left alone by a crash heals: a lone lock row gets a timeout row here (so
+	 *   it expires), a lone timeout row is overwritten by the process that takes the lock.
+	 *
+	 * @throws ImportError locked.
+	 */
+	private function lock(): void {
+		global $wpdb;
+		$token = wp_generate_uuid4() . '|' . time();
+		if ( wp_using_ext_object_cache() ) {
+			$taken = wp_cache_add( self::LOCK, $token, 'transient', self::LOCK_TTL );
+		} else {
+			$name    = '_transient_' . self::LOCK;
+			$timeout = '_transient_timeout_' . self::LOCK;
+			$wpdb->query(
+				$wpdb->prepare(
+					"DELETE l, t FROM {$wpdb->options} l JOIN {$wpdb->options} t ON t.option_name = %s WHERE l.option_name = %s AND CAST( t.option_value AS UNSIGNED ) < %d AND CAST( SUBSTRING_INDEX( l.option_value, '|', -1 ) AS UNSIGNED ) < %d",
+					$timeout,
+					$name,
+					time(),
+					time() - self::LOCK_TTL
+				)
+			);
+			$expires = (string) ( time() + self::LOCK_TTL );
+			$wpdb->query( $wpdb->prepare( "INSERT IGNORE INTO {$wpdb->options} (option_name, option_value, autoload) VALUES (%s, %s, 'no'), (%s, %s, 'no')", $name, $token, $timeout, $expires ) );
+			$taken = $token === $wpdb->get_var( $wpdb->prepare( "SELECT option_value FROM {$wpdb->options} WHERE option_name = %s", $name ) );
+			if ( $taken ) {
+				// The timeout row may predate us (left by a crash): make it ours.
+				$wpdb->query( $wpdb->prepare( "UPDATE {$wpdb->options} SET option_value = %s WHERE option_name = %s", $expires, $timeout ) );
+			}
+			self::forget_lock_cache();
+		}
+		if ( ! $taken ) {
+			throw new ImportError( 'locked', __( 'Another import batch is running. Try again in a moment.', 'devorba' ) );
+		}
+		$this->token = $token;
+	}
+
+	/**
+	 * Release the lock if this instance still holds it (never another process's lock).
+	 */
+	private function unlock(): void {
+		global $wpdb;
+		if ( '' === $this->token ) {
+			return;
+		}
+		if ( wp_using_ext_object_cache() ) {
+			if ( get_transient( self::LOCK ) === $this->token ) {
+				delete_transient( self::LOCK );
+			}
+		} else {
+			$name    = '_transient_' . self::LOCK;
+			$timeout = '_transient_timeout_' . self::LOCK;
+			$wpdb->query( $wpdb->prepare( "DELETE FROM {$wpdb->options} WHERE option_name = %s AND option_value = %s", $name, $this->token ) );
+			// The timeout row goes only while no lock row exists (another process may hold one now).
+			$wpdb->query( $wpdb->prepare( "DELETE t FROM {$wpdb->options} t LEFT JOIN {$wpdb->options} l ON l.option_name = %s WHERE t.option_name = %s AND l.option_id IS NULL", $name, $timeout ) );
+			self::forget_lock_cache();
+		}
+		$this->token = '';
+	}
+
+	private static function forget_lock_cache(): void {
+		wp_cache_delete( '_transient_' . self::LOCK, 'options' );
+		wp_cache_delete( '_transient_timeout_' . self::LOCK, 'options' );
+		wp_cache_delete( 'notoptions', 'options' );
+	}
+}

@@ -1,0 +1,38 @@
+{
+	"name": "devorbawp",
+	"version": "0.6.0",
+	"private": true,
+	"description": "DeVorbaWP admin app (React, built with @wordpress/scripts).",
+	"license": "GPL-2.0-or-later",
+	"engines": {
+		"node": ">=22.13.0"
+	},
+	"scripts": {
+		"build": "wp-scripts build",
+		"start": "wp-scripts start",
+		"lint:style": "wp-scripts lint-style \"src/**/*.scss\"",
+		"pretest": "npm run lint:style",
+		"test": "wp-scripts test-unit-js"
+	},
+	"dependencies": {
+		"@wordpress/dataviews": "4.22.0"
+	},
+	"devDependencies": {
+		"@playwright/test": "1.65.2",
+		"@testing-library/dom": "^10.4.2",
+		"@testing-library/jest-dom": "^6.9.1",
+		"@testing-library/react": "^16.3.3",
+		"@wordpress/a11y": "^4.57.0",
+		"@wordpress/api-fetch": "^7.57.0",
+		"@wordpress/components": "^29.12.0",
+		"@wordpress/data": "^10.57.0",
+		"@wordpress/date": "^5.57.0",
+		"@wordpress/element": "^6.46.0",
+		"@wordpress/i18n": "^5.26.0",
+		"@wordpress/notices": "5.33.0",
+		"@wordpress/scripts": "^30.27.0",
+		"flag-icons": "7.8.0",
+		"react": "^18.3.1",
+		"react-dom": "^18.3.1"
+	}
+}

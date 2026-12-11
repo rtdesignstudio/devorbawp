@@ -1,0 +1,280 @@
+<?php
+/**
+ * Plugin bootstrap.
+ *
+ * @package DeVorba
+ */
+
+namespace DeVorba;
+
+defined( 'ABSPATH' ) || exit;
+
+class Plugin {
+
+	/**
+	 * True when WPML is active (delegates to the compat guard).
+	 */
+	public static function wpml_active(): bool {
+		return Compat\Wpml\Guard::wpml_active();
+	}
+
+	private static function conflict_message(): string {
+		return __( 'Deactivate WPML before activating DeVorbaWP.', 'devorba' );
+	}
+
+	/**
+	 * Oldest WordPress version the plugin runs on (keep in step with "Requires at least").
+	 */
+	const MIN_WP_VERSION = '6.5';
+
+	/**
+	 * Error when WordPress is older than MIN_WP_VERSION, else null. The `devorba/wp_version`
+	 * filter replaces the detected version (tests).
+	 */
+	public static function wp_version_error(): ?\WP_Error {
+		$version = (string) apply_filters( 'devorba/wp_version', (string) get_bloginfo( 'version' ) );
+		// Development and release candidate builds ("6.5-RC1", "6.5-alpha-1234") count as their release.
+		if ( version_compare( explode( '-', $version )[0], self::MIN_WP_VERSION, '>=' ) ) {
+			return null;
+		}
+		return new \WP_Error(
+			'devorba_wp_too_old',
+			sprintf(
+				/* translators: 1: required WordPress version, 2: installed WordPress version */
+				__( 'DeVorbaWP needs WordPress %1$s or newer. This site runs WordPress %2$s.', 'devorba' ),
+				self::MIN_WP_VERSION,
+				$version
+			)
+		);
+	}
+
+	/**
+	 * Activation hook: refuse to activate on an old WordPress or next to WPML, otherwise install.
+	 */
+	public static function activate(): void {
+		$too_old = self::wp_version_error();
+		if ( null !== $too_old ) {
+			// A WP_Error, so the handler (WP-CLI, tests) also gets the code; wp_die() prints the message as HTML.
+			wp_die( new \WP_Error( $too_old->get_error_code(), esc_html( $too_old->get_error_message() ) ), esc_html__( 'Plugin could not be activated', 'devorba' ), array( 'back_link' => true ) );
+		}
+		if ( self::wpml_active() ) {
+			wp_die( esc_html( self::conflict_message() ), '', array( 'back_link' => true ) );
+		}
+		$from = (int) get_option( 'devorba_db_version', 0 );
+		Installer::install();
+		Installer::migrate( $from );
+		self::keep_previous_defaults();
+		Strings\Options::init();
+		Strings\Options::register_all();
+		Strings\Widgets::register_all();
+		update_option( 'devorba_version', DEVORBA_VERSION );
+		// WordPress regenerates the rules on the next request, with the language prefixes.
+		delete_option( 'rewrite_rules' );
+	}
+
+	/**
+	 * Defaults that changed: stored settings written before the change and missing the key keep
+	 * the old default (media_duplicate was 1 before 0.5.1). A new install has no stored settings
+	 * and gets the new defaults; a value the user chose is never touched.
+	 */
+	public static function keep_previous_defaults(): void {
+		$stored = get_option( Core\Settings::OPTION, null );
+		if ( ! is_array( $stored ) ) {
+			return;
+		}
+		$changed = false;
+		if ( ! array_key_exists( 'media_duplicate', $stored ) ) {
+			$stored['media_duplicate'] = 1;
+			$changed                   = true;
+		}
+		// The ACF/SCF options fallback was off before 0.5.1: a site that already stores option
+		// values per language keeps it off (its pages do not change), and is told once.
+		if ( ! array_key_exists( 'acf_options_fallback', $stored ) ) {
+			$off                            = self::has_language_option_values( $stored );
+			$stored['acf_options_fallback'] = $off ? 0 : 1;
+			$changed                        = true;
+			if ( $off ) {
+				update_option( self::OPTIONS_FALLBACK_NOTICE, 1, false );
+			}
+		}
+		if ( $changed ) {
+			update_option( Core\Settings::OPTION, $stored, true );
+			Core\Settings::flush_cache();
+		}
+	}
+
+	/**
+	 * Option set while the one-time notice about the options fallback is to be shown.
+	 */
+	const OPTIONS_FALLBACK_NOTICE = 'devorba_notice_options_fallback';
+
+	/**
+	 * Whether ACF/SCF option values are stored for a non-default language (options_{lang}_*).
+	 *
+	 * @param array $stored Stored settings.
+	 */
+	private static function has_language_option_values( array $stored ): bool {
+		global $wpdb;
+		$clean = Core\Settings::sanitize( $stored );
+		foreach ( $clean['languages'] as $lang ) {
+			if ( $lang === $clean['default_language'] ) {
+				continue;
+			}
+			$found = $wpdb->get_var( $wpdb->prepare( "SELECT 1 FROM {$wpdb->options} WHERE option_name LIKE %s LIMIT 1", $wpdb->esc_like( 'options_' . $lang . '_' ) . '%' ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+			if ( $found ) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/**
+	 * Deactivation hook: regenerate the rewrite rules without the language prefixes.
+	 */
+	public static function deactivate(): void {
+		remove_filter( 'rewrite_rules_array', array( Core\Router::class, 'filter_rewrite_rules' ), 999 );
+		flush_rewrite_rules( false );
+	}
+
+	/**
+	 * True when this request upgraded the schema or the plugin version, so the site strings
+	 * (title, tagline, admin texts, widget titles) are registered once in maybe_upgrade().
+	 *
+	 * @var bool
+	 */
+	private static $register_strings = false;
+
+	/**
+	 * Schema upgrade (stored db version lower than DEVORBA_DB_VERSION): install the tables and
+	 * remember to register the site strings once the string classes are initialised.
+	 */
+	public static function maybe_install(): void {
+		$from = (int) get_option( 'devorba_db_version', 0 );
+		if ( $from >= DEVORBA_DB_VERSION ) {
+			return;
+		}
+		Installer::install();
+		Installer::migrate( $from );
+		self::$register_strings = true;
+	}
+
+	/**
+	 * Option set while the Strings screen asks for a rescan (strings registered before their
+	 * locations were stored cannot be classified as admin only). Any scan clears it.
+	 */
+	const RESCAN_NOTICE = 'devorba_notice_rescan_strings';
+
+	/**
+	 * Whether strings of a theme or plugin have no stored location (scanned before 0.4).
+	 */
+	public static function strings_need_rescan(): bool {
+		foreach ( Strings\Store::domains_without_locations() as $domain ) {
+			if ( preg_match( '/^(theme|plugin|mu-plugin):/', Strings\Sources::source_of( $domain ) ) ) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/**
+	 * After a plugin update (stored version differs): regenerate the rewrite rules once. After a
+	 * plugin update or a schema upgrade: register the site strings (insert-only).
+	 */
+	public static function maybe_upgrade(): void {
+		if ( DEVORBA_VERSION !== get_option( 'devorba_version' ) ) {
+			update_option( 'devorba_version', DEVORBA_VERSION );
+			self::keep_previous_defaults();
+			Core\Router::flush();
+			self::$register_strings = true;
+		}
+		if ( ! self::$register_strings ) {
+			return;
+		}
+		self::$register_strings = false;
+		Strings\Options::register_all();
+		Strings\Widgets::register_all();
+	}
+
+	/**
+	 * Load the translations shipped in languages/, for the current locale (on the front end the
+	 * locale of the request language, once Front's locale filter is registered). Reloads the
+	 * domain when it was loaded before for another locale.
+	 */
+	public static function load_textdomain(): void {
+		// Reloadable: the next string is looked up again for the current locale.
+		unload_textdomain( 'devorba', true );
+		load_plugin_textdomain( 'devorba', false, dirname( plugin_basename( DEVORBA_FILE ) ) . '/languages' );
+	}
+
+	/**
+	 * Runtime entry point (plugins_loaded, priority 1, so the language is known before other plugins run).
+	 */
+	public static function boot(): void {
+		// The Plugins screen row (details window, update check) and the signed updates, also while
+		// WPML blocks the rest: a fix must still reach the site.
+		Admin\PluginRow::init();
+		Updater::register();
+		Admin\UpdateCheck::init();
+		if ( self::wpml_active() ) {
+			self::load_textdomain();
+			// The dry run stays available: its first check tells the user to deactivate WPML.
+			Cli\ImportCommand::register();
+			add_action(
+				'admin_notices',
+				static function (): void {
+					echo '<div class="notice notice-error"><p>' . esc_html( self::conflict_message() ) . '</p></div>';
+				}
+			);
+			return;
+		}
+		self::maybe_install();
+		Core\Settings::init();
+		Config\Reader::init();
+		// Before the context: it must see the first language_ready.
+		Strings\Gettext::init();
+		Strings\Options::init();
+		Strings\Widgets::init();
+		Strings\Sources::init();
+		Cli\StringsCommand::register();
+		Cli\DuplicateCommand::register();
+		Cli\ImportCommand::register();
+		Import\Steps\SettingsStep::register();
+		Import\Steps\TranslationsStep::register();
+		Import\Steps\AcfStep::register();
+		Import\Steps\StringsStep::register();
+		Import\Verify::register();
+		Import\Maintenance::init();
+		// Before the context: the compat constants are defined when the language is ready.
+		Compat\Wpml\Module::maybe_init();
+		Core\Context::init();
+		Core\Lifecycle::init();
+		Core\Duplicator::init();
+		Core\Sync::init();
+		Integrations\Loader::init();
+		Core\Router::init();
+		// After Options::init() and Widgets::init(): registration needs the declared options.
+		self::maybe_upgrade();
+		Core\Links::init();
+		Core\Query::init();
+		Core\Slugs::init();
+		Core\Front::init();
+		// After the locale filter: front-end plugin strings follow the request language.
+		self::load_textdomain();
+		add_action( 'devorba/language_ready', array( __CLASS__, 'load_textdomain' ), 10, 0 );
+		Core\Switcher::init();
+		Core\SwitcherMenu::init();
+		Core\Menus::init();
+		Core\Blocks::init();
+		Admin\Admin::init();
+		Admin\ListScreens::init();
+		Admin\Metabox::init();
+		Admin\TermForm::init();
+		Admin\NavMenus::init();
+		Admin\UpgradeNotices::init();
+		Admin\App::init();
+		Admin\PluginRow::init_settings_link();
+		Admin\ImportPage::init();
+		Admin\ImportNotices::init();
+		Admin\Rest::init();
+	}
+}

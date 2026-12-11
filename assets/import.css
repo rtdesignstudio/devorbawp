@@ -1,0 +1,76 @@
+/*
+ * Import from WPML: WordPress admin components (cards, notices, buttons, tables) with the
+ * layout of the screen. Colours come from the admin palette and the theme colour.
+ */
+.devorba-import [hidden] { display: none !important; }
+.devorba-import { max-width: 1000px; }
+
+/*
+ * Panels: the same surface as the other DeVorbaWP screens. These values mirror the tokens of
+ * src/admin/_tokens.scss (surface #fff, border #dcdcde, radius 8px, padding 16/24px, title 15px
+ * semibold with a divider under it); keep them in step.
+ */
+.devorba-import .devorba-page-header { margin-bottom: 8px; }
+.devorba-import .devorba-page-header h1 { margin: 0; padding: 0; }
+.devorba-import-card.devorba-panel { margin: 24px 0; padding: 0 24px 24px; background: #fff; border: 1px solid #dcdcde; border-radius: 8px; color: #1d2327; }
+.devorba-import-card > h2:first-child { margin: 0 -24px 16px; padding: 16px 24px; border-bottom: 1px solid #dcdcde; font-size: 15px; font-weight: 600; line-height: 1.4; }
+.devorba-import-card h3 { margin: 20px 0 8px; font-size: 14px; font-weight: 600; }
+.devorba-import-card > :last-child { margin-bottom: 0; }
+.devorba-import-advanced .devorba-import-card { margin-left: 0; }
+.devorba-import .description, .devorba-import-bar-detail, .devorba-import-log { color: #646970; }
+
+/* Warnings: WordPress notices (inline), with the lead sentence set apart. */
+.devorba-import .notice.devorba-import-warning { margin: 12px 0 16px; padding: 8px 16px; }
+.devorba-import-warning-lead { font-size: 14px; }
+.devorba-import-warning-lead strong { display: block; margin-bottom: 4px; font-size: 15px; }
+.devorba-import-warning ul { margin-left: 20px; list-style: disc; }
+
+/* Checks: a coloured mark per line. */
+.devorba-import-checks { margin: 12px 0 0; }
+.devorba-import-check { display: block; margin: 0; padding: 8px 0; border-top: 1px solid #f0f0f1; }
+.devorba-import-check:first-child { border-top: 0; }
+.devorba-import-mark { display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; margin-right: 6px; border-radius: 50%; color: #fff; font-size: 12px; font-weight: 600; line-height: 1; vertical-align: middle; }
+.devorba-import-check.is-ok .devorba-import-mark { background: #00a32a; }
+.devorba-import-check.is-fail .devorba-import-mark { background: #d63638; }
+.devorba-import-check.is-warning .devorba-import-mark { background: #dba617; color: #1d2327; }
+.devorba-import-check.is-fail { font-weight: 600; }
+.devorba-import-details { margin: 6px 0 0 28px; }
+.devorba-import-details code { white-space: pre-wrap; word-break: break-all; }
+
+/* Tables of the analysis and of the deletion. */
+.devorba-import-table { margin-top: 8px; }
+.devorba-import-flag { width: 16px; height: 12px; margin-right: 6px; border-radius: 2px; box-shadow: 0 0 0 1px rgba(0, 0, 0, .1); vertical-align: -1px; }
+.devorba-import-note.is-error { color: #d63638; font-weight: 600; }
+
+/* Progress: one bar per step. */
+.devorba-import-bars { margin: 12px 0; list-style: none; }
+.devorba-import-bar { display: grid; grid-template-columns: 180px 1fr 140px; gap: 4px 12px; align-items: center; margin: 8px 0; }
+.devorba-import-bar.is-current .devorba-import-bar-label { font-weight: 600; }
+.devorba-import-bar-detail { grid-column: 2 / 4; font-style: italic; }
+.devorba-import-bar-detail:empty { display: none; }
+.devorba-import-meter { position: relative; height: 8px; border-radius: 4px; background: #f0f0f1; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .08); overflow: hidden; }
+.devorba-import-meter span { display: block; height: 100%; border-radius: 4px; background: var(--wp-admin-theme-color, #2271b1); }
+.devorba-import-bar.is-done .devorba-import-meter span { background: #00a32a; }
+.devorba-import-bar.is-current .devorba-import-meter:not([aria-valuenow]) span { width: 30% !important; animation: devorba-import-slide 1.4s ease-in-out infinite; }
+@keyframes devorba-import-slide { from { transform: translateX(-100%); } to { transform: translateX(340%); } }
+@media (prefers-reduced-motion: reduce) {
+	.devorba-import-bar.is-current .devorba-import-meter:not([aria-valuenow]) span { width: 100% !important; animation: none; opacity: .4; }
+}
+.devorba-import-status { font-size: 14px; font-weight: 600; }
+.devorba-import-buttons .button { margin-right: 4px; }
+.devorba-import-log { margin-left: 20px; font-family: Consolas, Monaco, monospace; font-size: 12px; }
+.devorba-import-report { max-height: 480px; padding: 12px; overflow: auto; border-radius: 4px; background: #f6f7f7; border: 1px solid #dcdcde; white-space: pre-wrap; word-break: break-word; }
+
+/* Start over (migrated sites) and deleting the WPML data. */
+.devorba-import-advanced { margin-top: 24px; }
+.devorba-import-advanced > summary { padding: 12px 16px; border: 1px solid #dcdcde; border-radius: 8px; background: #fff; cursor: pointer; font-size: 14px; font-weight: 600; }
+.devorba-import-advanced > summary:focus-visible { outline: 2px solid transparent; box-shadow: 0 0 0 2px var(--wp-admin-theme-color, #2271b1); }
+.devorba-import-advanced[open] > summary { margin-bottom: 8px; }
+.devorba-import-cleanup-early { color: #8a2424; font-weight: 600; }
+.devorba-import-cleanup-done { font-weight: 600; }
+.devorba-import .button-primary.devorba-import-danger { border-color: #cc1818; background: #cc1818; }
+.devorba-import .button-primary.devorba-import-danger:hover,
+.devorba-import .button-primary.devorba-import-danger:focus { border-color: #9e1313; background: #9e1313; }
+.devorba-import .button-primary.devorba-import-danger:focus { box-shadow: 0 0 0 1px #fff, 0 0 0 3px #cc1818; }
+@media (max-width: 600px) { .devorba-import-bar { grid-template-columns: minmax(0, 1fr); } .devorba-import-bar-detail { grid-column: 1; } .devorba-import-card.devorba-panel { padding: 0 16px 16px; } .devorba-import-card > h2:first-child { margin: 0 -16px 16px; padding: 12px 16px; } }
+.devorba-import-card > h2:first-child + * { margin-top: 0; }

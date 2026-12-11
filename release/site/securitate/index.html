@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Securitate · DeVorbaWP</title>
+<meta name="description" content="Cum sunt semnate și verificate update-urile DeVorbaWP și cum ne raportezi o vulnerabilitate.">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header class="site"><div class="wrap"><a class="brand" href="/">DeVorbaWP</a><nav><a href="/securitate/">Securitate</a></nav></div></header>
+<main class="wrap">
+<h1>Securitate</h1>
+<p class="lead">Cum sunt semnate și verificate update-urile pluginului și cum ne raportezi o vulnerabilitate.</p>
+
+<h2 id="update-uri">Cum sunt protejate update-urile</h2>
+<p>Pluginul nu ia update-uri de pe wordpress.org și nu trimite nimic despre site-ul tău. Le ia așa:</p>
+<ul>
+<li><strong>Manifest semnat.</strong> Pe devorba.rt.md stă câte un manifest pentru fiecare canal (<code>manifest-stable.json</code> și <code>manifest-beta.json</code>), fiecare cu o semnătură Ed25519 separată (<code>.json.sig</code>). Manifestul spune ce versiune e disponibilă, de unde se descarcă și ce amprentă SHA-256 are pachetul. Pluginul îl folosește doar dacă semnătura e validă.</li>
+<li><strong>Pachet semnat.</strong> Zip-ul vine din GitHub Releases (<code>rtdesignstudio/devorbawp</code>). Înainte de instalare, pluginul verifică amprenta SHA-256 și semnătura Ed25519 a zip-ului. Acceptă doar adresa exactă din manifestul verificat. Dacă ceva nu se potrivește, pachetul e șters și update-ul e refuzat.</li>
+<li><strong>Anti-rollback.</strong> Pluginul ține minte cel mai nou manifest văzut pe fiecare canal și refuză unul mai vechi. Așa, nimeni nu-ți poate servi un manifest vechi, dar valid, ca să te țină pe o versiune vulnerabilă.</li>
+<li><strong>Expirare.</strong> Un manifest e valabil cel mult 60 de zile; îl semnăm din nou înainte să expire. Un manifest expirat nu mai oferă update-uri, iar în admin apare un avertisment.</li>
+<li><strong>Versiuni retrase.</strong> Manifestul semnat are lista versiunilor retrase. O versiune retrasă nu e oferită niciodată. Dacă o ai instalată, în admin apare un avertisment.</li>
+<li><strong>Fără sodium, fără update.</strong> Fără extensia PHP sodium, semnăturile nu pot fi verificate. Atunci pluginul nu instalează update-uri și îți spune de ce.</li>
+</ul>
+<p>Pe rândul pluginului din ecranul Pluginuri ai linkul <strong>Caută actualizări</strong>: verifică imediat manifestul și îți spune dacă ai ultima versiune, dacă e una nouă sau de ce nu a putut verifica.</p>
+
+<h2 id="canale">Canale: stable și beta</h2>
+<p>Implicit, pluginul urmează canalul stable. Ca să primești și versiunile beta, adaugă în <code>wp-config.php</code>:</p>
+<pre><code>define( 'DEVORBA_UPDATE_CHANNEL', 'beta' );</code></pre>
+<p>O versiune nouă apare întâi pe beta. După ce a mers bine câteva zile, trece pe stable.</p>
+
+<h2 id="chei">Cheile publice</h2>
+<p>Pluginul are trei chei publice Ed25519, scrise în codul lui (<code>includes/class-updater.php</code>). Amprenta e SHA-256 (hex) a celor 32 de octeți ai cheii.</p>
+<table>
+<thead><tr><th scope="col">Cheia</th><th scope="col">Cheia publică (base64) și amprenta</th></tr></thead>
+<tbody>
+<tr><th scope="row">Cheia de release<br><small>Semnează pachetele zip.</small></th><td><em>încă nesetată</em></td></tr>
+<tr><th scope="row">Cheia de manifest<br><small>Semnează manifestele de update.</small></th><td><em>încă nesetată</em></td></tr>
+<tr><th scope="row">Cheia de rezervă<br><small>Păstrată offline. Poate semna și pachete, și manifeste, dacă una din celelalte chei trebuie înlocuită.</small></th><td><em>încă nesetată</em></td></tr>
+</tbody>
+</table>
+
+<h2 id="verificare">Verifică manual un zip</h2>
+<ol>
+<li>Descarcă din GitHub Releases fișierele <code>devorbawp.zip</code> și <code>devorbawp.zip.sig</code>, din aceeași versiune.</li>
+<li>Calculează amprenta zip-ului și compar-o cu câmpul <code>sha256</code> din <a href="/manifest-stable.json">manifest-stable.json</a> (pentru versiunea din manifest):
+<pre><code>shasum -a 256 devorbawp.zip</code></pre></li>
+<li>Verifică semnătura cu cheia de release. Comanda trebuie să afișeze <code>OK</code>:
+<pre><code>php -r '$k = base64_decode("CHEIA_DE_RELEASE"); $s = base64_decode(trim(file_get_contents("devorbawp.zip.sig"))); $z = file_get_contents("devorbawp.zip"); echo sodium_crypto_sign_verify_detached($s, $z, $k) ? "OK\n" : "INVALID\n";'</code></pre></li>
+</ol>
+<p>Dacă vezi o eroare, fișierul <code>.sig</code> lipsește sau e greșit. Dacă un release a fost semnat cu cheia de rezervă, pune cheia de rezervă în comandă. Dacă verificarea nu trece, nu instala zip-ul și scrie-ne.</p>
+
+<h2 id="retrase">Versiuni retrase</h2>
+<p>Versiunile retrase din canalul stable, din manifestul semnat:</p>
+<p>Momentan niciuna.</p>
+
+<h2 id="raportare">Raportează o vulnerabilitate</h2>
+<p>Nu deschide un issue public. Scrie-ne la <a href="mailto:security@rt.md">security@rt.md</a> sau folosește raportarea privată pe GitHub (<a href="https://github.com/rtdesignstudio/devorbawp/security/advisories/new">deschide un raport</a>). Spune-ne versiunea pluginului, a WordPress și a PHP, ce ai găsit și pașii de reproducere. Confirmăm primirea în 72 de ore. Testează doar pe site-uri care îți aparțin.</p>
+</main>
+<footer class="site"><div class="wrap">© RT.md · <a href="/">DeVorbaWP</a> · <a href="https://github.com/rtdesignstudio/devorbawp">GitHub</a></div></footer>
+</body>
+</html>

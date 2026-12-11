@@ -1,0 +1,17 @@
+.superpowers/
+.dev/
+.DS_Store
+/build/
+node_modules/
+/dist/
+*.key
+
+# Local and internal files
+.cemainou
+.env
+.env.*
+*.log
+.idea/
+.vscode/
+playwright-report/
+test-results/

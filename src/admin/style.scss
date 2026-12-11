@@ -1,0 +1,1225 @@
+@use "tokens" as *;
+
+// Layout only: the WordPress components keep their own look. The surfaces
+// around them (page header, panels, navigation lists, segmented filters) come
+// from the tokens in _tokens.scss.
+.devorba-admin {
+	max-width: 1200px;
+	margin: 20px 20px 0 0;
+
+	&__title {
+		margin: 0;
+		padding: 0;
+		color: $devorba-text;
+		font-size: 23px;
+		font-weight: 400;
+		line-height: 1.3;
+	}
+
+	@media (max-width: 782px) {
+		margin-right: 10px;
+	}
+}
+
+// A thin progress bar.
+.devorba-progress {
+	height: 4px;
+	overflow: hidden;
+	border-radius: 2px;
+	background: #f0f0f1;
+	box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.04);
+
+	&__indicator {
+		height: 100%;
+		border-radius: 2px;
+		background: $devorba-accent;
+	}
+}
+
+// The header of every screen: title and subtitle on the left, actions on the
+// right.
+.devorba-page-header {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: flex-end;
+	justify-content: space-between;
+	gap: 12px $devorba-gap;
+	margin-bottom: $devorba-gap-large;
+
+	&__text {
+		min-width: 0;
+	}
+
+	&__subtitle {
+
+		@include devorba-description;
+	}
+
+	&__actions {
+		display: flex;
+		align-items: center;
+		gap: 8px;
+	}
+}
+
+// A panel: the white surface of every area (a card, a column, a section).
+.devorba-panel {
+	min-width: 0;
+	border: $devorba-border;
+	border-radius: $devorba-radius;
+	background: $devorba-surface;
+	color: $devorba-text;
+
+	&__header {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: 8px $devorba-gap;
+		padding: $devorba-pad-compact $devorba-pad;
+		border-bottom: $devorba-border;
+	}
+
+	&__heading {
+		min-width: 0;
+	}
+
+	&__title {
+
+		@include devorba-title;
+		font-size: 15px;
+	}
+
+	&__description {
+
+		@include devorba-description;
+	}
+
+	&__actions {
+		display: flex;
+		align-items: center;
+		gap: 8px;
+	}
+
+	&__body {
+		padding: $devorba-pad;
+
+		> :first-child {
+			margin-top: 0;
+		}
+	}
+
+	// A row of filters at the top of the panel, set apart from the content.
+	&__toolbar {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: flex-end;
+		gap: 12px $devorba-gap;
+		padding: 12px $devorba-pad-compact;
+		border-bottom: $devorba-border;
+	}
+
+	&__footer {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: flex-end;
+		gap: 8px;
+		padding: 12px $devorba-pad;
+		border-top: $devorba-border;
+		border-radius: 0 0 $devorba-radius $devorba-radius;
+		background: $devorba-surface-subtle;
+	}
+
+	&--compact {
+
+		.devorba-panel__header {
+			padding: 12px $devorba-pad-compact;
+		}
+
+		.devorba-panel__title {
+			font-size: 14px;
+		}
+
+		.devorba-panel__body {
+			padding: $devorba-pad-compact;
+		}
+	}
+}
+
+// A navigation list in a panel (Settings sections, Strings sources).
+.devorba-nav-list {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+
+	> li {
+		margin: 0 0 2px;
+	}
+
+	&__group {
+
+		@include devorba-group-label;
+		margin: $devorba-gap 12px 6px;
+	}
+
+	&__item {
+		position: relative;
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) auto;
+		align-items: center;
+		gap: 2px 8px;
+		padding: 8px 12px;
+		border-radius: $devorba-radius-small;
+		color: $devorba-text;
+		text-decoration: none;
+
+		&:hover {
+			background: $devorba-surface-subtle;
+			color: $devorba-text;
+		}
+
+		&:focus {
+			color: $devorba-text;
+		}
+
+		&:focus-visible {
+
+			@include devorba-focus;
+		}
+
+		// Selected: a bar on the left, a tinted background, accent text in
+		// semibold.
+		&.is-current {
+			background: $devorba-selected-bg;
+			color: $devorba-accent-text;
+			font-weight: 600;
+
+			&::before {
+				content: "";
+				position: absolute;
+				top: 6px;
+				bottom: 6px;
+				left: 0;
+				width: 3px;
+				border-radius: 0 2px 2px 0;
+				background: $devorba-accent;
+			}
+		}
+	}
+
+	&__label {
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+
+	&__count {
+		min-width: 20px;
+		padding: 0 6px;
+		border-radius: 10px;
+		background: #f0f0f1;
+		color: $devorba-muted;
+		font-size: 11px;
+		font-weight: 400;
+		line-height: 18px;
+		text-align: center;
+		font-variant-numeric: tabular-nums;
+
+		.is-current & {
+			background: $devorba-surface;
+			color: $devorba-accent-text;
+		}
+	}
+
+	&__description {
+		grid-column: 1 / -1;
+		color: $devorba-muted;
+		font-size: 12px;
+		font-weight: 400;
+		line-height: 1.4;
+	}
+
+	&__progress {
+		display: block;
+		grid-column: 1 / -1;
+		height: 3px;
+		margin-top: 4px;
+
+		.devorba-progress__indicator {
+			display: block;
+		}
+	}
+}
+
+// A segmented control: a bordered group of buttons, one pressed (filled,
+// semibold).
+.devorba-segmented {
+	display: inline-flex;
+	flex: none;
+	max-width: 100%;
+	border: 1px solid #949494;
+	border-radius: 2px;
+	background: $devorba-surface;
+
+	// Two classes win over the base Button styles.
+	.components-button.devorba-segmented__item {
+		height: 38px;
+		padding: 0 12px;
+		border-radius: 0;
+		color: $devorba-text;
+		white-space: nowrap;
+
+		&:focus-visible {
+			position: relative;
+			z-index: 1;
+			box-shadow: 0 0 0 1px #fff, 0 0 0 3px $devorba-accent;
+		}
+
+		+ .devorba-segmented__item {
+			border-left: 1px solid #949494;
+		}
+
+		&:hover:not(:disabled) {
+			background: $devorba-surface-subtle;
+			color: $devorba-text;
+		}
+
+		&.is-pressed,
+		&.is-pressed:hover:not(:disabled) {
+			background: $devorba-accent;
+			color: #fff;
+			font-weight: 600;
+		}
+
+	}
+
+	&__count {
+		margin-left: 6px;
+		padding: 0 6px;
+		border-radius: 9px;
+		background: #f0f0f1;
+		color: $devorba-muted;
+		font-size: 11px;
+		font-weight: 400;
+		line-height: 18px;
+		font-variant-numeric: tabular-nums;
+
+		.is-pressed & {
+			background: rgba(255, 255, 255, 0.2);
+			color: #fff;
+		}
+	}
+}
+
+// Flags (flag-icons 4:3).
+.devorba-flag {
+	display: inline-block;
+	flex: none;
+	border-radius: 2px;
+	box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.1);
+	vertical-align: middle;
+}
+
+// Overview: a grid of panels.
+.devorba-overview {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: $devorba-gap-large;
+	align-items: start;
+
+	&__note {
+		margin-top: 0;
+		color: $devorba-muted;
+	}
+
+	&__list,
+	&__todo {
+		margin: 0 0 $devorba-gap;
+	}
+
+	&__language {
+		display: flex;
+		justify-content: space-between;
+		gap: 12px;
+		margin: 0;
+		padding: 8px 0;
+		border-bottom: $devorba-divider;
+
+		&:first-child {
+			padding-top: 0;
+		}
+	}
+
+	&__todo li {
+		margin-bottom: 8px;
+	}
+
+	&__loading {
+		margin-top: $devorba-gap;
+	}
+
+	.devorba-panel__body > :last-child {
+		margin-bottom: 0;
+	}
+
+	@media (max-width: $devorba-stack-below) {
+		grid-template-columns: minmax(0, 1fr);
+	}
+}
+
+// One language with a progress bar (WordPress 6.5 has no public ProgressBar).
+.devorba-language-progress {
+	display: grid;
+	grid-template-columns: minmax(120px, 1fr) 2fr 3.5em;
+	align-items: center;
+	gap: 4px 12px;
+	margin-bottom: 12px;
+
+	&__name {
+		display: inline-flex;
+		align-items: center;
+		gap: 8px;
+	}
+
+	&__value {
+		text-align: end;
+		font-variant-numeric: tabular-nums;
+	}
+
+	&__extra {
+		grid-column: 1 / -1;
+	}
+}
+
+
+// Settings: the sections on the left, the open section on the right.
+.devorba-settings {
+	display: grid;
+	grid-template-columns: 260px minmax(0, 1fr);
+	gap: $devorba-gap-large;
+	align-items: start;
+
+	@media (max-width: $devorba-stack-below) {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	&__nav {
+		position: sticky;
+		top: 48px;
+
+		@media (max-width: $devorba-stack-below) {
+			position: static;
+		}
+	}
+
+	&__fields {
+		min-width: 0;
+		margin: 0;
+		padding: 0;
+		border: 0;
+	}
+
+	&__changed {
+		margin-right: auto;
+		color: $devorba-muted;
+	}
+
+	&__loading {
+		margin-top: $devorba-gap;
+	}
+
+	&__snackbars {
+		position: fixed;
+		bottom: 24px;
+		left: 184px;
+		z-index: 100000;
+
+		.folded & {
+			left: 60px;
+		}
+
+		@media (max-width: 782px) {
+			left: 16px;
+		}
+	}
+}
+
+// A small label ("Default").
+.devorba-badge {
+	display: inline-block;
+	padding: 0 8px;
+	border-radius: $devorba-radius-small;
+	background: #f0f0f1;
+	color: $devorba-text;
+	font-size: 12px;
+	line-height: 20px;
+}
+
+// Settings > Languages: missing WordPress translations of a language.
+.devorba-language-packs {
+	display: grid;
+	gap: $devorba-gap;
+	margin-bottom: $devorba-gap;
+
+	.components-notice {
+		margin: 0;
+	}
+
+	p {
+		margin: 0 0 8px;
+	}
+}
+
+// Settings > Languages.
+.devorba-languages {
+
+	// Long originals wrap (on two lines at most) instead of widening the table.
+	&__main .dataviews-view-table td:has(.devorba-strings__original) {
+		width: 100%;
+		white-space: normal;
+
+		.dataviews-title-field {
+			white-space: normal;
+		}
+	}
+
+	&__list {
+		margin: 0 0 24px;
+		padding: 0;
+		list-style: none;
+	}
+
+	&__row {
+		margin: 0 0 8px;
+		padding: 12px;
+		border: $devorba-border;
+		border-radius: $devorba-radius-small;
+		background: $devorba-surface;
+
+		&:hover {
+			border-color: #c3c4c7;
+		}
+
+		&.is-dragging {
+			opacity: 0.5;
+		}
+
+		&.is-drop-target {
+			border-color: $devorba-accent;
+		}
+	}
+
+	&__main {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 8px 12px;
+	}
+
+	&__handle {
+		cursor: grab;
+	}
+
+	&__identity {
+		flex: 1 1 160px;
+		min-width: 0;
+	}
+
+	&__name {
+		margin: 0;
+		font-size: 14px;
+		font-weight: 600;
+	}
+
+	&__meta {
+		color: $devorba-muted;
+		font-size: 12px;
+		overflow-wrap: anywhere;
+	}
+
+	&__prefix {
+		min-width: 3.5em;
+		text-align: center;
+	}
+
+	&__actions {
+		display: flex;
+		align-items: center;
+		gap: 4px;
+	}
+
+	&__details {
+		display: grid;
+		gap: 8px;
+		justify-items: start;
+		margin: 12px 0 0 44px;
+
+		> .components-base-control {
+			width: 100%;
+			max-width: 420px;
+		}
+	}
+
+	&__other-names {
+		display: grid;
+		gap: 12px;
+		max-width: 420px;
+		padding: 12px 0 0;
+	}
+
+	&__note {
+		margin: 0;
+		color: $devorba-muted;
+	}
+
+	&__add {
+		max-width: 420px;
+		margin-bottom: 24px;
+	}
+
+	&__option {
+		display: inline-flex;
+		align-items: center;
+		gap: 8px;
+	}
+
+	// A highlighted suggestion has a dark background.
+	.is-selected &__option &__meta {
+		color: inherit;
+	}
+}
+
+// Settings > Content.
+.devorba-content {
+
+	&__group + &__group {
+		margin-top: 24px;
+	}
+
+	&__title {
+		margin: 0;
+		font-size: 14px;
+		font-weight: 600;
+	}
+
+	&__note {
+		margin: 4px 0 12px;
+		color: $devorba-muted;
+	}
+
+	&__list {
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	&__row {
+		margin: 0;
+		padding: 12px 0;
+		border-bottom: $devorba-divider;
+	}
+
+	&__slug {
+		color: $devorba-muted;
+		font-weight: 400;
+	}
+
+	// The base Button styles reset margins: two classes win over them.
+	.components-button#{&}__config-action {
+		margin: 4px 0 0 44px;
+	}
+
+	&__slugs {
+		margin: 12px 0 0 44px;
+		padding: 0;
+		border: 0;
+
+		legend {
+			padding: 0;
+			font-weight: 600;
+		}
+	}
+
+	&__slug-field {
+		display: grid;
+		grid-template-columns: 140px minmax(0, 280px);
+		align-items: center;
+		gap: 12px;
+		margin-bottom: 8px;
+	}
+
+	&__slug-language {
+		display: inline-flex;
+		align-items: center;
+		gap: 8px;
+	}
+}
+
+// Settings > Synchronization and Advanced: switches with their descriptions.
+.devorba-switches {
+
+	&__list {
+		margin: 0 0 24px;
+		padding: 0;
+		list-style: none;
+	}
+
+	&__row {
+		margin: 0;
+		padding: 12px 0;
+		border-bottom: $devorba-divider;
+	}
+
+	&__group + &__group {
+		margin-top: 24px;
+	}
+
+	&__group > .components-base-control {
+		padding-bottom: 12px;
+	}
+
+	&__title {
+		margin: 0 0 8px;
+		font-size: 14px;
+		font-weight: 600;
+	}
+
+	&__indent {
+		max-width: 420px;
+		margin-left: 44px;
+	}
+
+	&__note {
+		margin: 12px 0 0;
+		color: $devorba-muted;
+	}
+}
+
+// Settings > Fields.
+.devorba-fields {
+
+	&__modes {
+		margin: 0 0 16px 20px;
+		list-style: disc;
+	}
+
+	&__list {
+		margin-top: 16px;
+
+		// DataViews pads its toolbar, filters and outer columns by 48px. Inside the
+		// settings panel the table lines up with the text above it instead.
+		.dataviews__view-actions,
+		.dataviews-filters__container,
+		.dataviews-footer {
+			padding-left: 0;
+			padding-right: 0;
+		}
+
+		.dataviews-view-table tr th:first-child,
+		.dataviews-view-table tr td:first-child {
+			padding-left: 0;
+		}
+
+		.dataviews-view-table tr th:last-child,
+		.dataviews-view-table tr td:last-child {
+			padding-right: 0;
+		}
+	}
+
+	.components-notice {
+		margin: 0 0 16px;
+	}
+}
+
+// Settings > Language switcher: how to add it, then its look and the
+// WPML-compatible one (the choices, and the preview next to them). Not
+// .devorba-switcher: that is the switcher's own markup, styled by
+// assets/switcher.css in the preview.
+.devorba-switcher-settings {
+
+	&__part + &__part {
+		margin-top: 24px;
+		padding-top: 24px;
+		border-top: $devorba-divider;
+	}
+
+	&__title {
+		margin: 0 0 12px;
+		font-size: 14px;
+		font-weight: 600;
+	}
+
+	&__ways {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: 16px;
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	@media (max-width: 960px) {
+
+		&__ways {
+			grid-template-columns: minmax(0, 1fr);
+		}
+	}
+
+	&__way {
+		margin: 0;
+		padding: $devorba-pad-compact;
+		border: $devorba-border;
+		border-radius: $devorba-radius;
+
+		p {
+			margin: 0 0 8px;
+		}
+	}
+
+	&__preview-title {
+		margin: 0 0 12px;
+		font-size: 13px;
+		font-weight: 600;
+	}
+
+	&__note {
+		margin: 12px 0 0;
+		color: $devorba-muted;
+	}
+
+	&__way-title {
+		margin: 0 0 4px;
+		font-size: 13px;
+		font-weight: 600;
+	}
+
+	&__code {
+		display: flex;
+		gap: 8px;
+		align-items: center;
+
+		code {
+			flex: 1 1 auto;
+			min-width: 0;
+			overflow-x: auto;
+			white-space: nowrap;
+		}
+	}
+
+	&__layout {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+		gap: 24px;
+		align-items: start;
+
+		@media (max-width: 960px) {
+			grid-template-columns: minmax(0, 1fr);
+		}
+	}
+
+	&__controls {
+		display: grid;
+		gap: 16px;
+	}
+
+	&__preview-panel {
+		padding: $devorba-pad-compact;
+		border: $devorba-border;
+		border-radius: $devorba-radius;
+		background: $devorba-surface-subtle;
+	}
+
+	// Room for the dropdown's menu, which opens below the button.
+	&__preview {
+		min-height: 120px;
+		margin-top: 16px;
+		padding: $devorba-pad-compact;
+		border-radius: $devorba-radius-small;
+		background: $devorba-surface;
+	}
+
+	&__empty {
+		margin: 16px 0 0;
+		color: $devorba-muted;
+	}
+
+	.components-notice {
+		margin: 0 0 16px;
+	}
+}
+
+// Strings: sources | list | editor panel (a modal below 960px), three panels.
+.devorba-admin--strings {
+	max-width: none;
+}
+
+.devorba-strings__notices .components-notice {
+	margin: 0 0 $devorba-gap;
+}
+
+.devorba-strings {
+	display: grid;
+	grid-template-columns: 240px minmax(0, 1fr) minmax(320px, 380px);
+	gap: $devorba-gap;
+	align-items: start;
+
+	@media (max-width: 1279px) {
+		grid-template-columns: 210px minmax(0, 1fr) 300px;
+	}
+
+	@media (max-width: $devorba-stack-below) {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	// Sources: a panel whose list scrolls under its header.
+	&__sources {
+		position: sticky;
+		top: 48px;
+		display: flex;
+		flex-direction: column;
+		max-height: calc(100vh - 64px);
+
+		@media (max-width: $devorba-stack-below) {
+			position: static;
+			max-height: 280px;
+		}
+	}
+
+	&__sources-nav {
+		flex: 1 1 auto;
+		min-height: 0;
+		overflow-y: auto;
+		// Room for the focus ring of the items.
+		.devorba-panel--compact &.devorba-panel__body {
+			padding: 8px;
+		}
+	}
+
+	&__main {
+		overflow: hidden;
+	}
+
+	&__status {
+		flex: none;
+	}
+
+	&__language,
+	&__where {
+		min-width: 160px;
+	}
+
+	&__search {
+		flex: 1 1 200px;
+		min-width: 160px;
+	}
+
+	&__list {
+		min-width: 0;
+
+		> .components-notice {
+			margin: $devorba-gap;
+		}
+
+		> .components-spinner {
+			margin: $devorba-pad;
+		}
+
+		// Rows on white, divided, with a clear hover and the open string
+		// marked.
+		.dataviews-view-table {
+
+			// Unrelated to the Fields list's first/last-cell padding (other screen).
+			// stylelint-disable-next-line no-descending-specificity
+			thead th {
+				background: $devorba-surface-subtle;
+				border-bottom: $devorba-border;
+			}
+
+			tbody tr {
+				border-top: $devorba-divider;
+
+				&:hover {
+					background: $devorba-surface-subtle;
+				}
+			}
+
+			// The table's own 48px gutters are too wide inside a panel.
+			tr td:first-child,
+			tr th:first-child {
+				padding-left: $devorba-pad-compact;
+			}
+
+			tr td:last-child,
+			tr th:last-child {
+				padding-right: $devorba-pad-compact;
+			}
+		}
+
+		// The view options are in the Display panel; the bulk actions are in
+		// the bar above the list.
+		.dataviews__view-actions,
+		.dataviews-bulk-actions-footer__container {
+			display: none;
+		}
+
+		.dataviews-footer {
+			padding: 12px $devorba-pad-compact;
+			border-top: $devorba-border;
+		}
+	}
+
+	// The open string's row: tinted, with the accent bar.
+	.dataviews-view-table__row:has(.devorba-strings__original.is-current) {
+		background: $devorba-selected-bg;
+		box-shadow: inset 3px 0 0 $devorba-accent;
+
+		&:hover {
+			background: $devorba-selected-bg;
+		}
+	}
+
+	&__original {
+		display: -webkit-box;
+		overflow: hidden;
+		-webkit-box-orient: vertical;
+		-webkit-line-clamp: 2;
+		white-space: normal;
+		overflow-wrap: anywhere;
+	}
+
+	&__meta {
+		color: $devorba-muted;
+		font-size: 12px;
+		overflow-wrap: anywhere;
+
+		code {
+			padding: 0;
+			background: none;
+			font-size: 12px;
+		}
+	}
+
+	&__unsaved {
+		margin-right: 8px;
+		background: #fcf0e3;
+		color: #1e1e1e;
+	}
+
+	&__admin-only {
+		margin-right: 8px;
+	}
+
+	&__flags {
+		display: inline-flex;
+		gap: 6px;
+	}
+
+	&__flag.is-missing .devorba-flag {
+		opacity: 0.3;
+		filter: grayscale(1);
+	}
+
+	// Bulk actions on the selected strings, between the toolbar and the list.
+	&__bulk {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 8px 12px;
+		padding: 8px $devorba-pad-compact;
+		border-bottom: $devorba-border;
+		background: $devorba-selected-bg;
+	}
+
+	&__bulk-count {
+		margin-right: auto;
+		color: $devorba-accent-text;
+		font-weight: 600;
+	}
+
+	// The editor: sticky only while it fits in the window (is-sticky, set by
+	// the panel), so a long string never gets a scroll bar of its own.
+	&__panel {
+
+		&.is-sticky {
+			position: sticky;
+			top: 48px;
+		}
+
+		.components-notice {
+			margin: 0 0 $devorba-gap;
+		}
+
+		.devorba-strings__modal & {
+			position: static;
+			border: 0;
+
+			> .devorba-panel__body {
+				padding: 0;
+			}
+		}
+	}
+
+	&__panel-empty {
+		margin-top: 0;
+		color: $devorba-muted;
+	}
+
+	&__label {
+
+		@include devorba-group-label;
+	}
+
+	&__original-text p {
+		margin: 4px 0 12px;
+		font-size: 14px;
+		white-space: pre-wrap;
+		overflow-wrap: anywhere;
+	}
+
+	&__details {
+		display: grid;
+		grid-template-columns: auto minmax(0, 1fr);
+		gap: 4px 12px;
+		margin: 0 0 16px;
+		color: $devorba-muted;
+		font-size: 12px;
+
+		dd {
+			margin: 0;
+			overflow-wrap: anywhere;
+		}
+	}
+
+	&__locations {
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	&__field {
+		margin-bottom: 16px;
+
+		// The field grows with its text (where the browser can), up to about
+		// 12 lines; only then it scrolls, inside itself.
+		textarea {
+			field-sizing: content;
+			min-height: calc(3lh + 18px);
+			max-height: calc(12lh + 18px);
+			resize: vertical;
+		}
+	}
+
+	&__field-label {
+		display: inline-flex;
+		align-items: center;
+		gap: 8px;
+	}
+
+	&__field-error {
+		display: block;
+		color: $devorba-error;
+	}
+
+	&__actions {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 8px;
+	}
+
+	&__hint {
+		margin: 8px 0 0;
+		color: $devorba-muted;
+		font-size: 12px;
+	}
+
+	&__po {
+		display: grid;
+		gap: 16px;
+	}
+
+	&__po-actions {
+		display: flex;
+		justify-content: flex-end;
+		gap: 8px;
+	}
+
+	&__snackbars {
+		position: fixed;
+		bottom: 24px;
+		left: 184px;
+		z-index: 100000;
+
+		.folded & {
+			left: 60px;
+		}
+
+		@media (max-width: 782px) {
+			left: 16px;
+		}
+	}
+}
+
+// Strings > Display: the list's view options, in a popover of the toolbar.
+.devorba-display {
+	margin-left: auto;
+
+	&__popover .components-popover__content {
+		width: 340px;
+		max-width: calc(100vw - 32px);
+		padding: $devorba-pad-compact;
+	}
+
+	&__body {
+		display: grid;
+		gap: $devorba-gap;
+	}
+
+	&__columns {
+		min-width: 0;
+		margin: 0;
+		padding: 0;
+		border: 0;
+	}
+
+	&__legend {
+		margin-bottom: 8px;
+		padding: 0;
+		color: $devorba-text;
+		font-size: 11px;
+		font-weight: 500;
+		line-height: 1.4;
+		text-transform: uppercase;
+	}
+
+	&__list {
+		margin: 0;
+		padding: 0;
+		border: $devorba-border;
+		border-radius: $devorba-radius-small;
+		list-style: none;
+	}
+
+	&__column {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 8px;
+		margin: 0;
+		padding: 10px 12px;
+
+		+ .devorba-display__column {
+			border-top: $devorba-divider;
+		}
+
+		.components-base-control__help {
+			margin-top: 2px;
+			color: $devorba-muted;
+		}
+	}
+
+	&__move {
+		display: inline-flex;
+		flex: none;
+	}
+}
