@@ -1,18 +1,58 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="ro">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta name="theme-color" content="#ffffff">
 <title>Securitate · DeVorbaWP</title>
 <meta name="description" content="Cum sunt semnate și verificate update-urile DeVorbaWP și cum ne raportezi o vulnerabilitate.">
+<link rel="canonical" href="https://devorba.rt.md/securitate/">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="DeVorbaWP">
+<meta property="og:title" content="Securitate · DeVorbaWP">
+<meta property="og:description" content="Cum sunt semnate și verificate update-urile DeVorbaWP și cum ne raportezi o vulnerabilitate.">
+<meta property="og:url" content="https://devorba.rt.md/securitate/">
+<meta property="og:locale" content="ro_RO">
+<meta property="og:image" content="https://devorba.rt.md/assets/og/og-ro.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Logo-ul DeVorbaWP și titlul „Site-ul tău, în toate limbile lui.”">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon/favicon-32.png">
+<link rel="icon" type="image/png" sizes="192x192" href="/assets/favicon/favicon-192.png">
+<link rel="apple-touch-icon" href="/assets/favicon/favicon-180.png">
+<link rel="manifest" href="/site.webmanifest">
 <link rel="stylesheet" href="/style.css">
+<script src="/assets/site.js"></script>
 </head>
 <body>
-<header class="site"><div class="wrap"><a class="brand" href="/">DeVorbaWP</a><nav><a href="/securitate/">Securitate</a></nav></div></header>
-<main class="wrap">
+<a class="skip" href="#main">Sari la conținut</a>
+<header class="top" id="top">
+<div class="wrap">
+<a class="brand" href="/"><img src="/assets/logo.webp" width="40" height="40" alt="">DeVorbaWP</a>
+<nav class="nav" aria-label="Site">
+<a href="/#features">Ce face</a>
+<a href="/#screenshots">Cum arată</a>
+<a href="/#wpml">Mutarea de pe WPML</a>
+<a href="/#faq">Întrebări</a>
+<a href="/securitate/" aria-current="page">Securitate</a>
+<a href="https://github.com/rtdesignstudio/devorbawp">GitHub</a>
+</nav>
+<nav class="lang" aria-label="Limba">
+<a href="/securitate/" hreflang="ro" lang="ro" aria-label="Română" aria-current="page">RO</a>
+<a href="/en/" hreflang="en" lang="en" aria-label="English">EN</a>
+<a href="/ru/" hreflang="ru" lang="ru" aria-label="Русский">RU</a>
+</nav>
+</div>
+</header>
+
+<main id="main" class="doc">
+<div class="wrap">
 <h1>Securitate</h1>
 <p class="lead">Cum sunt semnate și verificate update-urile pluginului și cum ne raportezi o vulnerabilitate.</p>
-
+<div class="in">
 <h2 id="update-uri">Cum sunt protejate update-urile</h2>
 <p>Pluginul nu ia update-uri de pe wordpress.org și nu trimite nimic despre site-ul tău. Le ia așa:</p>
 <ul>
@@ -32,7 +72,9 @@
 
 <h2 id="chei">Cheile publice</h2>
 <p>Pluginul are trei chei publice Ed25519, scrise în codul lui (<code>includes/class-updater.php</code>). Amprenta e SHA-256 (hex) a celor 32 de octeți ai cheii.</p>
+<div class="scroll">
 <!-- KEYS -->
+</div>
 
 <h2 id="verificare">Verifică manual un zip</h2>
 <ol>
@@ -50,7 +92,20 @@
 
 <h2 id="raportare">Raportează o vulnerabilitate</h2>
 <p>Nu deschide un issue public. Scrie-ne la <a href="mailto:security@rt.md">security@rt.md</a> sau folosește raportarea privată pe GitHub (<a href="https://github.com/rtdesignstudio/devorbawp/security/advisories/new">deschide un raport</a>). Spune-ne versiunea pluginului, a WordPress și a PHP, ce ai găsit și pașii de reproducere. Confirmăm primirea în 72 de ore. Testează doar pe site-uri care îți aparțin.</p>
+</div>
+</div>
 </main>
-<footer class="site"><div class="wrap">© RT.md · <a href="/">DeVorbaWP</a> · <a href="https://github.com/rtdesignstudio/devorbawp">GitHub</a></div></footer>
+
+<footer>
+<div class="wrap">
+<p>DeVorbaWP, făcut de <a href="https://rt.md">RT.md</a>.</p>
+<nav aria-label="Subsol">
+<a href="/securitate/">Securitate</a>
+<a href="https://github.com/rtdesignstudio/devorbawp/releases">Versiuni</a>
+<a href="https://github.com/rtdesignstudio/devorbawp/blob/main/docs/migration-guide.ro.md">Ghidul de migrare</a>
+<a href="https://github.com/rtdesignstudio/devorbawp/issues">Raportează o problemă</a>
+</nav>
+</div>
+</footer>
 </body>
 </html>

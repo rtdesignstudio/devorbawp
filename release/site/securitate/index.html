@@ -1,18 +1,58 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="ro">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta name="theme-color" content="#ffffff">
 <title>Securitate · DeVorbaWP</title>
 <meta name="description" content="Cum sunt semnate și verificate update-urile DeVorbaWP și cum ne raportezi o vulnerabilitate.">
+<link rel="canonical" href="https://devorba.rt.md/securitate/">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="DeVorbaWP">
+<meta property="og:title" content="Securitate · DeVorbaWP">
+<meta property="og:description" content="Cum sunt semnate și verificate update-urile DeVorbaWP și cum ne raportezi o vulnerabilitate.">
+<meta property="og:url" content="https://devorba.rt.md/securitate/">
+<meta property="og:locale" content="ro_RO">
+<meta property="og:image" content="https://devorba.rt.md/assets/og/og-ro.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Logo-ul DeVorbaWP și titlul „Site-ul tău, în toate limbile lui.”">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon/favicon-32.png">
+<link rel="icon" type="image/png" sizes="192x192" href="/assets/favicon/favicon-192.png">
+<link rel="apple-touch-icon" href="/assets/favicon/favicon-180.png">
+<link rel="manifest" href="/site.webmanifest">
 <link rel="stylesheet" href="/style.css">
+<script src="/assets/site.js"></script>
 </head>
 <body>
-<header class="site"><div class="wrap"><a class="brand" href="/">DeVorbaWP</a><nav><a href="/securitate/">Securitate</a></nav></div></header>
-<main class="wrap">
+<a class="skip" href="#main">Sari la conținut</a>
+<header class="top" id="top">
+<div class="wrap">
+<a class="brand" href="/"><img src="/assets/logo.webp" width="40" height="40" alt="">DeVorbaWP</a>
+<nav class="nav" aria-label="Site">
+<a href="/#features">Ce face</a>
+<a href="/#screenshots">Cum arată</a>
+<a href="/#wpml">Mutarea de pe WPML</a>
+<a href="/#faq">Întrebări</a>
+<a href="/securitate/" aria-current="page">Securitate</a>
+<a href="https://github.com/rtdesignstudio/devorbawp">GitHub</a>
+</nav>
+<nav class="lang" aria-label="Limba">
+<a href="/securitate/" hreflang="ro" lang="ro" aria-label="Română" aria-current="page">RO</a>
+<a href="/en/" hreflang="en" lang="en" aria-label="English">EN</a>
+<a href="/ru/" hreflang="ru" lang="ru" aria-label="Русский">RU</a>
+</nav>
+</div>
+</header>
+
+<main id="main" class="doc">
+<div class="wrap">
 <h1>Securitate</h1>
 <p class="lead">Cum sunt semnate și verificate update-urile pluginului și cum ne raportezi o vulnerabilitate.</p>
-
+<div class="in">
 <h2 id="update-uri">Cum sunt protejate update-urile</h2>
 <p>Pluginul nu ia update-uri de pe wordpress.org și nu trimite nimic despre site-ul tău. Le ia așa:</p>
 <ul>
@@ -32,14 +72,16 @@
 
 <h2 id="chei">Cheile publice</h2>
 <p>Pluginul are trei chei publice Ed25519, scrise în codul lui (<code>includes/class-updater.php</code>). Amprenta e SHA-256 (hex) a celor 32 de octeți ai cheii.</p>
+<div class="scroll">
 <table>
 <thead><tr><th scope="col">Cheia</th><th scope="col">Cheia publică (base64) și amprenta</th></tr></thead>
 <tbody>
-<tr><th scope="row">Cheia de release<br><small>Semnează pachetele zip.</small></th><td><em>încă nesetată</em></td></tr>
-<tr><th scope="row">Cheia de manifest<br><small>Semnează manifestele de update.</small></th><td><em>încă nesetată</em></td></tr>
-<tr><th scope="row">Cheia de rezervă<br><small>Păstrată offline. Poate semna și pachete, și manifeste, dacă una din celelalte chei trebuie înlocuită.</small></th><td><em>încă nesetată</em></td></tr>
+<tr><th scope="row">Cheia de release<br><small>Semnează pachetele zip.</small></th><td><code>JqCb6D4ce1LvyRTdwHNQEDnHpH1CZ/GUOSmMa4TH1ww=</code><br><small>SHA-256: <code>daf640a456fe3b25c3340678366cfe2e20f1d503e2bbaa8290f5391b77066d64</code></small></td></tr>
+<tr><th scope="row">Cheia de manifest<br><small>Semnează manifestele de update.</small></th><td><code>Rb5bqST7prPRKDxF+7qA2t4uycYLvmhpT2PAIuSyzT0=</code><br><small>SHA-256: <code>584dd27f1993dbbc2df25046b3c9462535ea96c8777abbcd52d6c19dcb04a12f</code></small></td></tr>
+<tr><th scope="row">Cheia de rezervă<br><small>Păstrată offline. Poate semna și pachete, și manifeste, dacă una din celelalte chei trebuie înlocuită.</small></th><td><code>iar2Ex3AMaPUSgd5GrOv0paKjYemBVAYSx+hddMrVYs=</code><br><small>SHA-256: <code>bcab58d81a2777ff6c33455dafde42c22ab772aa21ce52a77bf14d53cad2dacc</code></small></td></tr>
 </tbody>
 </table>
+</div>
 
 <h2 id="verificare">Verifică manual un zip</h2>
 <ol>
@@ -47,7 +89,7 @@
 <li>Calculează amprenta zip-ului și compar-o cu câmpul <code>sha256</code> din <a href="/manifest-stable.json">manifest-stable.json</a> (pentru versiunea din manifest):
 <pre><code>shasum -a 256 devorbawp.zip</code></pre></li>
 <li>Verifică semnătura cu cheia de release. Comanda trebuie să afișeze <code>OK</code>:
-<pre><code>php -r '$k = base64_decode("CHEIA_DE_RELEASE"); $s = base64_decode(trim(file_get_contents("devorbawp.zip.sig"))); $z = file_get_contents("devorbawp.zip"); echo sodium_crypto_sign_verify_detached($s, $z, $k) ? "OK\n" : "INVALID\n";'</code></pre></li>
+<pre><code>php -r '$k = base64_decode("JqCb6D4ce1LvyRTdwHNQEDnHpH1CZ/GUOSmMa4TH1ww="); $s = base64_decode(trim(file_get_contents("devorbawp.zip.sig"))); $z = file_get_contents("devorbawp.zip"); echo sodium_crypto_sign_verify_detached($s, $z, $k) ? "OK\n" : "INVALID\n";'</code></pre></li>
 </ol>
 <p>Dacă vezi o eroare, fișierul <code>.sig</code> lipsește sau e greșit. Dacă un release a fost semnat cu cheia de rezervă, pune cheia de rezervă în comandă. Dacă verificarea nu trece, nu instala zip-ul și scrie-ne.</p>
 
@@ -57,7 +99,20 @@
 
 <h2 id="raportare">Raportează o vulnerabilitate</h2>
 <p>Nu deschide un issue public. Scrie-ne la <a href="mailto:security@rt.md">security@rt.md</a> sau folosește raportarea privată pe GitHub (<a href="https://github.com/rtdesignstudio/devorbawp/security/advisories/new">deschide un raport</a>). Spune-ne versiunea pluginului, a WordPress și a PHP, ce ai găsit și pașii de reproducere. Confirmăm primirea în 72 de ore. Testează doar pe site-uri care îți aparțin.</p>
+</div>
+</div>
 </main>
-<footer class="site"><div class="wrap">© RT.md · <a href="/">DeVorbaWP</a> · <a href="https://github.com/rtdesignstudio/devorbawp">GitHub</a></div></footer>
+
+<footer>
+<div class="wrap">
+<p>DeVorbaWP, făcut de <a href="https://rt.md">RT.md</a>.</p>
+<nav aria-label="Subsol">
+<a href="/securitate/">Securitate</a>
+<a href="https://github.com/rtdesignstudio/devorbawp/releases">Versiuni</a>
+<a href="https://github.com/rtdesignstudio/devorbawp/blob/main/docs/migration-guide.ro.md">Ghidul de migrare</a>
+<a href="https://github.com/rtdesignstudio/devorbawp/issues">Raportează o problemă</a>
+</nav>
+</div>
+</footer>
 </body>
 </html>

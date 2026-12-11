@@ -8,11 +8,14 @@
 #                          their SHA-256 fingerprints ("încă nesetată" for a placeholder);
 #                          {{SIGN_PUBLIC_KEY}}: the release key, for the manual check command;
 #                          <!-- REVOKED -->: the `revoked` list of the stable manifest;
-#   index.html             <!-- DOWNLOAD_URL --> and <!-- DOWNLOAD_VERSION -->: the latest stable
+#   index.html, en/index.html, ru/index.html
+#                          <!-- DOWNLOAD_URL --> and <!-- DOWNLOAD_VERSION -->: the latest stable
 #                          zip (releases/latest/download/devorbawp.zip) when a stable manifest
 #                          exists, else the beta's release page, else the releases page;
 #   manifest-{stable,beta}.json(.sig)  copied from the release state, so one upload of <dir>
 #                          publishes the pages and the signed manifests together.
+# Everything else in site/ (style.css, assets/, fonts/, favicon.ico, site.webmanifest, .htaccess)
+# is copied as it is.
 # The release state is DEVORBA_RELEASE_STATE (bin/release.sh --dry-run) or release/.
 # <dir> is replaced as a whole; a non-empty <dir> that does not look like a previous build is
 # refused, so a wrong --out never deletes anything else. Needs bash and PHP 7.4+.
@@ -47,7 +50,7 @@ ROOT="$(pwd -P)"
 [ -n "${DEVORBA_RELEASE_STATE:-}" ] || STATE="$ROOT/release"
 
 command -v php >/dev/null 2>&1 || die "php not found"
-for f in index.html securitate/index.html style.css; do
+for f in index.html en/index.html ru/index.html securitate/index.html style.css assets/site.js site.webmanifest .htaccess; do
 	[ -r "$ROOT/site/$f" ] || die "site/$f not found"
 done
 [ -r "$ROOT/includes/class-updater.php" ] || die "includes/class-updater.php not found"
@@ -156,11 +159,13 @@ if ( $stable ) {
 	$url = $repo;
 	$ver = "";
 }
-$f    = $dir . "/index.html";
-$html = rd( $f );
-$html = fill( $html, "<!-- DOWNLOAD_URL -->", h( $url ), $f );
-$html = fill( $html, "<!-- DOWNLOAD_VERSION -->", h( $ver ), $f );
-wr( $f, $html );
+foreach ( array( "index.html", "en/index.html", "ru/index.html" ) as $page ) {
+	$f    = $dir . "/" . $page;
+	$html = rd( $f );
+	$html = fill( $html, "<!-- DOWNLOAD_URL -->", h( $url ), $f );
+	$html = fill( $html, "<!-- DOWNLOAD_VERSION -->", h( $ver ), $f );
+	wr( $f, $html );
+}
 PHP
 
 php -r "$PHP_GEN" -- "$TMP" "$ROOT/includes/class-updater.php" "$STATE"

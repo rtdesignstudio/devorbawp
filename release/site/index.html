@@ -1,22 +1,218 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="ro">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>DeVorbaWP · în curând</title>
-<meta name="description" content="DeVorbaWP: WordPress multilingv, gratuit. Traduce pagini, articole, meniuri, câmpuri ACF și string-uri și importă site-uri din WPML.">
+<meta name="color-scheme" content="light">
+<meta name="theme-color" content="#ffffff">
+<title>DeVorbaWP · Site-ul tău, în toate limbile lui</title>
+<meta name="description" content="Plugin WordPress gratuit și open-source pentru site-uri în mai multe limbi. Traduce pagini, meniuri, câmpuri ACF, formulare și texte, și mută site-urile de pe WPML.">
+<link rel="canonical" href="https://devorba.rt.md/">
+<link rel="alternate" hreflang="ro" href="https://devorba.rt.md/">
+<link rel="alternate" hreflang="en" href="https://devorba.rt.md/en/">
+<link rel="alternate" hreflang="ru" href="https://devorba.rt.md/ru/">
+<link rel="alternate" hreflang="x-default" href="https://devorba.rt.md/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="DeVorbaWP">
+<meta property="og:title" content="DeVorbaWP · Site-ul tău, în toate limbile lui">
+<meta property="og:description" content="Plugin WordPress gratuit și open-source pentru site-uri în mai multe limbi. Traduce pagini, meniuri, câmpuri ACF, formulare și texte, și mută site-urile de pe WPML.">
+<meta property="og:url" content="https://devorba.rt.md/">
+<meta property="og:locale" content="ro_RO">
+<meta property="og:locale:alternate" content="en_US">
+<meta property="og:locale:alternate" content="ru_RU">
+<meta property="og:image" content="https://devorba.rt.md/assets/og/og-ro.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Logo-ul DeVorbaWP și titlul „Site-ul tău, în toate limbile lui.”">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="DeVorbaWP · Site-ul tău, în toate limbile lui">
+<meta name="twitter:description" content="Plugin WordPress gratuit și open-source pentru site-uri în mai multe limbi. Traduce pagini, meniuri, câmpuri ACF, formulare și texte, și mută site-urile de pe WPML.">
+<meta name="twitter:image" content="https://devorba.rt.md/assets/og/og-ro.png">
+<meta name="twitter:image:alt" content="Logo-ul DeVorbaWP și titlul „Site-ul tău, în toate limbile lui.”">
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon/favicon-32.png">
+<link rel="icon" type="image/png" sizes="192x192" href="/assets/favicon/favicon-192.png">
+<link rel="apple-touch-icon" href="/assets/favicon/favicon-180.png">
+<link rel="manifest" href="/site.webmanifest">
+<link rel="preload" href="/fonts/inter-tight/inter-tight-normal-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/inter-tight/inter-tight-normal-latin-ext.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/style.css">
+<script src="/assets/site.js"></script>
 </head>
 <body>
-<header class="site"><div class="wrap"><a class="brand" href="/">DeVorbaWP</a><nav><a href="/securitate/">Securitate</a></nav></div></header>
-<main class="wrap">
-<h1>DeVorbaWP <span lang="en">· coming soon</span></h1>
-<p class="lead">WordPress multilingv, gratuit: pagini, articole, meniuri, taxonomii, câmpuri ACF/SCF, formulare Contact Form 7 și string-urile temei și ale pluginurilor, cu URL-uri pe limbă, hreflang și selector de limbă. Importă site-urile traduse cu WPML.</p>
-<p lang="en">Free multilingual WordPress, with an importer for sites translated with WPML. The full site is on its way.</p>
-<p lang="ru">Бесплатный многоязычный WordPress с импортом сайтов, переведённых в WPML. Полный сайт скоро появится.</p>
-<p><a class="button" href="https://github.com/rtdesignstudio/devorbawp/releases">Descarcă</a> &nbsp; <a href="https://github.com/rtdesignstudio/devorbawp">Codul pe GitHub</a></p>
-<p>Software liber, GPL-2.0-or-later, făcut de <a href="https://rt.md">RT.md</a>. Update-urile sunt semnate: vezi <a href="/securitate/">cum le verifică pluginul</a>.</p>
+<a class="skip" href="#main">Sari la conținut</a>
+<header class="top" id="top">
+<div class="wrap">
+<a class="brand" href="/"><img src="/assets/logo.webp" width="40" height="40" alt="">DeVorbaWP</a>
+<nav class="nav" aria-label="Pagina">
+<a href="#features">Ce face</a>
+<a href="#screenshots">Cum arată</a>
+<a href="#wpml">Mutarea de pe WPML</a>
+<a href="#faq">Întrebări</a>
+<a href="https://github.com/rtdesignstudio/devorbawp">GitHub</a>
+</nav>
+<nav class="lang" aria-label="Limba">
+<a href="/" hreflang="ro" lang="ro" aria-label="Română" data-same aria-current="page">RO</a>
+<a href="/en/" hreflang="en" lang="en" aria-label="English" data-same>EN</a>
+<a href="/ru/" hreflang="ru" lang="ru" aria-label="Русский" data-same>RU</a>
+</nav>
+</div>
+</header>
+
+<main id="main">
+<section class="hero">
+<img class="hero-bg" src="/assets/logo.webp" width="680" height="680" alt="" aria-hidden="true">
+<div class="wrap">
+<p class="eyebrow">Plugin WordPress pentru site-uri în mai multe limbi · Import din WPML</p>
+<h1 class="big" aria-label="Site-ul tău, în toate limbile lui."><span class="row" aria-hidden="true"><span>Site-ul tău,</span></span><span class="row" aria-hidden="true"><span>în toate limbile lui.</span></span></h1>
+<p class="lead"><strong>Gratuit și open-source.</strong> Traduci pagini, meniuri, câmpuri și texte din același admin. Vizitatorul trece dintr-o limbă în alta și rămâne pe aceeași pagină. Site-urile de pe WPML se mută cu tot cu adresele lor.</p>
+<figure class="demo" aria-labelledby="demo-cap">
+<figcaption id="demo-cap">O pagină, trei limbi, trei adrese</figcaption>
+<div class="sw" aria-hidden="true"><span data-l="0" class="on"><i class="f-ro"></i>Ro</span><span data-l="1"><i class="f-en"></i>En</span><span data-l="2"><i class="f-ru"></i>Ru</span></div>
+<ul class="pages">
+<li data-l="0" class="on" lang="ro"><b>ro</b><span>Despre noi</span><code>casalivada.md/despre-noi/</code></li>
+<li data-l="1" lang="en"><b>en</b><span>About us</span><code>casalivada.md/en/about-us/</code></li>
+<li data-l="2" lang="ru"><b>ru</b><span>О нас</span><code>casalivada.md/ru/o-nas/</code></li>
+</ul>
+<p class="hl">Legate între ele, cu <code>hreflang</code> pentru Google.</p>
+</figure>
+<div class="hero-foot">
+<div class="actions">
+<a class="btn" href="https://github.com/rtdesignstudio/devorbawp/releases/latest/download/devorbawp.zip">Descarcă DeVorbaWP 0.6.0</a>
+<a class="btn ghost" href="#wpml">Mută un site de pe WPML</a>
+</div>
+</div>
+<ul class="facts">
+<li>Gratuit, fără licențe</li>
+<li>Open-source, GPL</li>
+<li>WordPress 6.5+ și PHP 7.4+</li>
+<li>Admin în română, rusă, engleză</li>
+<li>Update-uri semnate</li>
+</ul>
+</div>
+</section>
+
+<section id="features">
+<div class="wrap">
+<div class="sh"><p class="n">01</p><h2>Ce face pluginul</h2></div>
+<div class="in"><p>Fiecare pagină are câte o versiune în fiecare limbă, legată de celelalte. Selectorul duce vizitatorul pe aceeași pagină în limba aleasă, nu pe prima pagină a site-ului.</p></div>
+<ol class="feat">
+<li><h3>Tot conținutul</h3><p>Pagini, articole, tipuri de conținut proprii, categorii, etichete și taxonomii proprii. Meniurile se traduc singure din traducerile paginilor.</p></li>
+<li><h3>ACF și SCF</h3><p>Câmpurile se copiază, se traduc sau rămân comune, la alegere pe fiecare câmp. Paginile de opțiuni au valori pe limbă.</p></li>
+<li><h3>Contact Form 7</h3><p>Formularul tradus apare pe pagina tradusă, cu mesajele implicite în limba ei.</p></li>
+<li><h3>Textele temei și pluginurilor</h3><p>Ecranul Texte, împărțit pe surse, cu filtre, căutare și import sau export <code>.po</code>. Traducerile din fișierele pluginurilor se văd și ele.</p></li>
+<li><h3>Adrese pe limbi</h3><p><code>/en/</code>, <code>/ru/</code>, slug-uri traduse, <code>hreflang</code> și limba implicită fără prefix.</p></li>
+<li><h3>Selector de limbă</h3><p>Element de meniu, bloc, shortcode sau funcție PHP. Listă sau meniu derulant, cu steaguri, nume native sau coduri scurte.</p></li>
+<li><h3>Editorii clientului</h3><p>Un drept separat care le arată doar ecranul Texte. Traducerile lor nu pot strica HTML-ul paginii.</p></li>
+<li><h3>Update-uri semnate</h3><p>Fiecare versiune e semnată, iar pluginul o verifică înainte s-o instaleze.</p></li>
+</ol>
+</div>
+</section>
+
+<section id="screenshots">
+<div class="wrap">
+<div class="sh"><p class="n">02</p><h2>Cum arată</h2></div>
+<div class="shots">
+<figure class="shot"><a href="/assets/shots/overview.webp"><img src="/assets/shots/overview.webp" width="1440" height="900" alt="Ecranul Prezentare: cât e tradus pe fiecare limbă și ce mai rămâne" loading="lazy"></a><figcaption><b>Prezentare.</b> Cât e tradus pe fiecare limbă și ce mai ai de făcut.</figcaption></figure>
+<figure class="shot"><a href="/assets/shots/strings.webp"><img src="/assets/shots/strings.webp" width="1440" height="900" alt="Ecranul Texte: sursele în stânga, lista în mijloc, traducerea în dreapta" loading="lazy"></a><figcaption><b>Texte.</b> Sursele în stânga, lista în mijloc, traducerea în dreapta.</figcaption></figure>
+<figure class="shot"><a href="/assets/shots/settings-languages.webp"><img src="/assets/shots/settings-languages.webp" width="1440" height="900" alt="Setări, secțiunea Limbi" loading="lazy"></a><figcaption><b>Limbi.</b> Ordinea, adresele și numele fiecărei limbi.</figcaption></figure>
+<figure class="shot"><a href="/assets/shots/settings-switcher.webp"><img src="/assets/shots/settings-switcher.webp" width="1440" height="900" alt="Setări, secțiunea Selector de limbă" loading="lazy"></a><figcaption><b>Selectorul.</b> Patru feluri de a-l pune pe site și previzualizarea lui.</figcaption></figure>
+<figure class="shot"><a href="/assets/shots/editor-metabox.webp"><img src="/assets/shots/editor-metabox.webp" width="1440" height="900" alt="Editorul de pagini cu caseta Traduceri" loading="lazy"></a><figcaption><b>În editor.</b> Traducerile paginii, la un clic de duplicare.</figcaption></figure>
+<figure class="shot"><a href="/assets/shots/posts-list.webp"><img src="/assets/shots/posts-list.webp" width="1440" height="900" alt="Lista de pagini cu steagurile limbilor pe fiecare rând" loading="lazy"></a><figcaption><b>Lista de pagini.</b> Pe fiecare rând, limbile în care există pagina.</figcaption></figure>
+<figure class="shot"><a href="/assets/shots/front-en.webp"><img src="/assets/shots/front-en.webp" width="1440" height="900" alt="Prima pagină a site-ului demo în engleză, cu selectorul de limbă în meniu" loading="lazy"></a><figcaption><b>Pe site.</b> Meniul tradus și selectorul, în engleză.</figcaption></figure>
+<figure class="shot"><a href="/assets/shots/front-ru.webp"><img src="/assets/shots/front-ru.webp" width="1440" height="900" alt="Prima pagină a site-ului demo în rusă" loading="lazy"></a><figcaption><b>Pe site.</b> Aceeași pagină în rusă, la <code>/ru/</code>.</figcaption></figure>
+</div>
+<p class="note">Capturile sunt de pe Casa Livada, un site demo făcut pentru această pagină.</p>
+</div>
+</section>
+
+<section id="wpml">
+<div class="wrap">
+<div class="sh"><p class="n">03</p><h2>Mutarea de pe WPML</h2></div>
+<div class="in">
+<p>Importul preia limbile, setările, legăturile dintre traduceri și textele traduse. Adresele paginilor rămân aceleași, deci linkurile vechi merg mai departe. Datele WPML doar se citesc, nu se schimbă.</p>
+<ol class="steps">
+<li><h3>Faci un backup și o copie</h3><p>Al bazei de date și al fișierelor. Migrezi întâi pe copie, niciodată direct pe site-ul live.</p></li>
+<li><h3>Schimbi pluginul</h3><p>Pe copie dezactivezi WPML și add-on-urile lui, apoi activezi DeVorbaWP.</p></li>
+<li><h3>Pornești importul</h3><p>Din admin sau din WP-CLI. Verificările îl opresc dacă ceva nu e în regulă; rulează pe loturi și se poate relua.</p></li>
+<li><h3>Citești raportul</h3><p>Compară adresele site-ului live cu cele de pe copie. Datele WPML le ștergi doar dacă vrei, după vreo 30 de zile.</p></li>
+</ol>
+<p class="note">Pas cu pas, în <a href="https://github.com/rtdesignstudio/devorbawp/blob/main/docs/migration-guide.ro.md">ghidul de migrare</a>.</p>
+</div>
+</div>
+</section>
+
+<section id="start">
+<div class="wrap">
+<div class="sh"><p class="n">04</p><h2>Pornit în cinci minute</h2></div>
+<div class="in">
+<p>Pe un site nou, fără nimic de importat.</p>
+<ol class="steps">
+<li><h3>Instalezi zip-ul</h3><p>Module → Adaugă modul → Încarcă. De acolo, update-urile vin singure.</p></li>
+<li><h3>Adaugi limbile</h3><p>DeVorbaWP → Setări → Limbi. Pluginul îți oferă și traducerile WordPress pentru fiecare limbă.</p></li>
+<li><h3>Pui selectorul</h3><p>Ca element în meniu sau ca bloc. Setările îți arată exact unde.</p></li>
+<li><h3>Traduci</h3><p>Din caseta de traduceri a fiecărei pagini, apoi textele temei din ecranul Texte.</p></li>
+</ol>
+</div>
+</div>
+</section>
+
+<section id="details">
+<div class="wrap">
+<div class="sh"><p class="n">05</p><h2>Ce primești</h2></div>
+<div class="in scroll">
+<table>
+<tr><th scope="row">Preț</th><td>Gratuit, fără versiune plătită și fără licențe pe site</td></tr>
+<tr><th scope="row">Cod</th><td>Open-source pe GitHub, GPL-2.0-or-later</td></tr>
+<tr><th scope="row">Cerințe</th><td>WordPress 6.5 sau mai nou, PHP 7.4 sau mai nou</td></tr>
+<tr><th scope="row">Limbile adminului</th><td>Română, rusă și engleză</td></tr>
+<tr><th scope="row">Limbi pentru site</th><td>70 de limbi cunoscute, cu steaguri</td></tr>
+<tr><th scope="row">Update-uri</th><td>Semnate Ed25519 și verificate înainte de instalare; canal stabil sau beta</td></tr>
+<tr><th scope="row">WooCommerce</th><td>Încă nu. E următoarea etapă</td></tr>
+</table>
+</div>
+</div>
+</section>
+
+<section id="faq">
+<div class="wrap">
+<div class="sh"><p class="n">06</p><h2>Întrebări frecvente</h2></div>
+<div class="in">
+<details><summary>Am nevoie de WPML ca să-l folosesc?</summary><p>Nu. Pe un site nou DeVorbaWP lucrează singur. WPML contează doar dacă muți un site de pe el, iar după import îl dezactivezi.</p></details>
+<details><summary>Se schimbă adresele paginilor după mutare?</summary><p>Nu. Importul păstrează adresele și slug-urile traduse, iar raportul compară fiecare adresă cu cea veche.</p></details>
+<details><summary>Merge cu tema mea?</summary><p>Merge cu temele clasice și cu cele pe blocuri. Selectorul se pune ca element de meniu, bloc, shortcode sau funcție PHP, deci încape în orice antet.</p></details>
+<details><summary>Ce pot face editorii clientului?</summary><p>Primesc un drept separat care le arată doar ecranul Texte. Traducerile lor pot folosi doar etichetele HTML din original, deci nu strică pagina.</p></details>
+<details><summary>De unde vin update-urile?</summary><p>Manifestul semnat vine de pe devorba.rt.md, iar zip-ul de pe GitHub. Pluginul verifică semnătura și amprenta fiecărui pachet înainte să-l instaleze.</p></details>
+<details><summary>Merge cu WooCommerce?</summary><p>Încă nu. Produsele, coșul și comenzile pe limbi sunt următoarea etapă.</p></details>
+</div>
+</div>
+</section>
+
+<section class="dark" id="download">
+<div class="wrap">
+<div>
+<h2>Fă site-ul să vorbească limba vizitatorului.</h2>
+<p class="lead">Gratuit, fără cont și fără licență. Instalezi zip-ul și adaugi limbile.</p>
+<div class="actions">
+<a class="btn" href="https://github.com/rtdesignstudio/devorbawp/releases/latest/download/devorbawp.zip">Descarcă DeVorbaWP</a>
+<a class="btn ghost" href="https://github.com/rtdesignstudio/devorbawp">Codul pe GitHub</a>
+</div>
+</div>
+<img src="/assets/logo.webp" width="260" height="260" alt="">
+</div>
+</section>
 </main>
-<footer class="site"><div class="wrap">© RT.md · <a href="/securitate/">Securitate</a> · <a href="https://github.com/rtdesignstudio/devorbawp">GitHub</a></div></footer>
+
+<footer>
+<div class="wrap">
+<p>DeVorbaWP, făcut de <a href="https://rt.md">RT.md</a>.</p>
+<nav aria-label="Subsol">
+<a href="/securitate/">Securitate</a>
+<a href="https://github.com/rtdesignstudio/devorbawp/releases">Versiuni</a>
+<a href="https://github.com/rtdesignstudio/devorbawp/blob/main/docs/migration-guide.ro.md">Ghidul de migrare</a>
+<a href="https://github.com/rtdesignstudio/devorbawp/issues">Raportează o problemă</a>
+</nav>
+</div>
+</footer>
 </body>
 </html>
