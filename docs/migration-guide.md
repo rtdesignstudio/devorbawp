@@ -152,6 +152,26 @@ is cancelled), the site's own strings are registered again on the Strings screen
 the tagline, the admin texts declared by `wpml-config.xml` files and the widget titles. Those WPML
 had translated come with their translations; the others are there to translate.
 
+### WooCommerce
+
+Keep WooCommerce active during the import. The translation links of products, variations, product
+categories and tags and the global attributes (`pa_*`) are imported like those of any other type.
+WooCommerce Multilingual kept a stock per translation; DeVorbaWP shares one stock per translation
+group. So when the import finishes, DeVorbaWP works through the imported products in the
+background (on the next admin pages, in cron or WP-CLI, never on visitors' pages):
+
+- it sets the stock of each product and its translations to the smallest value of the group, so
+  nothing is sold beyond what is in stock; the old values are kept in the
+  `_devorba_stock_before_align` custom field, and an admin notice lists the products changed;
+- it creates the variations missing on the translations of variable products and links them to
+  the original's;
+- it recounts the review figures of each group.
+
+**Resync products** (Settings → Advanced) is there if you want to copy the shared fields of every
+original to its translations at once. The language of existing orders (WooCommerce
+Multilingual's order meta) is not imported: those orders use the default language. Multi-currency
+and WooCommerce Multilingual's own settings are not migrated.
+
 ### Maintenance mode
 
 By default, visitors see a maintenance page (HTTP 503 with `Retry-After: 300`) while the data is
@@ -324,8 +344,10 @@ and replace calls on `$sitepress` with the public API, for example
 - WPML's switcher positions (menu, footer, widget) and the settings of the add-ons (Media
   Translation, WooCommerce Multilingual, ACFML options other than the field preferences...).
   Place DeVorbaWP's switcher (`[devorba_switcher]`, the block or the function) where you need it.
-- WooCommerce Multilingual data (prices per currency, product sync): WooCommerce is not covered by
-  this version.
+- WooCommerce Multilingual's own data: prices per currency (multi-currency is not supported), its
+  settings and the language of existing orders (they use the default language). Products,
+  variations, product categories, tags and attributes are imported; see
+  [WooCommerce](#woocommerce).
 - LearnDash structure IDs (`course_id`, `lesson_id`, `ld_course_steps`, `quiz_pro_id`,
   `ld_quiz_questions`...) are not mapped between languages, exactly as on WPML: each translated
   course is its own course with its own structure.

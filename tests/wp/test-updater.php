@@ -885,7 +885,7 @@ function test_updater_manifest_details_for_the_window() {
 			$d = Updater::manifest_details();
 			devorba_assert( is_array( $d ), 'valid manifest -> details' );
 			devorba_assert_eq( $d['version'], '1.0.0', 'version' );
-			devorba_assert_eq( $d['released'], '2027-03-01', 'released as a date' );
+			devorba_assert_eq( $d['released'], '2027-03-01 10:00:00 GMT', 'released with its time, in GMT' );
 			devorba_assert_eq( $d['requires'], '6.5', 'requires' );
 			devorba_assert_eq( $d['requires_php'], '7.4', 'requires_php' );
 			devorba_assert_eq( $d['tested'], '7.1', 'tested' );
@@ -894,7 +894,8 @@ function test_updater_manifest_details_for_the_window() {
 			$info = \DeVorba\Admin\PluginRow::plugins_api( false, 'plugin_information', (object) array( 'slug' => 'devorbawp' ) );
 			devorba_assert_eq( $info->version, '1.0.0', 'window: manifest version' );
 			devorba_assert_eq( $info->requires, '6.5', 'window: manifest requires' );
-			devorba_assert_eq( $info->last_updated, '2027-03-01', 'window: manifest date' );
+			devorba_assert_eq( $info->last_updated, '2027-03-01 10:00:00 GMT', 'window: manifest date and time' );
+			devorba_assert_eq( strtotime( $info->last_updated ), gmmktime( 10, 0, 0, 3, 1, 2027 ), 'window: core reads the exact time (human_time_diff)' );
 			devorba_assert_eq( $info->tested, \DeVorba\Admin\PluginRow::tested_for( (string) get_bloginfo( 'version' ), '7.1' ), 'window: manifest tested' );
 			devorba_assert( false === strpos( $info->sections['changelog'], '<script' ) && false !== strpos( $info->sections['changelog'], '&lt;script&gt;' ), 'window: changelog escaped' );
 			devorba_assert( false !== strpos( $info->sections['changelog'], '<h4>1.0.0 – 2027-03-01</h4>' ), 'window: changelog from the notes' );
@@ -1068,4 +1069,13 @@ function test_update_check_result_notices() {
 	UpdateCheck::result_notice();
 	devorba_assert_eq( (string) ob_get_clean(), '', 'editor: nothing printed' );
 	$_GET = $saved;
+}
+
+function test_updater_released_for_window_keeps_the_time() {
+	devorba_assert_eq( Updater::released_for_window( '2026-12-14T12:42:39Z' ), '2026-12-14 12:42:39 GMT', 'ISO time -> GMT date and time' );
+	devorba_assert_eq( strtotime( Updater::released_for_window( '2026-12-14T12:42:39Z' ) ), gmmktime( 12, 42, 39, 12, 14, 2026 ), 'strtotime reads it exactly' );
+	$eight = time() - 8 * MINUTE_IN_SECONDS;
+	devorba_assert_eq( human_time_diff( strtotime( Updater::released_for_window( gmdate( 'Y-m-d\TH:i:s\Z', $eight ) ) ) ), human_time_diff( $eight ), 'released 8 minutes ago reads as 8 minutes' );
+	devorba_assert_eq( Updater::released_for_window( '2026-12-14' ), '2026-12-14', 'date only -> the date' );
+	devorba_assert_eq( Updater::released_for_window( 'junk' ), '', 'unreadable -> empty' );
 }

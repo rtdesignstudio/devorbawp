@@ -527,3 +527,239 @@ function test_woo_resync_busy_while_another_runs() {
 	global $wpdb;
 	devorba_assert_eq( $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$wpdb->options} WHERE option_name = %s", Upgrade::RESYNC_LOCK ) ), '0', 'resync lock released' );
 }
+
+/**
+ * A ro variable product with sizes S and M and its en and ru translations as 0.6.x left them:
+ * duplicated without any variation.
+ *
+ * @return array [ ro, en, ru, ro variation ids ]
+ */
+function devorba_test_woo_bare_translations( string $name ): array {
+	devorba_test_langs();
+	$ro    = devorba_woo_variable(
+		$name,
+		'ro',
+		array(
+			array( 'attributes' => array( 'Marime' => 'S' ), 'manage_stock' => true, 'stock_quantity' => 10 ),
+			array( 'attributes' => array( 'Marime' => 'M' ), 'manage_stock' => true, 'stock_quantity' => 8 ),
+		)
+	);
+	// A copy: remove_all_actions() empties the hook object itself.
+	$hooks = isset( $GLOBALS['wp_filter']['devorba/duplicated'] ) ? clone $GLOBALS['wp_filter']['devorba/duplicated'] : null;
+	remove_all_actions( 'devorba/duplicated' );
+	$en = (int) devorba_duplicate_post( $ro, 'en' );
+	$ru = (int) devorba_duplicate_post( $ro, 'ru' );
+	if ( null !== $hooks ) {
+		$GLOBALS['wp_filter']['devorba/duplicated'] = $hooks;
+	}
+	foreach ( array( $en, $ru ) as $id ) {
+		devorba_assert_eq( get_children( array( 'post_parent' => $id, 'post_type' => 'product_variation', 'fields' => 'ids' ) ), array(), '0.6.x shape: translation without variations' );
+	}
+	return array( $ro, $en, $ru, array_map( 'intval', wc_get_product( $ro )->get_children() ) );
+}
+
+function devorba_test_woo_assert_variations_created( array $set, string $label ): void {
+	list( $ro, $en, $ru, $ro_vars ) = $set;
+	foreach ( array( 'en' => $en, 'ru' => $ru ) as $lang => $id ) {
+		$children = array_map( 'intval', get_children( array( 'post_parent' => $id, 'post_type' => 'product_variation', 'fields' => 'ids' ) ) );
+		devorba_assert_eq( count( $children ), 2, "{$label}: {$lang} translation got both variations" );
+		foreach ( $ro_vars as $ro_var ) {
+			$linked = Translations::translation( 'post_product_variation', $ro_var, $lang );
+			devorba_assert( null !== $linked && in_array( (int) $linked, $children, true ), "{$label}: ro variation {$ro_var} linked in {$lang}" );
+		}
+	}
+}
+
+function test_woo_upgrade_creates_missing_variations_without_resync() {
+	devorba_test_woo_upgrade_reset();
+	$set = devorba_test_woo_bare_translations( 'Zz tricou fara variatii' );
+	Installer::migrate( 5 );
+	$runs = 0;
+	while ( get_option( Upgrade::PENDING ) && $runs < 20 ) {
+		Upgrade::run();
+		++$runs;
+	}
+	devorba_assert_eq( get_option( Upgrade::PENDING ), array(), 'queue finished' );
+	devorba_test_woo_assert_variations_created( $set, 'upgrade' );
+	devorba_assert_eq( get_option( Upgrade::RESYNC_CURSOR, 0 ), 0, 'Resync products not involved' );
+	devorba_assert_eq( get_option( Upgrade::STATE, array() ), array(), 'no progress left' );
+
+	// Done once: running the queue again creates nothing more.
+	Installer::migrate( 5 );
+	devorba_test_woo_assert_variations_created( $set, 'second run' );
+}
+
+function test_woo_upgrade_missing_variations_resumable() {
+	devorba_test_woo_upgrade_reset();
+	$sets   = array( devorba_test_woo_bare_translations( 'Zz unu' ), devorba_test_woo_bare_translations( 'Zz doi' ) );
+	$budget = static function () {
+		return 0;
+	};
+	add_filter( 'devorba/woo/upgrade_time_budget', $budget );
+	Installer::migrate( 5 );
+	devorba_assert( in_array( 'variations', (array) get_option( Upgrade::PENDING ), true ), 'variations still queued after one request' );
+	$runs = 1;
+	while ( get_option( Upgrade::PENDING ) && $runs < 50 ) {
+		Upgrade::run();
+		++$runs;
+	}
+	remove_filter( 'devorba/woo/upgrade_time_budget', $budget );
+	devorba_assert( $runs > 2, 'took several requests' );
+	foreach ( $sets as $i => $set ) {
+		devorba_test_woo_assert_variations_created( $set, "product {$i}" );
+	}
+}
+
+function test_woo_upgrade_missing_variations_only_for_products_that_need_them() {
+	devorba_test_woo_upgrade_reset();
+	$bare = devorba_test_woo_bare_translations( 'Zz gol' );
+	$ro   = devorba_woo_variable( 'Zz complet', 'ro', array( array( 'attributes' => array( 'Marime' => 'S' ) ) ) );
+	devorba_woo_trio( $ro );
+	$ids = Upgrade::missing_variations( 0, 100 );
+	devorba_assert( in_array( $bare[0], $ids, true ), 'original whose translations miss variations listed' );
+	devorba_assert( ! in_array( $ro, $ids, true ), 'original whose translations have them all not listed' );
+	devorba_assert( ! in_array( $bare[1], $ids, true ), 'translations never listed' );
+}
+
+function test_woo_update_from_070_queues_missing_variations() {
+	devorba_test_woo_upgrade_reset();
+	update_option( Upgrade::ALIGNED, '0.7.0', false );
+	$set = devorba_test_woo_bare_translations( 'Zz din 070' );
+	foreach ( array( '0.6.2', '0.7.1', '' ) as $previous ) {
+		Upgrade::after_update( $previous );
+		devorba_assert( ! in_array( 'variations', (array) get_option( Upgrade::PENDING, array() ), true ), "from '{$previous}': nothing queued" );
+	}
+	// The update itself, as on the first request after it: only queued (no front-end work).
+	update_option( 'devorba_version', '0.7.0' );
+	\DeVorba\Plugin::maybe_upgrade();
+	devorba_assert_eq( get_option( Upgrade::PENDING ), array( 'variations' ), 'from 0.7.0: variations queued' );
+	devorba_assert_eq( count( get_children( array( 'post_parent' => $set[1], 'post_type' => 'product_variation', 'fields' => 'ids' ) ) ), 0, 'not run in the request that queued it' );
+	Upgrade::maybe_run(); // WP-CLI request.
+	devorba_assert_eq( get_option( Upgrade::PENDING ), array(), 'queue finished' );
+	devorba_test_woo_assert_variations_created( $set, 'from 0.7.0' );
+}
+
+/**
+ * A WPML site (ro, en) with one product group as WooCommerce Multilingual leaves it: the ro
+ * variable product (stock 24, one variation) and its en translation (stock 22, no variation).
+ *
+ * @return array [ ro, en, ro variation ]
+ */
+function devorba_test_woo_wpml_products(): array {
+	require_once __DIR__ . '/../fixtures/wpml/class-seed.php';
+	require_once __DIR__ . '/lib-import.php';
+	devorba_test_langs( array( 'ro', 'en' ) );
+	$ro  = devorba_woo_variable( 'Zz importat', 'ro', array( array( 'attributes' => array( 'Marime' => 'S' ) ) ) );
+	$var = (int) wc_get_product( $ro )->get_children()[0];
+	$en  = new \WC_Product_Variable();
+	$en->set_props( array( 'name' => 'Zz imported', 'status' => 'publish' ) );
+	$en->set_attributes( wc_get_product( $ro )->get_attributes() );
+	$en = (int) $en->save();
+	foreach ( array( $ro => 24, $en => 22 ) as $id => $qty ) {
+		update_post_meta( $id, '_manage_stock', 'yes' );
+		devorba_test_woo_raw_stock( $id, 0 );
+		update_post_meta( $id, '_stock', (string) $qty );
+		devorba_test_woo_raw_stock( $id, $qty );
+	}
+	\DeVorba\Tests\Wpml\Seed::site( array( 'ro', 'en' ), array( 'custom_posts_sync_option' => array( 'post' => '1', 'page' => '1', 'product' => '1' ) ) );
+	\DeVorba\Tests\Wpml\Seed::group( 'post_product', array( 'ro' => $ro, 'en' => $en ), 'ro' );
+	\DeVorba\Tests\Wpml\Seed::group( 'post_product_variation', array( 'ro' => $var ), 'ro' );
+	return array( $ro, $en, $var );
+}
+
+function test_woo_wpml_import_queues_the_upgrade_work() {
+	devorba_test_woo_upgrade_reset();
+	// A fresh install: marked aligned, nothing queued.
+	update_option( Upgrade::ALIGNED, DEVORBA_VERSION, false );
+	list( $ro, $en, $var ) = devorba_test_woo_wpml_products();
+	devorba_impf_steps();
+	$http = static function () {
+		return array( 'headers' => array(), 'body' => '', 'response' => array( 'code' => 200, 'message' => 'OK' ), 'cookies' => array(), 'filename' => null );
+	};
+	add_filter( 'pre_http_request', $http, 10, 3 );
+	try {
+		$engine = new \DeVorba\Import\Engine();
+		$engine->start( array() );
+		for ( $i = 0; $i < 500 && empty( $engine->run_batch()['done'] ); $i++ ) {
+			continue;
+		}
+	} finally {
+		remove_filter( 'pre_http_request', $http, 10 );
+	}
+	devorba_assert( (bool) get_option( \DeVorba\Import\Checks::MIGRATED_OPTION ), 'import finished' );
+	devorba_assert_eq( Translations::translation( 'post_product', $ro, 'en' ), $en, 'product group imported' );
+	devorba_assert_eq( get_option( Upgrade::ALIGNED, 'no' ), 'no', 'alignment marker reset for the imported groups' );
+	$pending = (array) get_option( Upgrade::PENDING, array() );
+	foreach ( array( 'link', 'variations', 'align', 'reviews' ) as $task ) {
+		devorba_assert( in_array( $task, $pending, true ), "{$task} queued by the import" );
+	}
+
+	$runs = 0;
+	while ( get_option( Upgrade::PENDING ) && $runs < 20 ) {
+		Upgrade::run();
+		++$runs;
+	}
+	devorba_assert_eq( get_option( Upgrade::PENDING ), array(), 'queue finished' );
+	$linked = Translations::translation( 'post_product_variation', $var, 'en' );
+	devorba_assert( null !== $linked && (int) wp_get_post_parent_id( (int) $linked ) === $en, 'en got the variation' );
+	devorba_assert_eq( devorba_test_woo_upgrade_stock( $ro ), 22, 'ro stock aligned to the smallest' );
+	devorba_assert_eq( devorba_test_woo_upgrade_stock( $en ), 22, 'en stock kept' );
+	devorba_assert_eq( (int) get_post_meta( $ro, Upgrade::BACKUP_META, true ), 24, 'old ro stock kept' );
+	devorba_assert( in_array( $ro, Upgrade::notice_lists()['stock'], true ), 'admin notice lists it' );
+	devorba_assert_eq( get_option( Upgrade::ALIGNED ), DEVORBA_VERSION, 'aligned again' );
+}
+
+function test_woo_after_import_without_woocommerce_leaves_it_to_activation() {
+	devorba_test_woo_upgrade_reset();
+	update_option( Upgrade::ALIGNED, '0.7.0', false );
+	update_option( Upgrade::STATE, array( 'align' => array( 'cursor' => 99 ), 'other' => array( 'cursor' => 1 ) ), false );
+	Upgrade::after_import();
+	devorba_assert_eq( get_option( Upgrade::ALIGNED, 'no' ), 'no', 'marker reset' );
+	devorba_assert_eq( get_option( Upgrade::STATE ), array( 'other' => array( 'cursor' => 1 ) ), 'cursors of the upgrade tasks dropped' );
+}
+
+function test_woo_variations_task_waits_for_a_resync() {
+	devorba_test_woo_upgrade_reset();
+	$set = devorba_test_woo_bare_translations( 'Zz cursa' );
+	// Another request is resyncing products.
+	$token = Upgrade::lock( 60, Upgrade::RESYNC_LOCK );
+	devorba_assert( null !== $token, 'resync lock taken' );
+	Installer::migrate( 5 );
+	devorba_assert( in_array( 'variations', (array) get_option( Upgrade::PENDING ), true ), 'variations still queued while a resync runs' );
+	devorba_assert_eq( count( get_children( array( 'post_parent' => $set[1], 'post_type' => 'product_variation', 'fields' => 'ids' ) ) ), 0, 'nothing created meanwhile' );
+	Upgrade::unlock( $token, Upgrade::RESYNC_LOCK );
+	Upgrade::run();
+	devorba_assert_eq( get_option( Upgrade::PENDING ), array(), 'queue finished after the resync' );
+	devorba_test_woo_assert_variations_created( $set, 'after the resync' );
+}
+
+function test_woo_resync_busy_while_the_variations_task_runs() {
+	devorba_test_woo_upgrade_reset();
+	devorba_test_woo_bare_translations( 'Zz cursa doi' );
+	$seen  = array();
+	$probe = static function () use ( &$seen ) {
+		if ( ! $seen ) {
+			$seen[] = Upgrade::resync_all( 1 );
+		}
+	};
+	add_action( 'devorba/synced', $probe, 1, 0 );
+	try {
+		Installer::migrate( 5 );
+	} finally {
+		remove_action( 'devorba/synced', $probe, 1 );
+	}
+	devorba_assert( ! empty( $seen ), 'resync tried while the task resynced a product' );
+	devorba_assert( ! empty( $seen[0]['busy'] ), 'Resync products answers busy meanwhile' );
+	devorba_assert_eq( $seen[0]['done'] ?? null, 0, 'and does nothing' );
+}
+
+function test_woo_update_from_070_without_woocommerce_active_queues() {
+	devorba_test_woo_upgrade_reset();
+	// class_exists( 'WooCommerce' ) is true here; the task must not depend on it.
+	$source = (string) file_get_contents( dirname( __DIR__, 2 ) . '/includes/integrations/woocommerce/class-upgrade.php' );
+	$start  = strpos( $source, 'public static function after_update' );
+	$body   = substr( $source, $start, strpos( $source, 'public static function after_import' ) - $start );
+	devorba_assert( false === strpos( $body, "class_exists( 'WooCommerce' )" ), 'after_update() does not require WooCommerce to be active' );
+	Upgrade::after_update( '0.7.0' );
+	devorba_assert_eq( get_option( Upgrade::PENDING ), array( 'variations' ), 'queued; maybe_run() waits until WooCommerce is ready' );
+}

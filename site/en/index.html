@@ -99,6 +99,7 @@
 <li><h3>All your content</h3><p>Pages, posts, custom post types, categories, tags and custom taxonomies. Menus translate themselves from the page translations.</p></li>
 <li><h3>ACF and SCF</h3><p>Fields are copied, translated or kept shared, your choice for each field. Options pages have a value per language.</p></li>
 <li><h3>Contact Form 7</h3><p>The translated form shows up on the translated page, with the default messages in its language.</p></li>
+<li><h3>WooCommerce</h3><p>Translated products and variations, with stock shared across languages. The shop, the cart and the checkout, block ones included, follow the page language. An order keeps its language, and so do its emails.</p></li>
 <li><h3>Theme and plugin strings</h3><p>The Strings screen, split by source, with filters, search and <code>.po</code> import or export. Translations from the plugins’ own files show up too.</p></li>
 <li><h3>Addresses per language</h3><p><code>/en/</code>, <code>/ru/</code>, translated slugs, <code>hreflang</code> and the default language without a prefix.</p></li>
 <li><h3>Language switcher</h3><p>A menu item, block, shortcode or PHP function. A list or a dropdown, with flags, native names or short codes.</p></li>
@@ -167,7 +168,7 @@
 <tr><th scope="row">Admin languages</th><td>Romanian, Russian and English</td></tr>
 <tr><th scope="row">Site languages</th><td>70 known languages, with flags</td></tr>
 <tr><th scope="row">Updates</th><td>Signed with Ed25519 and verified before installing; stable or beta channel</td></tr>
-<tr><th scope="row">WooCommerce</th><td>Not yet. It is the next stage</td></tr>
+<tr><th scope="row">WooCommerce</th><td>Yes, from version 8.9; no multi-currency</td></tr>
 </table>
 </div>
 </div>
@@ -182,7 +183,7 @@
 <details><summary>Will it work with my theme?</summary><p>It works with classic and block themes. The switcher goes in as a menu item, block, shortcode or PHP function, so it fits any header.</p></details>
 <details><summary>What can my client’s editors do?</summary><p>They get a separate capability that shows them only the Strings screen. Their translations can only use the HTML tags of the original, so they cannot break the page.</p></details>
 <details><summary>Where do updates come from?</summary><p>The signed manifest comes from devorba.rt.md, and the zip from GitHub. The plugin checks each package’s signature and fingerprint before installing it.</p></details>
-<details><summary>Does it work with WooCommerce?</summary><p>Not yet. Products, the cart and orders per language are the next stage.</p></details>
+<details><summary>Does it work with WooCommerce?</summary><p>Yes, with WooCommerce 8.9 or newer. You translate products and variations, and the stock is shared by every language. The shop pages, the cart and the checkout (block ones too) show in the visitor’s language. An order keeps its language, and so do its emails; the texts of the WooCommerce settings are translated on the Strings screen. Multi-currency is not included.</p></details>
 </div>
 </div>
 </section>

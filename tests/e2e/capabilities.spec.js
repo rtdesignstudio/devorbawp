@@ -2,15 +2,34 @@
  * Review Focus 2: an editor (no manage_options) sees only Strings, gets no way to the settings,
  * and every settings, statistics, tools or import route refuses them.
  */
+const fs = require( 'fs' );
+const path = require( 'path' );
 const { test, expect } = require( './fixtures' );
+
+/**
+ * WordPress 7.2+ answers 404 for an admin page not registered for the user (before: 403).
+ */
+function refusedPageStatus( testInfo ) {
+	const source = fs.readFileSync(
+		path.join( testInfo.project.metadata.wpPath, 'wp-includes/version.php' ),
+		'utf8'
+	);
+	const [ major, minor ] = source
+		.match( /\$wp_version = '(\d+)\.(\d+)/ )
+		.slice( 1 )
+		.map( Number );
+	return major > 7 || ( 7 === major && minor >= 2 ) ? 404 : 403;
+}
 
 test( 'editor sees only Texte and gets no settings link', async ( {
 	page,
 	loginAs,
 	allowConsoleError,
-} ) => {
-	// The refused requests below answer 403, which the browser logs.
-	allowConsoleError( /status of 403/ );
+}, testInfo ) => {
+	const refused = refusedPageStatus( testInfo );
+	// The refused requests below answer 403 (the admin pages: 404 on WordPress 7.2+), which the
+	// browser logs.
+	allowConsoleError( /status of 40[34]/ );
 	// The editor's admin is in Romanian (bin/e2e-site.sh).
 	await loginAs( page, 'editor' );
 	await page.goto( '/wp-admin/admin.php?page=devorba-strings' );
@@ -42,7 +61,7 @@ test( 'editor sees only Texte and gets no settings link', async ( {
 		const response = await page.goto(
 			`/wp-admin/admin.php?page=${ slug }`
 		);
-		expect( response.status(), slug ).toBe( 403 );
+		expect( response.status(), slug ).toBe( refused );
 	}
 
 	// And so are their REST routes (with the editor's own nonce).

@@ -224,7 +224,9 @@ function test_po_import_kses_registered_msgids() {
 	$r  = Po::import( $po, 'pd', 'en', true, true );
 	devorba_assert_eq( $r['registered'], 1, 'registered' );
 	devorba_assert_eq( Store::find( 'pd', md5( 'Hi <script>alert(1)</script><b>x</b>' ) ), null, 'unfiltered msgid is not registered' );
-	devorba_assert( null !== Store::find( 'pd', md5( 'Hi alert(1)<b>x</b>' ) ), 'the filtered msgid is registered' );
+	// WordPress 7.2's kses drops the text of a script element too (before: kept as text).
+	$filtered = version_compare( get_bloginfo( 'version' ), '7.2', '>=' ) ? 'Hi <b>x</b>' : 'Hi alert(1)<b>x</b>';
+	devorba_assert( null !== Store::find( 'pd', md5( $filtered ) ), 'the filtered msgid is registered' );
 }
 
 function test_po_parse_without_mbstring_dependency() {

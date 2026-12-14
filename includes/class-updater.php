@@ -619,7 +619,7 @@ class Updater {
 
 	/**
 	 * The plugin-information window's data from the signed manifest (Admin\PluginRow::details()
-	 * merges it over the bundled data): version, released (date), requires, requires_php, tested
+	 * merges it over the bundled data): version, released (date and time), requires, requires_php, tested
 	 * and changelog (the manifest notes as PluginRow::parse_changelog() entries). Only non-empty
 	 * values. Null unless a valid, unexpired manifest offers its version to this site (newer, not
 	 * withdrawn, requirements met): the window then describes the update WordPress would install.
@@ -635,7 +635,7 @@ class Updater {
 		$released = self::str_field( $m, 'released' );
 		$details  = array(
 			'version'      => (string) $m['version'],
-			'released'     => preg_match( '/^(\d{4}-\d{2}-\d{2})/', $released, $d ) ? $d[1] : '',
+			'released'     => self::released_for_window( $released ),
 			'requires'     => self::str_field( $m, 'requires_wp' ),
 			'requires_php' => self::str_field( $m, 'requires_php' ),
 			'tested'       => self::str_field( $m, 'tested_wp' ),
@@ -647,6 +647,19 @@ class Updater {
 				return '' !== $v && array() !== $v;
 			}
 		);
+	}
+
+	/**
+	 * Pure: the manifest's released time as the window's last_updated: "Y-m-d H:i:s GMT", which
+	 * core's plugin-information window reads with strtotime() for "… ago". A value that is not a
+	 * strict ISO time keeps only its date, '' when it has none.
+	 */
+	public static function released_for_window( string $released ): string {
+		$ts = self::parse_time( $released );
+		if ( false !== $ts ) {
+			return gmdate( 'Y-m-d H:i:s', $ts ) . ' GMT';
+		}
+		return preg_match( '/^(\d{4}-\d{2}-\d{2})/', $released, $d ) ? $d[1] : '';
 	}
 
 	/**

@@ -46,6 +46,76 @@ function test_plugin_row_view_details_link() {
 	devorba_assert_eq( PluginRow::row_meta( $other, 'hello.php' ), $other, 'other plugins untouched' );
 }
 
+function test_plugin_row_no_second_details_link_when_core_adds_one() {
+	devorba_admin_user( 'administrator' );
+	$file = plugin_basename( DEVORBA_FILE );
+	// Core adds its own "View details" once the update transient knows the plugin (slug set).
+	$meta = array( 'Version 1', '<a href="x" class="thickbox open-plugin-details-modal">View details</a>' );
+	devorba_assert_eq( PluginRow::row_meta( $meta, $file, array( 'slug' => 'devorbawp' ) ), $meta, 'slug known: core link kept, none added' );
+	devorba_assert_eq( PluginRow::row_meta( $meta, $file, array() ), $meta, 'core link already present: none added' );
+	devorba_assert_eq( count( PluginRow::row_meta( array( 'Version 1' ), $file, array( 'Name' => 'DeVorbaWP' ) ) ), 2, 'no slug: ours added' );
+}
+
+/**
+ * The real Plugins screen row: the number of "View details" links, with the update transient
+ * as given (null: no entry for the plugin; 'response' or 'no_update': entry filed there).
+ */
+function devorba_plugin_row_details_count( $where ) {
+	require_once ABSPATH . 'wp-admin/includes/class-wp-list-table.php';
+	require_once ABSPATH . 'wp-admin/includes/class-wp-plugins-list-table.php';
+	require_once ABSPATH . 'wp-admin/includes/plugin.php';
+	$file      = plugin_basename( DEVORBA_FILE );
+	$transient = (object) array(
+		'last_checked' => time(),
+		'checked'      => array(),
+		'response'     => array(),
+		'no_update'    => array(),
+		'translations' => array(),
+	);
+	if ( null !== $where ) {
+		$transient->{$where}[ $file ] = (object) array(
+			'id'          => 'devorba.rt.md/devorbawp',
+			'slug'        => 'devorbawp',
+			'plugin'      => $file,
+			'new_version' => 'response' === $where ? '99.0.0' : DEVORBA_VERSION,
+			'url'         => 'https://devorba.rt.md/',
+			'package'     => '',
+		);
+	}
+	$pre = static function () use ( $transient ) {
+		return $transient;
+	};
+	add_filter( 'pre_site_transient_update_plugins', $pre );
+	set_current_screen( 'plugins' );
+	$GLOBALS['status'] = 'all';
+	$GLOBALS['page']   = 1;
+	try {
+		$table = new WP_Plugins_List_Table( array( 'screen' => 'plugins' ) );
+		$table->prepare_items();
+		$row = null;
+		foreach ( $table->items as $plugin_file => $plugin_data ) {
+			if ( $file === $plugin_file ) {
+				$row = array( $plugin_file, $plugin_data );
+			}
+		}
+		devorba_assert( null !== $row, 'DeVorbaWP row listed' );
+		ob_start();
+		$table->single_row( $row );
+		$html = (string) ob_get_clean();
+	} finally {
+		remove_filter( 'pre_site_transient_update_plugins', $pre );
+		set_current_screen( 'front' );
+	}
+	return substr_count( $html, '>View details</a>' );
+}
+
+function test_plugin_row_exactly_one_details_link_in_every_state() {
+	devorba_admin_user( 'administrator' );
+	devorba_assert_eq( devorba_plugin_row_details_count( null ), 1, 'no update entry (e.g. right after an update): one link (ours)' );
+	devorba_assert_eq( devorba_plugin_row_details_count( 'response' ), 1, 'update available: one link (core)' );
+	devorba_assert_eq( devorba_plugin_row_details_count( 'no_update' ), 1, 'up to date, entry known: one link (core)' );
+}
+
 function test_plugin_row_no_details_link_without_install_plugins() {
 	devorba_admin_user( 'editor' );
 	$meta = array( 'Version 1' );
@@ -94,6 +164,8 @@ function test_plugins_api_builds_the_details_without_network() {
 	devorba_assert_eq( array_keys( $info->sections ), array( 'description', 'installation', 'faq', 'changelog' ), 'sections' );
 	devorba_assert( false !== strpos( $info->sections['description'], 'WPML' ), 'description mentions WPML import' );
 	devorba_assert( false !== strpos( $info->sections['faq'], 'WooCommerce' ), 'faq answers WooCommerce' );
+	devorba_assert( false !== strpos( $info->sections['faq'], 'Yes, WooCommerce 8.9' ) && false === stripos( $info->sections['faq'], 'not yet' ), 'faq: WooCommerce supported since 0.7' );
+	devorba_assert( false !== strpos( $info->sections['description'], 'WooCommerce products' ), 'description lists WooCommerce' );
 	devorba_assert( false !== strpos( $info->sections['changelog'], '<h4>' . DEVORBA_VERSION ), 'changelog starts with the current version' );
 	foreach ( $info->sections as $key => $html ) {
 		devorba_assert_eq( wp_kses_post( $html ), $html, "section $key holds allowed HTML only" );

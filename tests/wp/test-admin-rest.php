@@ -623,7 +623,9 @@ function test_unsafe_translations_without_unfiltered_html_are_refused() {
 
 			$r = devorba_ar_rest( 'POST', '/strings/' . $marked, array( 'translations' => array( 'en' => 'Apasă <strong>aici</strong> <em>acum</em><script>x</script>' ) ) );
 			devorba_assert_eq( $r->get_status(), 200, 'markup of the original is allowed' );
-			devorba_assert_eq( Store::translations_of( array( $marked ) )[ $marked ]['en'] ?? null, 'Apasă <strong>aici</strong> acumx', 'tags the original has are kept, others stripped' );
+			// WordPress 7.2's kses drops the text of a script element too (before: kept as text).
+			$expected = version_compare( get_bloginfo( 'version' ), '7.2', '>=' ) ? 'Apasă <strong>aici</strong> acum' : 'Apasă <strong>aici</strong> acumx';
+			devorba_assert_eq( Store::translations_of( array( $marked ) )[ $marked ]['en'] ?? null, $expected, 'tags the original has are kept, others stripped' );
 			devorba_ar_rest( 'POST', '/strings/' . $marked, array( 'translations' => array( 'en' => '<strong onclick=alert(1)>aici</strong>' ) ) );
 			devorba_assert_eq( Store::translations_of( array( $marked ) )[ $marked ]['en'] ?? null, '<strong>aici</strong>', 'with the attribute rules of wp_kses_post' );
 			$r = devorba_ar_rest( 'POST', '/strings/' . $marked, array( 'translations' => array( 'en' => '<strong class="a">aici</strong>' ) ) );

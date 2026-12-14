@@ -13,7 +13,8 @@
  * minutes, so a crashed batch never blocks the import for good.
  *
  * When the last step completes the import is finished: the DeVorba caches are dropped, the
- * rewrite rules are regenerated, maintenance (V6) is turned off, the report is saved in
+ * rewrite rules are regenerated, maintenance (V6) is turned off, the WooCommerce upgrade work is
+ * queued for the imported product groups, the report is saved in
  * devorba_import_report (not autoloaded) and devorba_migrated_at is set, all before the done
  * state is saved: if finishing fails, the state stays on the verify step (run again) and the
  * error is reported.
@@ -379,6 +380,9 @@ class Engine {
 		Maintenance::off();
 		update_option( self::REPORT, Verify::build_report( $state ), false );
 		self::register_site_strings();
+		// WooCommerce: align the stock of the imported groups, create the missing variations of
+		// the translations and recount the reviews, in the background (queued only).
+		\DeVorba\Integrations\Woocommerce\Upgrade::after_import();
 		update_option( Checks::MIGRATED_OPTION, time() );
 		delete_option( self::SNAPSHOT );
 		delete_option( self::ACTIVE );

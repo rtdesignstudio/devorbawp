@@ -43,7 +43,7 @@ SLUG="devorbawp"
 ASSET="devorbawp.zip"
 MAIN_FILE="devorbawp.php"
 PACKAGE_BASE="https://github.com/rtdesignstudio/devorbawp/releases/download"
-TESTED_WP="7.1"
+TESTED_WP="7.2"
 REQUIRES_WP="6.5"
 REQUIRES_PHP="7.4"
 # Where the printed scp command uploads (the document root of https://devorba.rt.md/). The default

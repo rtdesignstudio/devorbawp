@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: DeVorbaWP\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/RTranslate\n"
-"POT-Creation-Date: 2026-12-14T11:56:53+00:00\n"
+"POT-Creation-Date: 2026-12-14T13:21:56+00:00\n"
 "PO-Revision-Date: 2026-12-09 08:04+0000\n"
 "Last-Translator: RT.md\n"
 "Language-Team: ru_RU\n"
@@ -1266,7 +1266,7 @@ msgstr ""
 "назначенного меню. Меню, импортированные из WPML, уже связаны; в остальных "
 "случаях создайте связанную копию с помощью %s и отредактируйте её пункты."
 
-#: includes/admin/class-plugin-row.php:187
+#: includes/admin/class-plugin-row.php:206
 msgid ""
 "Pages, posts, custom post types, categories, tags and custom taxonomies, "
 "menus and widgets."
@@ -1274,11 +1274,19 @@ msgstr ""
 "Страницы, записи, произвольные типы записей, рубрики, метки и произвольные "
 "таксономии, меню и виджеты."
 
-#: includes/admin/class-plugin-row.php:188
+#: includes/admin/class-plugin-row.php:207
 msgid "ACF / SCF fields and options pages, Contact Form 7 forms."
 msgstr "Поля и страницы настроек ACF / SCF, формы Contact Form 7."
 
-#: includes/admin/class-plugin-row.php:189
+#: includes/admin/class-plugin-row.php:208
+msgid ""
+"WooCommerce products and variations, categories, tags and attributes, the "
+"shop pages, cart, checkout and order emails."
+msgstr ""
+"Товары и вариации WooCommerce, категории, метки и атрибуты, страницы "
+"магазина, корзина, оформление заказа и письма о заказах."
+
+#: includes/admin/class-plugin-row.php:209
 msgid ""
 "Theme, plugin and WordPress strings, on the Strings screen, with .po export "
 "and import."
@@ -1286,7 +1294,7 @@ msgstr ""
 "Строки темы, плагинов и WordPress на экране «Строки», с экспортом и "
 "импортом .po."
 
-#: includes/admin/class-plugin-row.php:190
+#: includes/admin/class-plugin-row.php:210
 msgid ""
 "Language URLs (/en/), translated slugs, hreflang tags and a language "
 "switcher: block, menu item, shortcode or PHP."
@@ -1294,7 +1302,7 @@ msgstr ""
 "URL по языкам (/en/), переведённые ярлыки, теги hreflang и переключатель "
 "языков: блок, пункт меню, шорткод или PHP."
 
-#: includes/admin/class-plugin-row.php:191
+#: includes/admin/class-plugin-row.php:211
 msgid ""
 "Import of sites translated with WPML: languages, settings, translations and "
 "strings, with the same URLs."
@@ -1302,7 +1310,7 @@ msgstr ""
 "Импорт сайтов, переведённых с WPML: языки, настройки, переводы и строки, с "
 "теми же URL."
 
-#: includes/admin/class-plugin-row.php:193
+#: includes/admin/class-plugin-row.php:213
 msgid ""
 "DeVorbaWP makes a WordPress site multilingual. Each page, post, category and "
 "menu gets a version in every language, linked to the others, and visitors "
@@ -1312,11 +1320,11 @@ msgstr ""
 "рубрики и меню есть версия на каждом языке, связанная с остальными, а "
 "посетители переходят между ними с помощью переключателя языков."
 
-#: includes/admin/class-plugin-row.php:194
+#: includes/admin/class-plugin-row.php:214
 msgid "What it translates:"
 msgstr "Что переводится:"
 
-#: includes/admin/class-plugin-row.php:196
+#: includes/admin/class-plugin-row.php:216
 msgid ""
 "The admin is in English, Romanian and Russian. Free software, GPL-2.0-or-"
 "later, made by RT.md."
@@ -1324,7 +1332,7 @@ msgstr ""
 "Админка на английском, румынском и русском. Свободное ПО, GPL-2.0-or-later, "
 "от RT.md."
 
-#: includes/admin/class-plugin-row.php:201
+#: includes/admin/class-plugin-row.php:221
 msgid ""
 "In Plugins → Add Plugin → Upload Plugin, upload the devorbawp zip, then "
 "activate DeVorbaWP."
@@ -1332,7 +1340,7 @@ msgstr ""
 "В «Плагины → Добавить плагин → Загрузить плагин» загрузите zip-архив "
 "devorbawp и активируйте DeVorbaWP."
 
-#: includes/admin/class-plugin-row.php:202
+#: includes/admin/class-plugin-row.php:222
 msgid ""
 "Open DeVorbaWP → Settings → Languages, add the languages of the site and "
 "choose the default one."
@@ -1340,7 +1348,7 @@ msgstr ""
 "Откройте DeVorbaWP → Настройки → Языки, добавьте языки сайта и выберите язык "
 "по умолчанию."
 
-#: includes/admin/class-plugin-row.php:203
+#: includes/admin/class-plugin-row.php:223
 msgid ""
 "Translate content from the lists and the editor, and texts of the theme and "
 "plugins in DeVorbaWP → Strings."
@@ -1348,7 +1356,7 @@ msgstr ""
 "Переводите содержимое из списков и редактора, а тексты темы и плагинов — в "
 "DeVorbaWP → Строки."
 
-#: includes/admin/class-plugin-row.php:204
+#: includes/admin/class-plugin-row.php:224
 msgid ""
 "Coming from WPML: back up the site, deactivate WPML, activate DeVorbaWP and "
 "follow DeVorbaWP → Import from WPML (or wp devorba import-wpml). The "
@@ -1359,11 +1367,11 @@ msgstr ""
 "devorba import-wpml). Руководство по миграции в папке docs плагина объясняет "
 "каждый шаг."
 
-#: includes/admin/class-plugin-row.php:212
+#: includes/admin/class-plugin-row.php:232
 msgid "Does it need WPML?"
 msgstr "Нужен ли WPML?"
 
-#: includes/admin/class-plugin-row.php:213
+#: includes/admin/class-plugin-row.php:233
 msgid ""
 "No. DeVorbaWP works on its own and does not run while WPML is active. WPML's "
 "data is only needed to import a site already translated with it."
@@ -1371,11 +1379,11 @@ msgstr ""
 "Нет. DeVorbaWP работает сам по себе и не запускается, пока активен WPML. "
 "Данные WPML нужны только для импорта сайта, уже переведённого с его помощью."
 
-#: includes/admin/class-plugin-row.php:216
+#: includes/admin/class-plugin-row.php:236
 msgid "Can it import a site from WPML?"
 msgstr "Можно ли импортировать сайт из WPML?"
 
-#: includes/admin/class-plugin-row.php:217
+#: includes/admin/class-plugin-row.php:237
 msgid ""
 "Yes: languages and settings, translated slugs, the translations of posts, "
 "pages, terms, menus and Contact Form 7 forms, ACF field modes and translated "
@@ -1387,19 +1395,29 @@ msgstr ""
 "строки. URL остаются прежними, а данные WPML не меняются, пока вы не удалите "
 "их отдельным шагом."
 
-#: includes/admin/class-plugin-row.php:220
+#: includes/admin/class-plugin-row.php:240
 msgid "Does it translate WooCommerce?"
 msgstr "Переводит ли он WooCommerce?"
 
-#: includes/admin/class-plugin-row.php:221
-msgid "Not yet. WooCommerce support is planned."
-msgstr "Пока нет. Поддержка WooCommerce запланирована."
+#: includes/admin/class-plugin-row.php:241
+msgid ""
+"Yes, WooCommerce 8.9 or newer: translated products and variations with stock "
+"shared by every language, the shop pages per language, the cart and checkout "
+"(block ones included), orders that keep their language with their emails, "
+"and the texts of the WooCommerce settings on the Strings screen. Multi-"
+"currency is not included."
+msgstr ""
+"Да, WooCommerce 8.9 и новее: переведённые товары и вариации с общим остатком "
+"для всех языков, страницы магазина на каждом языке, корзина и оформление "
+"заказа (в том числе на блоках), заказы, которые сохраняют свой язык вместе с "
+"письмами, и тексты настроек WooCommerce на экране «Строки». Мультивалютности "
+"нет."
 
-#: includes/admin/class-plugin-row.php:224
+#: includes/admin/class-plugin-row.php:244
 msgid "Can editors translate?"
 msgstr "Могут ли редакторы переводить?"
 
-#: includes/admin/class-plugin-row.php:225
+#: includes/admin/class-plugin-row.php:245
 msgid ""
 "Yes. Editors translate the content they can edit and the strings on the "
 "Strings screen; the settings and the import stay with administrators."
@@ -1624,12 +1642,12 @@ msgid "Fill empty option fields from the default language"
 msgstr "Заполнять пустые поля настроек из языка по умолчанию"
 
 #: includes/admin/class-upgrade-notices.php:78
-#: includes/integrations/woocommerce/class-upgrade.php:792
+#: includes/integrations/woocommerce/class-upgrade.php:836
 msgid "Got it, hide this notice"
 msgstr "Понятно, скрыть уведомление"
 
 #: includes/admin/class-upgrade-notices.php:88
-#: includes/integrations/woocommerce/class-upgrade.php:803
+#: includes/integrations/woocommerce/class-upgrade.php:847
 msgid "Sorry, you are not allowed to do that."
 msgstr "У вас нет прав на это действие."
 
@@ -1649,26 +1667,26 @@ msgstr ""
 msgid "Plugin could not be activated"
 msgstr "Не удалось активировать плагин"
 
-#: includes/class-updater.php:691
+#: includes/class-updater.php:704
 msgid "How updates are protected"
 msgstr "Как защищены обновления"
 
 #
-#: includes/class-updater.php:692
+#: includes/class-updater.php:705
 msgid "DeVorbaWP:"
 msgstr "DeVorbaWP:"
 
 #. translators: %s: installed plugin version
-#: includes/class-updater.php:699
+#: includes/class-updater.php:712
 #, php-format
 msgid "Version %s was withdrawn for safety reasons and must be updated."
 msgstr "Версия %s отозвана по соображениям безопасности, её нужно обновить."
 
-#: includes/class-updater.php:702
+#: includes/class-updater.php:715
 msgid "Update now"
 msgstr "Обновить сейчас"
 
-#: includes/class-updater.php:706
+#: includes/class-updater.php:719
 msgid ""
 "Updates cannot be verified right now. If this message stays for a few days, "
 "let us know."
@@ -1676,14 +1694,14 @@ msgstr ""
 "Сейчас обновления нельзя проверить. Если это сообщение не исчезнет за "
 "несколько дней, напишите нам."
 
-#: includes/class-updater.php:711
+#: includes/class-updater.php:724
 msgid ""
 "Updates cannot be verified on this server: the PHP sodium extension is "
 "missing."
 msgstr ""
 "На этом сервере обновления нельзя проверить: нет расширения PHP sodium."
 
-#: includes/class-updater.php:736
+#: includes/class-updater.php:749
 msgid ""
 "The update package does not match the signed manifest and was refused. Click "
 "“Check for updates” on the DeVorbaWP row and try again."
@@ -1691,23 +1709,23 @@ msgstr ""
 "Пакет обновления не соответствует подписанному манифесту и отклонён. Нажмите "
 "«Проверить обновления» в строке DeVorbaWP и попробуйте снова."
 
-#: includes/class-updater.php:745
+#: includes/class-updater.php:758
 msgid ""
 "The update package failed the check (sha256 or signature) and was deleted."
 msgstr "Пакет обновления не прошёл проверку (sha256 или подпись) и удалён."
 
 #
-#: includes/class-updater.php:763
+#: includes/class-updater.php:776
 msgid "The update package could not be downloaded."
 msgstr "Не удалось скачать пакет обновления."
 
 #
-#: includes/class-updater.php:768
+#: includes/class-updater.php:781
 msgid "The update package is larger than allowed."
 msgstr "Пакет обновления больше допустимого размера."
 
 #. translators: 1: version in the package, 2: version of the signed manifest
-#: includes/class-updater.php:810
+#: includes/class-updater.php:823
 #, php-format
 msgid ""
 "The DeVorbaWP update was stopped: the package holds version %1$s, but the "
@@ -1716,7 +1734,7 @@ msgstr ""
 "Обновление DeVorbaWP остановлено: в пакете версия %1$s, а подписанный "
 "манифест предлагает %2$s. Установленный плагин не тронут."
 
-#: includes/class-updater.php:831
+#: includes/class-updater.php:844
 msgid ""
 "The DeVorbaWP update was stopped: the folder of the package could not be "
 "renamed to the folder of the installed plugin. The installed plugin was not "
@@ -3214,17 +3232,17 @@ msgid "Appearance → Customize → WooCommerce → Store Notice"
 msgstr "Внешний вид → Настроить → WooCommerce → Уведомление магазина"
 
 #. translators: %d: number of products not listed.
-#: includes/integrations/woocommerce/class-upgrade.php:760
+#: includes/integrations/woocommerce/class-upgrade.php:804
 #, php-format
 msgid "and %d more"
 msgstr "и ещё %d"
 
-#: includes/integrations/woocommerce/class-upgrade.php:778
+#: includes/integrations/woocommerce/class-upgrade.php:822
 msgid "DeVorbaWP aligned the stock of your translated products."
 msgstr "DeVorbaWP выровнял запасы ваших переведённых товаров."
 
 #. translators: %d: number of products and variations.
-#: includes/integrations/woocommerce/class-upgrade.php:782
+#: includes/integrations/woocommerce/class-upgrade.php:826
 #, php-format
 msgid ""
 "The stock of %d product or variation was different in its translations. Each "
@@ -3252,7 +3270,7 @@ msgstr[2] ""
 "складе. Проверьте их и при необходимости исправьте вручную; старые значения "
 "сохранены в произвольном поле _devorba_stock_before_align."
 
-#: includes/integrations/woocommerce/class-upgrade.php:789
+#: includes/integrations/woocommerce/class-upgrade.php:833
 msgid ""
 "Some translated products have variations that match no variation of the "
 "original product. They were left as they are, with a stock of their own: "

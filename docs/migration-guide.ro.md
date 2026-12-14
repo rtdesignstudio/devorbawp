@@ -156,6 +156,26 @@ e anulat), textele proprii ale site-ului se înregistrează din nou în ecranul 
 site-ului, sloganul, textele de admin declarate de fișierele `wpml-config.xml` și titlurile
 widgeturilor. Cele pe care WPML le avea traduse vin cu traducerile lor; celelalte rămân de tradus.
 
+### WooCommerce
+
+Ține WooCommerce activ în timpul importului. Legăturile de traducere ale produselor, variațiilor,
+categoriilor și etichetelor de produs și ale atributelor globale (`pa_*`) se importă ca la orice
+alt tip. WooCommerce Multilingual ținea un stoc pentru fiecare traducere; DeVorbaWP are un singur
+stoc pe grup de traduceri. Așa că, după import, DeVorbaWP trece prin produsele importate în
+fundal (la următoarele pagini din admin, în cron sau WP-CLI, niciodată pe paginile vizitatorilor):
+
+- pune stocul fiecărui produs și al traducerilor lui la cea mai mică valoare din grup, ca să nu
+  vinzi mai mult decât ai pe stoc; valorile vechi rămân în câmpul `_devorba_stock_before_align`,
+  iar un aviz în admin listează produsele schimbate;
+- creează variațiile care lipsesc pe traducerile produselor variabile și le leagă de cele ale
+  originalului;
+- recalculează cifrele recenziilor pentru fiecare grup.
+
+**Resincronizează produsele** (Setări → Avansat) e acolo dacă vrei să copiezi deodată câmpurile
+comune ale fiecărui original pe traducerile lui. Limba comenzilor existente (meta-ul de comandă
+al WooCommerce Multilingual) nu se importă: comenzile acelea folosesc limba implicită. Mai multe
+valute și setările proprii WooCommerce Multilingual nu se migrează.
+
 ### Mentenanța
 
 Implicit, cât timp se importă datele, vizitatorii văd o pagină de mentenanță (HTTP 503 cu
@@ -331,8 +351,10 @@ iar apelurile pe `$sitepress` cu API-ul public, de exemplu
   (Media Translation, WooCommerce Multilingual, opțiunile ACFML în afară de preferințele
   câmpurilor...). Pune selectorul DeVorbaWP (`[devorba_switcher]`, blocul sau funcția) unde ai
   nevoie de el.
-- Datele WooCommerce Multilingual (prețuri pe valute, sincronizarea produselor): WooCommerce nu e
-  acoperit de această versiune.
+- Datele proprii WooCommerce Multilingual: prețurile pe valute (mai multe valute nu sunt
+  suportate), setările lui și limba comenzilor existente (folosesc limba implicită). Produsele,
+  variațiile, categoriile, etichetele și atributele de produs se importă; vezi
+  [WooCommerce](#woocommerce).
 - ID-urile de structură LearnDash (`course_id`, `lesson_id`, `ld_course_steps`, `quiz_pro_id`,
   `ld_quiz_questions`...) nu se mapează între limbi, exact ca în WPML: fiecare curs tradus e un
   curs separat, cu structura lui.

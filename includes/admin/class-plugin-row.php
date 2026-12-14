@@ -27,7 +27,7 @@ class PluginRow {
 	const AUTHOR     = 'RT.md';
 	const AUTHOR_URI = 'https://rt.md';
 	// WordPress major version the release was tested with ("Tested up to", as on WordPress.org).
-	const TESTED = '7.1';
+	const TESTED = '7.2';
 	// Changelog entries shown in the window.
 	const CHANGELOG_LIMIT = 10;
 
@@ -35,7 +35,7 @@ class PluginRow {
 	 * The details link and window: registered even while WPML keeps the rest of the plugin off.
 	 */
 	public static function init(): void {
-		add_filter( 'plugin_row_meta', array( __CLASS__, 'row_meta' ), 10, 2 );
+		add_filter( 'plugin_row_meta', array( __CLASS__, 'row_meta' ), 10, 3 );
 		add_filter( 'plugins_api', array( __CLASS__, 'plugins_api' ), 20, 3 );
 	}
 
@@ -66,14 +66,21 @@ class PluginRow {
 
 	/**
 	 * plugin_row_meta: "View details" for our row, as core prints it for wordpress.org plugins
-	 * (same capability, classes, label and aria-label).
+	 * (same capability, classes, label and aria-label). Core prints its own link once the update
+	 * transient has an entry for the plugin (the row data then has a slug, from
+	 * Updater::update_check()); the row keeps that one and gets ours only while core has none,
+	 * so it always shows exactly one.
 	 *
-	 * @param array  $meta Row meta links.
-	 * @param string $file Plugin file of the row.
+	 * @param array  $meta        Row meta links.
+	 * @param string $file        Plugin file of the row.
+	 * @param array  $plugin_data Row data (headers merged with the update transient's entry).
 	 */
-	public static function row_meta( $meta, $file ): array {
+	public static function row_meta( $meta, $file, $plugin_data = array() ): array {
 		$meta = (array) $meta;
 		if ( plugin_basename( DEVORBA_FILE ) !== $file || ! current_user_can( 'install_plugins' ) ) {
+			return $meta;
+		}
+		if ( ( is_array( $plugin_data ) && isset( $plugin_data['slug'] ) ) || self::has_details_link( $meta ) ) {
 			return $meta;
 		}
 		$url    = add_query_arg(
@@ -95,6 +102,18 @@ class PluginRow {
 			esc_html__( 'View details' ) // phpcs:ignore WordPress.WP.I18n.MissingArgDomain -- core's string.
 		);
 		return $meta;
+	}
+
+	/**
+	 * Pure: whether the row meta already holds a plugin-information ("View details") link.
+	 */
+	private static function has_details_link( array $meta ): bool {
+		foreach ( $meta as $link ) {
+			if ( is_string( $link ) && false !== strpos( $link, 'open-plugin-details-modal' ) ) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	/**
@@ -186,6 +205,7 @@ class PluginRow {
 		$items = array(
 			__( 'Pages, posts, custom post types, categories, tags and custom taxonomies, menus and widgets.', 'devorba' ),
 			__( 'ACF / SCF fields and options pages, Contact Form 7 forms.', 'devorba' ),
+			__( 'WooCommerce products and variations, categories, tags and attributes, the shop pages, cart, checkout and order emails.', 'devorba' ),
 			__( 'Theme, plugin and WordPress strings, on the Strings screen, with .po export and import.', 'devorba' ),
 			__( 'Language URLs (/en/), translated slugs, hreflang tags and a language switcher: block, menu item, shortcode or PHP.', 'devorba' ),
 			__( 'Import of sites translated with WPML: languages, settings, translations and strings, with the same URLs.', 'devorba' ),
@@ -218,7 +238,7 @@ class PluginRow {
 			),
 			array(
 				__( 'Does it translate WooCommerce?', 'devorba' ),
-				__( 'Not yet. WooCommerce support is planned.', 'devorba' ),
+				__( 'Yes, WooCommerce 8.9 or newer: translated products and variations with stock shared by every language, the shop pages per language, the cart and checkout (block ones included), orders that keep their language with their emails, and the texts of the WooCommerce settings on the Strings screen. Multi-currency is not included.', 'devorba' ),
 			),
 			array(
 				__( 'Can editors translate?', 'devorba' ),

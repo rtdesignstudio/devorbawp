@@ -11,6 +11,9 @@
  * - (0.6.x sites) variations made by hand on a translation are linked to the original variation
  *   with the same attributes (Variations::adopt()), so they are synced and share its stock
  *   instead of being duplicated; the ones that match none are listed in the admin notice;
+ * - (0.6.x sites, and 0.7.0 sites at the update to 0.7.1) the originals whose translations miss
+ *   variations are resynced (as Resync products does for one product), so every translated
+ *   variable product gets its variations without pressing the button;
  * - once (option ALIGNED, R4): the stock of every translation group is set to the smallest stock
  *   of the group, the old values kept in _devorba_stock_before_align (never overwritten), and
  *   the admin notice lists the products changed;
@@ -43,7 +46,8 @@ class Upgrade {
 	const ALIGNED = 'devorba_woo_stock_aligned';
 
 	/**
-	 * Queued work: list of task names (backfill, labels, align, reviews); empty when none.
+	 * Queued work: list of task names (backfill, labels, link, variations, align, reviews); empty
+	 * when none.
 	 */
 	const PENDING = 'devorba_woo_upgrade_pending';
 
@@ -66,7 +70,7 @@ class Upgrade {
 	const DISMISS_ACTION = 'devorba_dismiss_woo_stock_aligned';
 
 	/**
-	 * Progress of the tasks that work item by item (link, align, reviews):
+	 * Progress of the tasks that work item by item (link, variations, align, reviews):
 	 * task => [ 'cursor' => last id done, 'item' => id being done, 'tries' => attempts on it ].
 	 */
 	const STATE = 'devorba_woo_upgrade_state';
@@ -123,9 +127,15 @@ class Upgrade {
 
 	/**
 	 * Work for a site that had translations before 0.7 (0.6.x), in this order: hand-made
-	 * variations linked to their originals, the stock aligned (once), the review figures recounted.
+	 * variations linked to their originals, the missing variations of the translations created,
+	 * the stock aligned (once), the review figures recounted.
 	 */
-	const OLD_SITE_TASKS = array( 'link', 'align', 'reviews' );
+	const OLD_SITE_TASKS = array( 'link', 'variations', 'align', 'reviews' );
+
+	/**
+	 * Every task, in the order run() does them.
+	 */
+	const ORDER = array( 'backfill', 'labels', 'link', 'variations', 'align', 'reviews' );
 
 	/**
 	 * Installer::migrate(): queue the WooCommerce part of the migration from schema $from (0 on a
@@ -196,7 +206,7 @@ class Upgrade {
 		}
 		try {
 			$deadline = microtime( true ) + $budget;
-			foreach ( array( 'backfill', 'labels', 'link', 'align', 'reviews' ) as $task ) {
+			foreach ( self::ORDER as $task ) {
 				$pending = self::pending();
 				if ( ! in_array( $task, $pending, true ) ) {
 					continue;
@@ -278,6 +288,18 @@ class Upgrade {
 				return true;
 			case 'link':
 				return self::steps( 'link', array( __CLASS__, 'translated_products' ), array( __CLASS__, 'link_product' ), $deadline );
+			case 'variations':
+				// Resync products creates variations too: never both at once (duplicates). While a
+				// resync runs, the task waits for the next request.
+				$token = self::lock( max( 0.0, $deadline - microtime( true ) ) + self::LOCK_MARGIN, self::RESYNC_LOCK );
+				if ( null === $token ) {
+					return false;
+				}
+				try {
+					return self::steps( 'variations', array( __CLASS__, 'missing_variations' ), array( __CLASS__, 'resync_product' ), $deadline );
+				} finally {
+					self::unlock( $token, self::RESYNC_LOCK );
+				}
 			case 'align':
 				if ( get_option( self::ALIGNED ) ) {
 					return true;
@@ -363,6 +385,47 @@ class Upgrade {
 			$tasks = array_merge( $tasks, self::OLD_SITE_TASKS );
 		}
 		self::queue( $tasks );
+	}
+
+	/**
+	 * After the plugin was updated from $previous (the stored devorba_version, '' when none): a
+	 * site updated from 0.7.0 kept the translations of 0.6.x without their variations unless
+	 * "Resync products" was pressed, so it gets the variations task. Only queued: the work runs
+	 * on the next admin, cron or WP-CLI request (maybe_run()), never on a front-end view.
+	 */
+	public static function after_update( string $previous ): void {
+		// Also with WooCommerce off: maybe_run() waits until it is active and ready.
+		if ( '' === $previous || version_compare( $previous, '0.7.0', '<' ) || version_compare( $previous, '0.7.1', '>=' ) ) {
+			return;
+		}
+		$pending = get_option( self::PENDING, array() );
+		$pending = is_array( $pending ) ? $pending : array();
+		if ( ! in_array( 'variations', $pending, true ) ) {
+			$pending[] = 'variations';
+			update_option( self::PENDING, $pending, true );
+		}
+	}
+
+	/**
+	 * The WPML import finished (Import\Engine::finish()): the imported product groups are in the
+	 * state of a 0.6.x site (each translation with its own stock, variations of translations
+	 * missing or unlinked, review figures per product). Queue the same work as the update from
+	 * 0.6.x, from the start: the alignment marker of the fresh install is reset for this run and
+	 * the cursors of the item-by-item tasks are dropped. Only queued (the import request stays
+	 * short); without WooCommerce, its activation queues the work (on_activated_plugin()).
+	 */
+	public static function after_import(): void {
+		delete_option( self::ALIGNED );
+		$state = get_option( self::STATE, array() );
+		if ( is_array( $state ) && $state ) {
+			update_option( self::STATE, array_diff_key( $state, array_flip( self::OLD_SITE_TASKS ) ), false );
+		}
+		if ( ! class_exists( 'WooCommerce' ) ) {
+			return;
+		}
+		$pending = get_option( self::PENDING, array() );
+		$pending = array_values( array_unique( array_merge( is_array( $pending ) ? $pending : array(), array( 'backfill', 'labels' ), self::OLD_SITE_TASKS ) ) );
+		update_option( self::PENDING, $pending, true );
 	}
 
 	/**
@@ -472,6 +535,20 @@ class Upgrade {
 		}
 		$result = Variations::adopt( $original, $product_id, (string) $row['lang'] );
 		self::add_to_notice( 'unmatched', $result['unmatched'] );
+	}
+
+	/**
+	 * Original products after $after (ids ascending) with a translation that misses the
+	 * translation of one of their variations (not trashed): the 0.6.x translations, duplicated
+	 * without variations. The variations task resyncs them.
+	 *
+	 * @return int[]
+	 */
+	public static function missing_variations( int $after, int $limit ): array {
+		global $wpdb;
+		$table = Installer::table();
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		return array_map( 'intval', (array) $wpdb->get_col( $wpdb->prepare( "SELECT DISTINCT t.element_id FROM {$table} t INNER JOIN {$table} tr ON tr.group_id = t.group_id AND tr.element_type = 'post_product' AND tr.element_id <> t.element_id INNER JOIN {$wpdb->posts} v ON v.post_parent = t.element_id AND v.post_type = 'product_variation' AND v.post_status NOT IN ('trash', 'auto-draft') LEFT JOIN {$table} vr ON vr.element_type = 'post_product_variation' AND vr.element_id = v.ID WHERE t.element_type = 'post_product' AND t.source_lang IS NULL AND t.element_id > %d AND NOT EXISTS (SELECT 1 FROM {$table} x WHERE x.element_type = 'post_product_variation' AND x.group_id = vr.group_id AND x.lang = tr.lang) ORDER BY t.element_id LIMIT %d", $after, $limit ) ) );
 	}
 
 	/* ------------------------------------------------------------ Stock alignment ------------------------------------------------------------ */
@@ -596,7 +673,8 @@ class Upgrade {
 	 * least one product). $restart starts again from the first product. Returns
 	 * [ 'done' => products resynced by this call, 'remaining' => products left, 'busy' => false ],
 	 * or [ 'done' => 0, 'remaining' => products left, 'busy' => true ] without doing anything
-	 * (no try counted, no restart) while another request resyncs.
+	 * (no try counted, no restart) while another request resyncs, or while the upgrade queue
+	 * creates missing variations (its variations task holds RESYNC_LOCK too).
 	 */
 	public static function resync_all( int $batch = 50, bool $restart = false ): array {
 		$budget = self::budget();
@@ -702,7 +780,7 @@ class Upgrade {
 	 * Save an original product again for its translations (Sync, then the WooCommerce listeners
 	 * of devorba/synced: CRUD save, lookup row, attributes, variations).
 	 */
-	private static function resync_product( int $product_id ): void {
+	public static function resync_product( int $product_id ): void {
 		if ( ! Module::active() || 'product' !== get_post_type( $product_id ) ) {
 			return;
 		}

@@ -67,7 +67,9 @@ class Plugin {
 		Strings\Options::init();
 		Strings\Options::register_all();
 		Strings\Widgets::register_all();
+		$previous = get_option( 'devorba_version' );
 		update_option( 'devorba_version', DEVORBA_VERSION );
+		Integrations\Woocommerce\Upgrade::after_update( is_string( $previous ) ? $previous : '' );
 		// WordPress regenerates the rules on the next request, with the language prefixes.
 		delete_option( 'rewrite_rules' );
 	}
@@ -181,8 +183,10 @@ class Plugin {
 	 * plugin update or a schema upgrade: register the site strings (insert-only).
 	 */
 	public static function maybe_upgrade(): void {
-		if ( DEVORBA_VERSION !== get_option( 'devorba_version' ) ) {
+		$previous = get_option( 'devorba_version' );
+		if ( DEVORBA_VERSION !== $previous ) {
 			update_option( 'devorba_version', DEVORBA_VERSION );
+			Integrations\Woocommerce\Upgrade::after_update( is_string( $previous ) ? $previous : '' );
 			self::keep_previous_defaults();
 			Core\Router::flush();
 			self::$register_strings = true;

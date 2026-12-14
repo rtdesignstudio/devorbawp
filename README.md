@@ -5,7 +5,7 @@ In-house multilingual translation plugin for WordPress (WPML replacement), by RT
 ## Requirements
 
 - PHP 7.4 or newer
-- WordPress 6.5 or newer
+- WordPress 6.5 or newer (tested up to 7.2)
 - No runtime dependencies (Composer is not used; npm only builds the admin app, see Development)
 
 DeVorbaWP refuses to run while WPML is active; deactivate WPML first.
@@ -269,6 +269,17 @@ The first command saves the URLs of the live site from its sitemap; the import t
 Read the full guide before migrating a live site: [English](docs/migration-guide.md), [Română](docs/migration-guide.ro.md). It covers the checks, the report, themes that test for WPML internals, what is not migrated and how to go back to WPML.
 
 ## Changelog
+
+### 0.7.1 (2026-12-14, fixes from the 0.7.0 update pilot)
+
+**Upgrade notice (sites with WooCommerce updated from 0.6.x or 0.7.0):** the translated variable products that have no variations yet (0.6.x translations, duplicated without them) get them by themselves: the first admin requests (or WP-CLI) after the update resync those products in small batches, as Settings → Advanced → **Resync products** does. Nothing runs on front-end views.
+
+- The upgrade from 0.6.x and the update from 0.7.0 create the missing variations of translated variable products without the **Resync products** button (it is busy meanwhile, so the two never run together).
+- After a WPML import, the stock of the imported WooCommerce products is aligned to the smallest of each group, missing variations are created and reviews recounted, in the background (see the migration guide).
+- The plugin's row on Plugins shows **View details** once (it was shown twice when an update was known).
+- The details window's "Last updated" uses the release time, not midnight of its date.
+- The details window's FAQ and description, and the migration guides, say WooCommerce is supported (they still said it was not).
+- Tested up to WordPress 7.2.
 
 ### 0.7.0 (2026-12-14, WooCommerce)
 
