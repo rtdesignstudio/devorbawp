@@ -9,7 +9,8 @@
  * language switch uses the right map.
  *
  * Applies on the front end and in REST/AJAX requests that come from it (decision T3); never on
- * admin screens, in WP-CLI or cron. Before the language is known nothing is translated.
+ * admin screens, in WP-CLI or cron, unless forced (force(), e.g. a WooCommerce email sent from
+ * the admin). Before the language is known nothing is translated.
  *
  * Plural rule: the original is the singular when $number == 1, else the plural (the rule WP
  * uses for the default English plural); the map is looked up with the md5 of that original.
@@ -82,6 +83,14 @@ class Gettext {
 	 */
 	private static $known = null;
 
+	/**
+	 * Open force() calls: translations apply whatever the request (e.g. an email rendered in the
+	 * admin, in cron or in WP-CLI).
+	 *
+	 * @var int
+	 */
+	private static $forced = 0;
+
 	public static function init(): void {
 		add_action( 'devorba/language_ready', array( __CLASS__, 'on_language_ready' ), 10, 0 );
 		add_action( 'devorba/language_switched', array( __CLASS__, 'on_language_switched' ), 10, 0 );
@@ -101,7 +110,18 @@ class Gettext {
 		self::$pending   = array();
 		self::$resolving = false;
 		self::$known     = null;
+		self::$forced    = 0;
 		self::add_filters();
+	}
+
+	/**
+	 * Make translations apply (true) whatever the request, or end that (false); calls nest. Used
+	 * while something meant for the front end is rendered elsewhere, e.g. a WooCommerce email
+	 * sent from the admin. The map is picked again on the next lookup.
+	 */
+	public static function force( bool $on ): void {
+		self::$forced = $on ? self::$forced + 1 : max( 0, self::$forced - 1 );
+		self::on_language_switched();
 	}
 
 	private static function add_filters(): void {
@@ -157,6 +177,9 @@ class Gettext {
 	 * Whether content translations apply to this request (T3).
 	 */
 	public static function applies(): bool {
+		if ( self::$forced > 0 ) {
+			return true;
+		}
 		// WP-CLI (also with --url, which sets a REQUEST_URI) and cron keep the site locale.
 		if ( defined( 'WP_CLI' ) && WP_CLI && ! apply_filters( 'devorba/gettext_in_cli', false ) ) {
 			return false;
@@ -166,9 +189,13 @@ class Gettext {
 		}
 		if ( wp_doing_ajax() || Context::is_rest_request() ) {
 			// Front-originated only: the block editor (_locale=user) and requests that come from an
-			// admin screen keep the user's locale.
+			// admin screen keep the user's locale. wp.apiFetch adds _locale=user to every request,
+			// front ones included: an integration claims those of its front-end endpoints that
+			// keep it (the Cart and Checkout blocks of WooCommerce 8.9 call the Store API with
+			// _locale=user; newer versions send _locale=site); the referer check below still
+			// applies to them.
 			// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only.
-			if ( isset( $_REQUEST['_locale'] ) && 'user' === $_REQUEST['_locale'] ) {
+			if ( isset( $_REQUEST['_locale'] ) && 'user' === $_REQUEST['_locale'] && ! apply_filters( 'devorba/strings/front_rest_request', false ) ) {
 				return false;
 			}
 			$referer = wp_get_raw_referer();

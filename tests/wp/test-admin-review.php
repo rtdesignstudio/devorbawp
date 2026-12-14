@@ -225,7 +225,13 @@ function test_overview_links_to_what_is_missing() {
 	devorba_admin_user( 'administrator' );
 	devorba_final_missing_posts();
 	delete_transient( Stats::TRANSIENT );
-	$todo = array_column( Stats::get()['todo'], null, 'lang' );
+	$missing = array_filter(
+		Stats::get()['todo'],
+		static function ( $item ) {
+			return 'content_missing' === $item['code'];
+		}
+	);
+	$todo    = array_column( $missing, null, 'lang' );
 	foreach ( array( 'en', 'ru' ) as $lang ) {
 		$link = (string) ( $todo[ $lang ]['link'] ?? '' );
 		$args = devorba_admin_args( $link );

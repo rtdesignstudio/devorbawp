@@ -65,14 +65,23 @@ const SECTIONS = [
 	[
 		'fields',
 		'Fields',
-		async ( panel ) =>
-			panel
+		// Searched: on the latest site the WooCommerce fields fill the first pages.
+		async ( panel ) => {
+			await panel
+				.getByRole( 'searchbox', { name: 'Search fields' } )
+				.fill( 'e2e_field' );
+			await panel
 				.getByRole( 'combobox', { name: 'Mode of e2e_field' } )
-				.selectOption( { label: 'Translate' } ),
-		async ( panel ) =>
-			expect(
+				.selectOption( { label: 'Translate' } );
+		},
+		async ( panel ) => {
+			await panel
+				.getByRole( 'searchbox', { name: 'Search fields' } )
+				.fill( 'e2e_field' );
+			await expect(
 				panel.getByRole( 'combobox', { name: 'Mode of e2e_field' } )
-			).toHaveValue( 'translate' ),
+			).toHaveValue( 'translate' );
+		},
 	],
 	[
 		'sync',

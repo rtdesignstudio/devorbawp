@@ -2,8 +2,8 @@
 # WordPress sites of the end-to-end tests (Playwright, playwright.config.js), rebuilt from scratch
 # on every run so each run starts from the same content:
 #   latest  .dev/e2e   database devorba_e2e   port 8898  latest WordPress (core copied from .dev/wp)
-#   wp65    .dev/wp65  database devorba_wp65  port 8897  WordPress 6.5 (downloaded once) on PHP 7.4,
-#                                                        the minimum versions (Review Focus 4)
+#   wp65    .dev/wp65  database devorba_wp65  port 8897  WordPress 6.5 (downloaded once) on PHP 7.4
+#                                                        with WooCommerce 8.9, the minimum versions
 # Usage:
 #   bin/e2e-site.sh setup <site>   reset and seed the site
 #   bin/e2e-site.sh serve <site>   setup, then serve it with PHP's built-in server (foreground)
@@ -87,7 +87,7 @@ if [ "$CONFIGURED_DB" != "$DB_NAME" ] || ! php -r 'require $argv[1]; exit( devor
 fi
 
 # 2. Fresh database, install, users, content.
-rm -f "$WP_PATH/wp-content/debug.log"
+rm -f "$WP_PATH/wp-content/debug.log" "$WP_PATH/wp-content/e2e-mail.log"
 wpc db reset --yes >/dev/null 2>&1 || wpc db create >/dev/null
 password() { openssl rand -hex 16; }
 ADMIN_PASS="$(password)"
@@ -109,6 +109,50 @@ JSON
 umask 022
 wpc rewrite structure '/%postname%/' >/dev/null
 wpc plugin activate devorbawp >/dev/null
+# WooCommerce, with the order tables (HPOS) on and the shop pages. The latest site copies it from
+# .dev/wp (bin/dev-setup.sh put it there). The wp65 site needs the minimum WooCommerce (8.9): the
+# WooCommerce of the dev install needs a newer WordPress than 6.5. It is copied from a local folder,
+# DEVORBA_WC_WP65_SOURCE (default: the extracted official 8.9.3 zip under .dev/downloads, never
+# downloaded here); without it the wp65 site runs without WooCommerce and woo.spec.js skips there.
+WC_SOURCE=""
+if [ "$SITE" = "latest" ]; then
+	[ -d "$ROOT/.dev/wp/wp-content/plugins/woocommerce" ] || { echo "Missing WooCommerce in .dev/wp: run bin/dev-setup.sh first." >&2; exit 1; }
+	WC_SOURCE="$ROOT/.dev/wp/wp-content/plugins/woocommerce"
+else
+	WC_WP65_SOURCE="${DEVORBA_WC_WP65_SOURCE:-$ROOT/.dev/downloads/woocommerce-8.9.3/extracted/woocommerce}"
+	if [ -f "$WC_WP65_SOURCE/woocommerce.php" ]; then
+		WC_SOURCE="$WC_WP65_SOURCE"
+	else
+		echo "No WooCommerce for the wp65 site ($WC_WP65_SOURCE missing; set DEVORBA_WC_WP65_SOURCE to an extracted WooCommerce 8.9): the WooCommerce tests skip there." >&2
+		rm -rf "$WP_PATH/wp-content/plugins/woocommerce"
+	fi
+fi
+if [ -n "$WC_SOURCE" ]; then
+	# The copy follows its source (a different DEVORBA_WC_WP65_SOURCE replaces it).
+	rsync -a --delete "$WC_SOURCE/" "$WP_PATH/wp-content/plugins/woocommerce/"
+	# WooCommerce's Russian translation, when bin/dev-setup.sh found it (the /ru/ pages and emails).
+	if [ -d "$ROOT/.dev/wp/wp-content/languages/plugins" ]; then
+		mkdir -p "$WP_PATH/wp-content/languages/plugins"
+		find "$ROOT/.dev/wp/wp-content/languages/plugins" -maxdepth 1 -name 'woocommerce-*' -exec cp {} "$WP_PATH/wp-content/languages/plugins/" \;
+	fi
+	# Installed in the activating request: the site lives inside the plugin's (symlinked) folder, so
+	# WordPress files WooCommerce's activation hook under a devorbawp/... basename and it never runs;
+	# the next request would install it on init, after WooCommerce already queried its tables.
+	wpc eval '$r = activate_plugin( "woocommerce/woocommerce.php" ); if ( is_wp_error( $r ) ) { WP_CLI::error( $r ); } WC_Install::install();' >/dev/null
+	wpc wc hpos status 2>/dev/null | grep -qiE 'HPOS enabled\??: *yes' || wpc wc hpos enable >/dev/null
+	wpc wc tool run install_pages --user=admin >/dev/null
+	# No setup wizard on the first admin screen, and the store open to visitors (a new install is
+	# "coming soon" otherwise).
+	wpc transient delete _wc_activation_redirect >/dev/null
+	wpc option update woocommerce_coming_soon no >/dev/null
+	# WooCommerce's own notice on its first request after the install (its cron schedules are
+	# translated at plugins_loaded); anything else logged still fails the setup below.
+	LOG="$WP_PATH/wp-content/debug.log"
+	if [ -f "$LOG" ]; then
+		grep -v 'Translation loading for the <code>woocommerce</code> domain was triggered too early' "$LOG" > "$LOG.tmp" || true
+		mv "$LOG.tmp" "$LOG"
+	fi
+fi
 wpc eval-file tests/e2e/setup.php >/dev/null
 # Activation and seeding must log nothing (each test checks the log again).
 if [ -s "$WP_PATH/wp-content/debug.log" ]; then

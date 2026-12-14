@@ -41,6 +41,25 @@ class Translations {
 				wp_cache_delete( self::group_key( (int) $group_id ), self::CACHE_GROUP );
 			}
 		}
+		/**
+		 * The language record of an element was written or deleted (set(), remove()).
+		 *
+		 * @param string $type Element type, e.g. post_page.
+		 * @param int    $id   Element id.
+		 */
+		do_action( 'devorba/translations/changed', $type, $id );
+	}
+
+	/**
+	 * Drop the cached rows of elements written without set() (Settings::backfill_language()).
+	 *
+	 * @param int[] $ids Element ids.
+	 */
+	public static function forget( string $type, array $ids ): void {
+		\DeVorba\Admin\Stats::forget();
+		foreach ( $ids as $id ) {
+			wp_cache_delete( self::row_key( $type, (int) $id ), self::CACHE_GROUP );
+		}
 	}
 
 	/**
@@ -173,16 +192,29 @@ class Translations {
 		if ( '' === $type || array() === $ids ) {
 			return;
 		}
+		// What is cached already is not read again (lists printed twice, terms read per post):
+		// the rows missing, then the groups of the cached rows that are missing.
+		$missing = array();
+		$groups  = array();
+		foreach ( $ids as $id ) {
+			$found  = false;
+			$cached = wp_cache_get( self::row_key( $type, $id ), self::CACHE_GROUP, false, $found );
+			if ( ! $found ) {
+				$missing[] = $id;
+			} elseif ( is_array( $cached ) ) {
+				$groups[] = (int) $cached['group_id'];
+			}
+		}
+		$ids   = $missing;
 		$table = Installer::table();
-		$rows  = $wpdb->get_results(
+		$rows  = array() === $ids ? array() : $wpdb->get_results(
 			$wpdb->prepare(
 				"SELECT id, group_id, element_type, element_id, lang, source_lang FROM {$table} WHERE element_type = %s AND element_id IN (" . implode( ',', array_fill( 0, count( $ids ), '%d' ) ) . ')', // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared,WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare
 				array_merge( array( $type ), $ids )
 			),
 			ARRAY_A
 		);
-		$found  = array();
-		$groups = array();
+		$found = array();
 		foreach ( (array) $rows as $row ) {
 			$found[ (int) $row['element_id'] ] = true;
 			$groups[]                           = (int) $row['group_id'];
@@ -204,7 +236,15 @@ class Translations {
 				wp_cache_set( self::row_key( $type, $id ), 0, self::CACHE_GROUP );
 			}
 		}
-		$groups = array_values( array_unique( $groups ) );
+		$need = array();
+		foreach ( array_unique( $groups ) as $group_id ) {
+			$found_group = false;
+			wp_cache_get( self::group_key( (int) $group_id ), self::CACHE_GROUP, false, $found_group );
+			if ( ! $found_group ) {
+				$need[] = (int) $group_id;
+			}
+		}
+		$groups = $need;
 		if ( array() === $groups ) {
 			return;
 		}

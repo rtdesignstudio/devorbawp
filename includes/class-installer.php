@@ -40,6 +40,10 @@ class Installer {
 				update_option( Plugin::RESCAN_NOTICE, 1, false );
 			}
 		}
+		// Schema 6 (WooCommerce, 0.7): language rows of the types translatable through the
+		// WooCommerce config, attribute labels, the one-time stock alignment of 0.6.x translations
+		// and the group review figures. Queued, it runs once WooCommerce is loaded.
+		Integrations\Woocommerce\Upgrade::migrate( $from );
 	}
 
 	public static function install(): void {

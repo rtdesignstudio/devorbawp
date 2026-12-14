@@ -2,14 +2,14 @@
 # This file is distributed under the GPL-2.0-or-later.
 msgid ""
 msgstr ""
-"Project-Id-Version: DeVorbaWP 0.6.0\n"
+"Project-Id-Version: DeVorbaWP 0.7.0\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/RTranslate\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-11T11:59:38+00:00\n"
+"POT-Creation-Date: 2026-12-14T11:57:05+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: devorba\n"
@@ -529,16 +529,16 @@ msgstr ""
 #: includes/admin/class-admin.php:236
 #: includes/core/class-duplicator.php:93
 #: includes/core/class-duplicator.php:163
-#: includes/core/class-duplicator.php:309
-#: includes/core/class-duplicator.php:344
+#: includes/core/class-duplicator.php:325
+#: includes/core/class-duplicator.php:360
 msgid "A translation in this language already exists."
 msgstr ""
 
 #: includes/admin/class-admin.php:237
 #: includes/core/class-duplicator.php:85
 #: includes/core/class-duplicator.php:90
-#: includes/core/class-duplicator.php:301
-#: includes/core/class-duplicator.php:306
+#: includes/core/class-duplicator.php:317
+#: includes/core/class-duplicator.php:322
 #: includes/functions.php:189
 #: includes/functions.php:196
 msgid "This content cannot be translated."
@@ -546,7 +546,7 @@ msgstr ""
 
 #: includes/admin/class-admin.php:238
 #: includes/core/class-duplicator.php:81
-#: includes/core/class-duplicator.php:297
+#: includes/core/class-duplicator.php:313
 msgid "The language is not active."
 msgstr ""
 
@@ -560,7 +560,7 @@ msgstr ""
 #: src/admin/screens/overview.js:122
 #: src/admin/screens/strings.js:947
 #: src/admin/screens/strings.js:1076
-#: src/admin/settings/advanced.js:157
+#: src/admin/settings/advanced.js:323
 msgid "Strings"
 msgstr ""
 
@@ -1236,60 +1236,60 @@ msgstr ""
 msgid "Nothing was saved. A value is not one of the allowed choices."
 msgstr ""
 
-#: includes/admin/class-rest.php:483
+#: includes/admin/class-rest.php:488
 msgid "Translations can only be installed for an active language."
 msgstr ""
 
-#: includes/admin/class-rest.php:547
+#: includes/admin/class-rest.php:553
 msgid "There is no such source of strings."
 msgstr ""
 
-#: includes/admin/class-rest.php:638
-#: includes/admin/class-rest.php:705
+#: includes/admin/class-rest.php:682
+#: includes/admin/class-rest.php:749
 msgid "This language is not active."
 msgstr ""
 
-#: includes/admin/class-rest.php:699
+#: includes/admin/class-rest.php:743
 msgid "This string does not exist (any more)."
 msgstr ""
 
-#: includes/admin/class-rest.php:791
+#: includes/admin/class-rest.php:835
 msgid "This plugin is a single file outside a folder and cannot be scanned."
 msgstr ""
 
-#: includes/admin/class-rest.php:796
+#: includes/admin/class-rest.php:840
 msgid "Only the active theme or an installed plugin can be scanned."
 msgstr ""
 
-#: includes/admin/class-rest.php:801
+#: includes/admin/class-rest.php:845
 #: src/admin/strings/tools-menu.js:334
 msgid "The scan failed."
 msgstr ""
 
-#: includes/admin/class-rest.php:824
-#: includes/admin/class-rest.php:898
+#: includes/admin/class-rest.php:868
+#: includes/admin/class-rest.php:942
 msgid "Choose a domain with registered strings and an active language."
 msgstr ""
 
-#: includes/admin/class-rest.php:893
+#: includes/admin/class-rest.php:937
 msgid "Choose a .po file to import."
 msgstr ""
 
-#: includes/admin/class-rest.php:894
+#: includes/admin/class-rest.php:938
 #: src/admin/strings/tools-menu.js:168
 msgid "The file could not be uploaded."
 msgstr ""
 
-#: includes/admin/class-rest.php:895
+#: includes/admin/class-rest.php:939
 #: src/admin/strings/tools-menu.js:178
 msgid "The file is larger than 2 MB."
 msgstr ""
 
-#: includes/admin/class-rest.php:896
+#: includes/admin/class-rest.php:940
 msgid "Only .po files can be imported."
 msgstr ""
 
-#: includes/admin/class-rest.php:897
+#: includes/admin/class-rest.php:941
 msgid "The file is not a valid PO file."
 msgstr ""
 
@@ -1386,15 +1386,17 @@ msgid "To use it, turn on %s in DeVorbaWP → Settings → Advanced."
 msgstr ""
 
 #: includes/admin/class-upgrade-notices.php:76
-#: src/admin/settings/advanced.js:124
+#: src/admin/settings/advanced.js:274
 msgid "Fill empty option fields from the default language"
 msgstr ""
 
 #: includes/admin/class-upgrade-notices.php:78
+#: includes/integrations/woocommerce/class-upgrade.php:792
 msgid "Got it, hide this notice"
 msgstr ""
 
 #: includes/admin/class-upgrade-notices.php:88
+#: includes/integrations/woocommerce/class-upgrade.php:803
 msgid "Sorry, you are not allowed to do that."
 msgstr ""
 
@@ -1465,20 +1467,20 @@ msgid "The DeVorbaWP update was stopped: the folder of the package could not be 
 msgstr ""
 
 #. translators: 1: new post id, 2: language code.
-#: includes/cli/class-duplicate-command.php:67
+#: includes/cli/class-duplicate-command.php:69
 #, php-format
 msgid "Created the translation %1$d (%2$s)."
 msgstr ""
 
-#: includes/cli/class-duplicate-command.php:76
+#: includes/cli/class-duplicate-command.php:78
 msgid "The post id must be a positive number."
 msgstr ""
 
-#: includes/cli/class-duplicate-command.php:80
+#: includes/cli/class-duplicate-command.php:82
 msgid "Missing --lang."
 msgstr ""
 
-#: includes/cli/class-duplicate-command.php:84
+#: includes/cli/class-duplicate-command.php:86
 msgid "The status must be draft, pending, private or publish."
 msgstr ""
 
@@ -1601,7 +1603,7 @@ msgid "FAIL"
 msgstr ""
 
 #: includes/cli/class-import-command.php:582
-#: src/admin/settings/advanced.js:111
+#: src/admin/settings/advanced.js:261
 msgid "Links"
 msgstr ""
 
@@ -1636,7 +1638,7 @@ msgstr ""
 #: includes/cli/class-import-command.php:597
 #: includes/cli/class-import-command.php:599
 #: includes/cli/class-import-command.php:600
-#: src/admin/settings/advanced.js:121
+#: src/admin/settings/advanced.js:271
 msgid "Custom fields"
 msgstr ""
 
@@ -1804,6 +1806,7 @@ msgstr ""
 #: includes/core/class-blocks.php:220
 #: includes/core/class-switcher.php:227
 #: includes/core/class-switcher.php:230
+#: includes/integrations/woocommerce/class-orders.php:218
 #: src/admin/screens/strings.js:1223
 #: src/admin/settings/switcher-site-preview.js:188
 #: src/admin/settings/switcher-site-preview.js:206
@@ -2732,36 +2735,128 @@ msgstr ""
 msgid "Switch to:"
 msgstr ""
 
+#: includes/integrations/woocommerce/class-admin.php:235
+#: includes/integrations/woocommerce/class-admin.php:282
+msgid "Edited in the original product."
+msgstr ""
+
+#: includes/integrations/woocommerce/class-admin.php:236
+#: includes/integrations/woocommerce/class-admin.php:283
+msgid "Open the original"
+msgstr ""
+
+#: includes/integrations/woocommerce/class-orders.php:151
+#: includes/integrations/woocommerce/class-orders.php:163
+msgid "Order language"
+msgstr ""
+
+#: includes/integrations/woocommerce/class-orders.php:169
+msgid "Emails and links to this order use this language."
+msgstr ""
+
+#. translators: %s: language name.
+#: includes/integrations/woocommerce/class-pages.php:567
+#, php-format
+msgid "Translate the WooCommerce pages (Cart, Checkout…) into %s."
+msgstr ""
+
+#: includes/integrations/woocommerce/class-texts.php:92
+#: includes/integrations/woocommerce/class-texts.php:170
+#: includes/integrations/woocommerce/class-texts.php:190
+msgid "WooCommerce → Settings"
+msgstr ""
+
+#. translators: %s: a WooCommerce settings section, e.g. "Payments → Cash on delivery".
+#: includes/integrations/woocommerce/class-texts.php:147
+#, php-format
+msgid "WooCommerce → Settings → %s"
+msgstr ""
+
+#: includes/integrations/woocommerce/class-texts.php:148
+msgid "Payments"
+msgstr ""
+
+#: includes/integrations/woocommerce/class-texts.php:149
+msgid "Shipping"
+msgstr ""
+
+#: includes/integrations/woocommerce/class-texts.php:150
+msgid "Emails"
+msgstr ""
+
+#: includes/integrations/woocommerce/class-texts.php:152
+msgid "Accounts & Privacy"
+msgstr ""
+
+#: includes/integrations/woocommerce/class-texts.php:155
+#: src/admin/settings/advanced.js:356
+msgid "Advanced"
+msgstr ""
+
+#: includes/integrations/woocommerce/class-texts.php:158
+msgid "Tax"
+msgstr ""
+
+#: includes/integrations/woocommerce/class-texts.php:161
+msgid "General"
+msgstr ""
+
+#: includes/integrations/woocommerce/class-texts.php:167
+msgid "Appearance → Customize → WooCommerce → Store Notice"
+msgstr ""
+
+#. translators: %d: number of products not listed.
+#: includes/integrations/woocommerce/class-upgrade.php:760
+#, php-format
+msgid "and %d more"
+msgstr ""
+
+#: includes/integrations/woocommerce/class-upgrade.php:778
+msgid "DeVorbaWP aligned the stock of your translated products."
+msgstr ""
+
+#. translators: %d: number of products and variations.
+#: includes/integrations/woocommerce/class-upgrade.php:782
+#, php-format
+msgid "The stock of %d product or variation was different in its translations. Each translation now has the smallest stock of its group, so nothing is sold beyond what is in stock. Check it and correct it by hand if needed; the old value is kept in the custom field _devorba_stock_before_align."
+msgid_plural "The stock of %d products and variations was different in their translations. Each translation now has the smallest stock of its group, so nothing is sold beyond what is in stock. Check them and correct them by hand if needed; the old values are kept in the custom field _devorba_stock_before_align."
+msgstr[0] ""
+msgstr[1] ""
+
+#: includes/integrations/woocommerce/class-upgrade.php:789
+msgid "Some translated products have variations that match no variation of the original product. They were left as they are, with a stock of their own: delete them or make their attributes match the original."
+msgstr ""
+
 #: includes/strings/class-safe-text.php:82
 msgid "The translation was not saved: it contains a quote (\"), < or > that the original text does not have. Your account cannot add HTML to translations."
 msgstr ""
 
-#: includes/strings/class-sources.php:111
+#: includes/strings/class-sources.php:115
 msgid "Theme"
 msgstr ""
 
-#: includes/strings/class-sources.php:112
+#: includes/strings/class-sources.php:116
 msgid "WordPress"
 msgstr ""
 
-#: includes/strings/class-sources.php:113
+#: includes/strings/class-sources.php:117
 msgid "Plugins"
 msgstr ""
 
-#: includes/strings/class-sources.php:114
+#: includes/strings/class-sources.php:118
 msgid "Other"
 msgstr ""
 
-#: includes/strings/class-sources.php:307
+#: includes/strings/class-sources.php:311
 msgid "WordPress core"
 msgstr ""
 
-#: includes/strings/class-sources.php:313
+#: includes/strings/class-sources.php:317
 msgid "Site settings"
 msgstr ""
 
 #. translators: %s: plugin name.
-#: includes/strings/class-sources.php:378
+#: includes/strings/class-sources.php:382
 #, php-format
 msgid "%s (inactive)"
 msgstr ""
@@ -3031,7 +3126,7 @@ msgstr ""
 
 #: src/admin/screens/strings.js:739
 #: src/admin/screens/strings.js:751
-#: src/admin/strings/editor-panel.js:209
+#: src/admin/strings/editor-panel.js:221
 msgid "Check your connection and try again."
 msgstr ""
 
@@ -3160,7 +3255,7 @@ msgstr ""
 
 #. translators: %s: a language name.
 #: src/admin/screens/strings.js:1231
-#: src/admin/strings/editor-panel.js:227
+#: src/admin/strings/editor-panel.js:239
 #, js-format
 msgid "%s (default language)"
 msgstr ""
@@ -3171,7 +3266,7 @@ msgid "Search originals and translations"
 msgstr ""
 
 #: src/admin/screens/strings.js:1273
-#: src/admin/strings/editor-panel.js:140
+#: src/admin/strings/editor-panel.js:148
 msgid "Start with the first untranslated"
 msgstr ""
 
@@ -3196,7 +3291,7 @@ msgid "Clear selection"
 msgstr ""
 
 #: src/admin/screens/strings.js:1330
-#: src/admin/strings/editor-panel.js:348
+#: src/admin/strings/editor-panel.js:360
 msgid "Translate the string"
 msgstr ""
 
@@ -3213,168 +3308,231 @@ msgid_plural "Delete %d strings and their translations? This cannot be undone."
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/admin/settings/advanced.js:98
+#: src/admin/settings/advanced.js:114
+msgid "Another resync is running. Try again when it is done."
+msgstr ""
+
+#: src/admin/settings/advanced.js:129
+msgid "Nothing to resync: no product has a translation yet."
+msgstr ""
+
+#: src/admin/settings/advanced.js:133
+msgid "The resync is finished."
+msgstr ""
+
+#. translators: %d: number of products.
+#: src/admin/settings/advanced.js:139
+#, js-format
+msgid "Done: %d product resynced."
+msgid_plural "Done: %d products resynced."
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: 1: products resynced so far, 2: all products to resync.
+#: src/admin/settings/advanced.js:153
+#, js-format
+msgid "Resynced %1$d of %2$d product…"
+msgid_plural "Resynced %1$d of %2$d products…"
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/admin/settings/advanced.js:169
+msgid "The products could not be resynced. Try again."
+msgstr ""
+
+#: src/admin/settings/advanced.js:181
+msgid "Saves every original product again, so its translations get the copied fields (prices, SKU, stock settings), the missing variations and the store lookup data. Translations made before WooCommerce support are repaired this way; the texts of the translations are kept."
+msgstr ""
+
+#: src/admin/settings/advanced.js:193
+msgid "Continue the resync"
+msgstr ""
+
+#: src/admin/settings/advanced.js:203
+msgid "Start again"
+msgstr ""
+
+#: src/admin/settings/advanced.js:204
+msgid "Resync products"
+msgstr ""
+
+#: src/admin/settings/advanced.js:248
 msgid "Search engines"
 msgstr ""
 
-#: src/admin/settings/advanced.js:101
+#: src/admin/settings/advanced.js:251
 msgid "Tell search engines about translations (hreflang)"
 msgstr ""
 
-#: src/admin/settings/advanced.js:105
+#: src/admin/settings/advanced.js:255
 msgid "Each page lists the addresses of its translations in its head (hreflang alternate links), so search engines show visitors the page in their language."
 msgstr ""
 
-#: src/admin/settings/advanced.js:114
+#: src/admin/settings/advanced.js:264
 msgid "Adjust links to the current language"
 msgstr ""
 
-#: src/admin/settings/advanced.js:115
+#: src/admin/settings/advanced.js:265
 msgid "On the site, links that themes and plugins build to a page in another language point to its translation in the language being read, when there is one. Custom field links and links in field text follow too."
 msgstr ""
 
-#: src/admin/settings/advanced.js:128
+#: src/admin/settings/advanced.js:278
 msgid "ACF and SCF options pages: on the site, a field that has no value in a language shows the value of the default language. Nothing is copied. A field can opt out with its setting “Leave empty in other languages”."
 msgstr ""
 
-#: src/admin/settings/advanced.js:134
+#: src/admin/settings/advanced.js:284
 msgid "Compatibility"
 msgstr ""
 
-#: src/admin/settings/advanced.js:137
+#: src/admin/settings/advanced.js:287
 #: src/admin/settings/switcher.js:447
 msgid "WPML compatibility"
 msgstr ""
 
-#: src/admin/settings/advanced.js:138
+#: src/admin/settings/advanced.js:288
 msgid "Themes and plugins written for WPML keep working: DeVorbaWP answers the WPML functions and hooks they use, and prints the language switcher they ask for. Turn it off only when nothing on the site uses them."
 msgstr ""
 
-#: src/admin/settings/advanced.js:144
+#: src/admin/settings/advanced.js:294
 msgid "Deleting"
 msgstr ""
 
-#: src/admin/settings/advanced.js:147
+#: src/admin/settings/advanced.js:297
 msgid "Delete translations together with the original"
 msgstr ""
 
-#: src/admin/settings/advanced.js:151
+#: src/admin/settings/advanced.js:301
 msgid "Moving any version of a post to the trash, restoring it or deleting it permanently does the same to all its translations."
 msgstr ""
 
-#: src/admin/settings/advanced.js:160
+#: src/admin/settings/advanced.js:308
+#: src/admin/settings/content.js:484
+msgid "WooCommerce"
+msgstr ""
+
+#: src/admin/settings/advanced.js:315
+msgid "Resync products becomes available once a second language is active."
+msgstr ""
+
+#: src/admin/settings/advanced.js:326
 msgid "Register strings automatically while pages are viewed"
 msgstr ""
 
-#: src/admin/settings/advanced.js:164
+#: src/admin/settings/advanced.js:330
 msgid "The texts of the text domains below are added to Strings when a page that shows them is viewed, so texts a scan cannot find can be translated too."
 msgstr ""
 
-#: src/admin/settings/advanced.js:172
+#: src/admin/settings/advanced.js:338
 msgid "Text domains to register"
 msgstr ""
 
-#: src/admin/settings/advanced.js:173
+#: src/admin/settings/advanced.js:339
 msgid "One per line, or separated by commas. For example the text domain of the theme."
 msgstr ""
 
-#: src/admin/settings/advanced.js:190
-msgid "Advanced"
-msgstr ""
-
-#: src/admin/settings/advanced.js:192
+#: src/admin/settings/advanced.js:358
 msgid "Search engines, links, compatibility with WPML, deleting translations and registering strings."
 msgstr ""
 
-#: src/admin/settings/content.js:146
+#: src/admin/settings/content.js:184
 msgid "The language configuration file (wpml-config.xml) of the theme or a plugin sets it as translated."
 msgstr ""
 
-#: src/admin/settings/content.js:150
+#: src/admin/settings/content.js:188
 msgid "The language configuration file (wpml-config.xml) of the theme or a plugin sets it as not translated."
 msgstr ""
 
-#: src/admin/settings/content.js:213
+#. translators: %s: a post type name, e.g. Products.
+#: src/admin/settings/content.js:203
+#, js-format
+msgid "It follows %s: translated when they are translated."
+msgstr ""
+
+#: src/admin/settings/content.js:272
 msgid "It follows that file."
 msgstr ""
 
-#: src/admin/settings/content.js:220
+#: src/admin/settings/content.js:276
 msgid "This setting agrees with it."
 msgstr ""
 
-#: src/admin/settings/content.js:221
+#: src/admin/settings/content.js:277
 msgid "This setting overrides it."
 msgstr ""
 
-#: src/admin/settings/content.js:224
+#: src/admin/settings/content.js:280
 msgid "Translated: each item can have a version in every language."
 msgstr ""
 
-#: src/admin/settings/content.js:229
+#: src/admin/settings/content.js:285
 msgid "Not translated: its items are the same in every language."
 msgstr ""
 
 #. translators: %s: a post type or taxonomy name.
-#: src/admin/settings/content.js:276
+#: src/admin/settings/content.js:332
 #, js-format
 msgid "Override the configuration for %s"
 msgstr ""
 
 #. translators: %s: a post type or taxonomy name.
-#: src/admin/settings/content.js:284
+#: src/admin/settings/content.js:340
 #, js-format
 msgid "Follow the configuration for %s"
 msgstr ""
 
-#: src/admin/settings/content.js:300
+#: src/admin/settings/content.js:356
 msgid "Override the configuration"
 msgstr ""
 
-#: src/admin/settings/content.js:301
+#: src/admin/settings/content.js:357
 msgid "Follow the configuration"
 msgstr ""
 
-#: src/admin/settings/content.js:306
+#: src/admin/settings/content.js:362
 msgid "Translated URL slug"
 msgstr ""
 
 #. translators: %s: a post type or taxonomy slug.
-#: src/admin/settings/content.js:310
+#: src/admin/settings/content.js:366
 #, js-format
 msgid "The part of the address that names this type, “%s” in the default language. Leave it empty to keep the same slug."
 msgstr ""
 
 #. translators: 1: a post type or taxonomy name, 2: a language name.
-#: src/admin/settings/content.js:339
+#: src/admin/settings/content.js:395
 #, js-format
 msgid "Slug of %1$s in %2$s"
 msgstr ""
 
-#: src/admin/settings/content.js:370
+#: src/admin/settings/content.js:462
 msgid "Content types"
 msgstr ""
 
-#: src/admin/settings/content.js:371
+#: src/admin/settings/content.js:463
 msgid "Pages, posts and the types added by the theme or plugins."
 msgstr ""
 
-#: src/admin/settings/content.js:377
+#: src/admin/settings/content.js:473
 msgid "Taxonomies"
 msgstr ""
 
-#: src/admin/settings/content.js:378
+#: src/admin/settings/content.js:474
 msgid "Categories, tags and the other ways of grouping content."
 msgstr ""
 
-#: src/admin/settings/content.js:387
+#: src/admin/settings/content.js:485
+msgid "Products, their categories, tags and attributes. Variations follow their product; shipping classes and coupons are the same in every language."
+msgstr ""
+
+#: src/admin/settings/content.js:498
 msgid "Turn on translation for what should have a version in each language. What is not translated is the same in every language."
 msgstr ""
 
-#: src/admin/settings/content.js:430
+#: src/admin/settings/content.js:540
 msgid "Content"
 msgstr ""
 
-#: src/admin/settings/content.js:432
+#: src/admin/settings/content.js:542
 msgid "Which content types and taxonomies are translated, and their translated URL slugs."
 msgstr ""
 
@@ -3958,6 +4116,7 @@ msgid "What is copied from an original to its translations when you save it."
 msgstr ""
 
 #: src/admin/strings/display-menu.js:39
+#: src/admin/strings/editor-panel.js:178
 #: src/admin/strings/list.js:159
 msgid "Original"
 msgstr ""
@@ -3979,75 +4138,75 @@ msgstr ""
 msgid "Display options"
 msgstr ""
 
-#: src/admin/strings/editor-panel.js:128
+#: src/admin/strings/editor-panel.js:136
 msgid "Choose a string in the list to translate it."
 msgstr ""
 
 #. translators: %s: a language name.
-#: src/admin/strings/editor-panel.js:166
+#: src/admin/strings/editor-panel.js:175
 #, js-format
 msgid "Original (%s)"
 msgstr ""
 
-#: src/admin/strings/editor-panel.js:175
+#: src/admin/strings/editor-panel.js:185
 msgid "Context"
 msgstr ""
 
-#: src/admin/strings/editor-panel.js:179
+#: src/admin/strings/editor-panel.js:189
 #: src/admin/strings/tools-menu.js:207
 msgid "Text domain"
 msgstr ""
 
-#: src/admin/strings/editor-panel.js:183
+#: src/admin/strings/editor-panel.js:193
 msgid "Where it appears"
 msgstr ""
 
-#: src/admin/strings/editor-panel.js:194
+#: src/admin/strings/editor-panel.js:206
 msgid "Not known: the string was registered while pages were viewed."
 msgstr ""
 
-#: src/admin/strings/editor-panel.js:204
+#: src/admin/strings/editor-panel.js:216
 msgid "Not saved."
 msgstr ""
 
 #. translators: %s: the reason, e.g. "You are probably offline."
-#: src/admin/strings/editor-panel.js:207
+#: src/admin/strings/editor-panel.js:219
 #, js-format
 msgid "Not saved: %s"
 msgstr ""
 
-#: src/admin/strings/editor-panel.js:214
+#: src/admin/strings/editor-panel.js:226
 msgid "Your translation is still in the field."
 msgstr ""
 
-#: src/admin/strings/editor-panel.js:247
+#: src/admin/strings/editor-panel.js:259
 msgid "Empty: the translation will be removed when you save."
 msgstr ""
 
 #. translators: %s: a translated text.
-#: src/admin/strings/editor-panel.js:258
+#: src/admin/strings/editor-panel.js:270
 #, js-format
 msgid "Translated by the plugin or theme’s own file: “%s”. A translation saved here replaces it."
 msgstr ""
 
-#: src/admin/strings/editor-panel.js:268
+#: src/admin/strings/editor-panel.js:280
 msgid "A translation into the default language replaces the original text on pages in that language."
 msgstr ""
 
-#: src/admin/strings/editor-panel.js:309
+#: src/admin/strings/editor-panel.js:321
 msgid "Save"
 msgstr ""
 
-#: src/admin/strings/editor-panel.js:317
+#: src/admin/strings/editor-panel.js:329
 msgid "Next untranslated"
 msgstr ""
 
-#: src/admin/strings/editor-panel.js:321
+#: src/admin/strings/editor-panel.js:333
 msgid "Next untranslated and Ctrl+Enter (⌘+Enter on a Mac) save your changes first."
 msgstr ""
 
 #. translators: %s: the reason, e.g. "You are probably offline."
-#: src/admin/strings/editor-panel.js:356
+#: src/admin/strings/editor-panel.js:368
 #, js-format
 msgid "The next untranslated string could not be loaded: %s"
 msgstr ""

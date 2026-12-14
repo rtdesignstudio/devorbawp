@@ -330,10 +330,32 @@ class SettingsCatalog {
 	 * Public post types and taxonomies handled on the Content section: [ kind => [ name => object ] ].
 	 */
 	public static function content_objects(): array {
-		return array(
+		$objects = array(
 			'post_types' => get_post_types( array( 'public' => true ), 'objects' ),
 			'taxonomies' => get_taxonomies( array( 'public' => true ), 'objects' ),
 		);
+		/**
+		 * The post types and taxonomies of the Content section: integrations add types that are
+		 * not public (WooCommerce attributes) or drop types that stay shared.
+		 *
+		 * @param array $objects [ 'post_types' => name => WP_Post_Type, 'taxonomies' => name => WP_Taxonomy ].
+		 */
+		$filtered = apply_filters( 'devorba/content_objects', $objects );
+		return is_array( $filtered ) && isset( $filtered['post_types'], $filtered['taxonomies'] ) ? $filtered : $objects;
+	}
+
+	/**
+	 * The URL base of a post type or taxonomy as visitors see it (product_cat: product-category),
+	 * or its name when it has none.
+	 *
+	 * @param \WP_Post_Type|\WP_Taxonomy $object
+	 */
+	public static function url_base( $object ): string {
+		$rewrite = isset( $object->rewrite ) ? $object->rewrite : false;
+		if ( is_array( $rewrite ) && isset( $rewrite['slug'] ) && '' !== trim( (string) $rewrite['slug'], '/ ' ) ) {
+			return trim( (string) $rewrite['slug'], '/ ' );
+		}
+		return (string) $object->name;
 	}
 
 	/**
@@ -621,13 +643,27 @@ class SettingsCatalog {
 		foreach ( array( 'post_types', 'taxonomies' ) as $group ) {
 			$lists[ $group ] = array();
 			foreach ( $objects[ $group ] as $name => $object ) {
-				$name              = (string) $name;
-				$lists[ $group ][] = array(
+				$name  = (string) $name;
+				$entry = array(
 					'name'    => $name,
 					'label'   => (string) $object->labels->name,
 					'rewrite' => ! empty( $object->rewrite ),
 					'config'  => isset( $config[ $group ][ $name ] ) ? ( empty( $config[ $group ][ $name ] ) ? 0 : 1 ) : null,
+					// What the screen shows next to the label: the URL base, not the type name.
+					'slug'    => self::url_base( $object ),
+					// A heading of its own on the screen ('' = the post types or taxonomies list).
+					'group'   => '',
 				);
+				/**
+				 * A type of the Content section: integrations set its group ('woocommerce') and
+				 * the post type it follows while it has no setting of its own ('follows').
+				 *
+				 * @param array  $entry  name, label, rewrite, config, slug, group.
+				 * @param string $group  post_types or taxonomies.
+				 * @param string $name   Type name.
+				 */
+				$entry             = apply_filters( 'devorba/content_entry', $entry, $group, $name );
+				$lists[ $group ][] = $entry;
 			}
 		}
 		$fields = self::field_entries( self::meta_keys() );
@@ -641,6 +677,10 @@ class SettingsCatalog {
 			'languages'  => $languages,
 			'postTypes'  => $lists['post_types'],
 			'taxonomies' => $lists['taxonomies'],
+			// Settings → Advanced shows "Resync products" (DeVorba\Integrations\Woocommerce\Upgrade).
+			'woocommerce' => class_exists( 'WooCommerce' ),
+			// A resync stopped before the end: the button offers to continue it.
+			'woocommerceResume' => class_exists( 'WooCommerce' ) && \DeVorba\Integrations\Woocommerce\Upgrade::resync_unfinished(),
 			'fields'     => array(
 				'keys'      => $fields,
 				'truncated' => self::keys_truncated(),

@@ -136,10 +136,33 @@ class Sync {
 	 * @param string    $meta_key
 	 */
 	public static function record_meta( $meta_id, $object_id, $meta_key ): void {
-		if ( self::recording( $object_id ) ) {
+		// A key in "ignore" mode is never propagated (counters owned by an integration, such as
+		// WooCommerce stock, sales and rating figures, or the editor's lock): recording it would
+		// only make the next save of the original refresh every translation for nothing.
+		// _wp_page_template follows the template sync setting, not its field mode.
+		if ( self::recording( $object_id ) && ( '_wp_page_template' === (string) $meta_key || 'ignore' !== self::field_mode( (string) $meta_key, (int) $object_id ) ) ) {
 			self::touch( (int) $object_id );
 			self::$dirty[ (int) $object_id ]['meta'][ (string) $meta_key ] = true;
 		}
+	}
+
+	/**
+	 * Sync the original $post_id to its translations as a save that changed every one of its
+	 * custom fields would (repair tools such as the WooCommerce resync): the copied fields are
+	 * written again and devorba/synced fires for each translation. Nothing for a translation.
+	 */
+	public static function resync( int $post_id ): void {
+		if ( ! self::recording( $post_id ) ) {
+			return;
+		}
+		$keys = array_keys( (array) get_post_meta( $post_id ) );
+		self::touch( $post_id );
+		// Without a custom field the save still reaches the translations (devorba/synced).
+		self::$dirty[ $post_id ]['meta']['_devorba_resync'] = true;
+		foreach ( $keys as $key ) {
+			self::$dirty[ $post_id ]['meta'][ (string) $key ] = true;
+		}
+		self::on_save( $post_id );
 	}
 
 	/**
@@ -184,6 +207,19 @@ class Sync {
 	}
 
 	private static function mark_terms( int $post_id, string $taxonomy, array $tt_ids, string $op ): void {
+		if ( ! $tt_ids ) {
+			return;
+		}
+		/**
+		 * Filters the terms whose assignment change on a post is recorded for sync: an integration
+		 * drops the terms it keeps in step itself (WooCommerce's "outofstock" visibility follows
+		 * the shared stock), so the change does not make the original refresh its translations.
+		 *
+		 * @param int[]  $tt_ids   Term taxonomy ids added or removed.
+		 * @param int    $post_id
+		 * @param string $taxonomy
+		 */
+		$tt_ids = (array) apply_filters( 'devorba/sync/record_terms', $tt_ids, $post_id, $taxonomy );
 		if ( ! $tt_ids ) {
 			return;
 		}
@@ -260,6 +296,15 @@ class Sync {
 				$target = get_post( $member_id );
 				if ( $target instanceof \WP_Post ) {
 					self::sync_member( $post, $target, (string) $lang, $fields, $changes );
+					/**
+					 * Fires after the changes of a save of the original were applied to one of its
+					 * translations (still inside Sync: writes made here are not recorded as changes).
+					 *
+					 * @param int    $target_id The translation.
+					 * @param int    $source_id The original that was saved.
+					 * @param string $lang      Language of the translation.
+					 */
+					do_action( 'devorba/synced', $target->ID, $post->ID, (string) $lang );
 				}
 			}
 		} finally {
@@ -473,7 +518,7 @@ class Sync {
 	 * Make the values of $key on the target equal to those on the source.
 	 */
 	private static function mirror_meta( int $source_id, int $target_id, string $key, string $lang, bool $filter ): void {
-		$values = (array) get_post_meta( $source_id, $key, false );
+		$values = Duplicator::source_meta( $source_id, $key );
 		if ( $filter ) {
 			foreach ( $values as $i => $value ) {
 				$values[ $i ] = Duplicator::filter_meta_value( $value, $key, $source_id, $target_id, $lang );

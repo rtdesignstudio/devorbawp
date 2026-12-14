@@ -34,6 +34,7 @@ class DuplicateCommand {
 	 *
 	 * The copy keeps the content, custom fields, terms (translated, created when missing) and
 	 * featured image of the original, and is linked to it as the translation in that language.
+	 * A WooCommerce product is duplicated with its variations.
 	 *
 	 * ## OPTIONS
 	 *
@@ -53,6 +54,7 @@ class DuplicateCommand {
 	 *
 	 *     wp devorba duplicate 42 --lang=en
 	 *     wp devorba duplicate 42 --lang=ru --status=publish
+	 *     wp devorba duplicate 97 --lang=en   # a variable product: the en product with its variations
 	 *
 	 * @param array $args       Positional arguments.
 	 * @param array $assoc_args Flags.

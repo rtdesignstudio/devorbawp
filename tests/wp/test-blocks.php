@@ -97,7 +97,8 @@ function test_block_template_file_template_untouched() {
 	devorba_test_go( home_url_raw( '/en/' ) );
 	$all = get_block_templates( array(), 'wp_template' );
 	foreach ( $all as $t ) {
-		devorba_assert( 'theme' === $t->source || 'custom' === $t->source, 'templates still come through' );
+		// plugin: templates of an active plugin (WooCommerce).
+		devorba_assert( in_array( $t->source, array( 'theme', 'custom', 'plugin' ), true ), 'templates still come through' );
 	}
 	devorba_assert_eq( count( $all ), count( array_unique( array_map( function ( $t ) { return $t->id; }, $all ) ) ), 'no duplicate ids' );
 }

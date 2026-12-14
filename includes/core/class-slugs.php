@@ -13,6 +13,14 @@
  * slug and is not published gets one the same way. A slug set by hand is never replaced, and
  * saves made by Sync or the Duplicator never rename.
  *
+ * Slug of a translated term: a duplicate gets {slug}-{lang}, recorded as automatic in the term
+ * meta AUTO_SLUG_META. Once, while it is automatic and the term is not public yet (count 0: no
+ * published content uses it), the first update that renames the term (to a name other than the
+ * original's) without sending another slug gives it a slug made from the new name, unique in its
+ * taxonomy whatever the language (devorba/term_slug_changed fires); the marker is then removed, so
+ * a later rename keeps the slug. A term used by published content and a slug set by hand are
+ * never renamed, so existing addresses never break.
+ *
  * Uniqueness (wp_unique_post_slug): when core had to change a slug, the change is
  * recomputed among the posts of the same language only (same post type and, for
  * hierarchical types, same parent, exactly as core). Reserved slugs (feeds, embed,
@@ -62,6 +70,13 @@ class Slugs {
 	 */
 	private static $pending_auto = array();
 
+	/**
+	 * Slugs given by translation_term_slug() in a term update not finished yet: term id => old slug.
+	 *
+	 * @var array
+	 */
+	private static $pending_terms = array();
+
 	public static function init(): void {
 		add_filter( 'wp_unique_post_slug', array( __CLASS__, 'filter_unique_post_slug' ), 10, 6 );
 		add_filter( 'wp_insert_post_data', array( __CLASS__, 'translation_slug' ), 20, 2 );
@@ -69,6 +84,132 @@ class Slugs {
 		add_action( 'transition_post_status', array( __CLASS__, 'record_published' ), 10, 3 );
 		add_action( 'parse_query', array( __CLASS__, 'on_parse_query' ), 20 );
 		add_filter( 'old_slug_redirect_post_id', array( __CLASS__, 'filter_old_slug_redirect_post_id' ) );
+		add_filter( 'wp_update_term_data', array( __CLASS__, 'translation_term_slug' ), 10, 4 );
+		// Before other edited_term listeners (WooCommerce updates the variations there).
+		add_action( 'edited_term', array( __CLASS__, 'record_term_slug' ), 5, 3 );
+	}
+
+	/*
+	 * ------------------------------------------------------------------
+	 * Slug of a translated term: follows its name while automatic.
+	 * ------------------------------------------------------------------
+	 */
+
+	/**
+	 * wp_update_term_data: a translated term whose slug is still the automatic one (AUTO_SLUG_META,
+	 * set by the Duplicator: {slug}-{lang}), not used by published content (count 0), and whose
+	 * update does not send another slug gets, once, a slug made from its new name when that name
+	 * differs from the original's: unique in its taxonomy, whatever the language. A slug set by hand
+	 * is never replaced; the original never changes.
+	 *
+	 * @param array  $data     name, slug, term_group (unslashed).
+	 * @param int    $term_id
+	 * @param string $taxonomy
+	 * @param array  $args     Arguments of wp_update_term(), merged with the stored term.
+	 * @return array
+	 */
+	public static function translation_term_slug( $data, $term_id, $taxonomy = '', $args = array() ) {
+		if ( ! is_array( $data ) || ! isset( $data['name'], $data['slug'] ) || Duplicator::running() ) {
+			return $data;
+		}
+		$taxonomy = (string) $taxonomy;
+		$term_id  = (int) $term_id;
+		if ( ! devorba_is_translatable_taxonomy( $taxonomy ) ) {
+			return $data;
+		}
+		$auto = (string) get_term_meta( $term_id, self::AUTO_SLUG_META, true );
+		// The stored term: the terms table is written after this filter.
+		$term = get_term( $term_id, $taxonomy );
+		if ( '' === $auto || ! $term instanceof \WP_Term || $term->slug !== $auto || (string) $data['slug'] !== $term->slug ) {
+			return $data; // Not automatic, changed by hand since, or another slug sent now.
+		}
+		if ( (int) $term->count > 0 ) {
+			return $data; // Public already (published content uses it): its address may be linked.
+		}
+		$row = Translations::row( 'tax_' . $taxonomy, (int) $term->term_taxonomy_id );
+		if ( null === $row || null === $row['source_lang'] ) {
+			return $data;
+		}
+		$name     = (string) $data['name'];
+		$original = self::original_term( (int) $row['group_id'], $taxonomy );
+		if ( '' === trim( $name ) || ( null !== $original && $original->name === $name ) ) {
+			return $data;
+		}
+		$slug = sanitize_title( $name );
+		if ( '' === $slug || $slug === $term->slug ) {
+			return $data;
+		}
+		$slug = self::unique_term_slug( $slug, $term_id, $taxonomy );
+		if ( $slug === $term->slug ) {
+			return $data;
+		}
+		$data['slug']                     = $slug;
+		self::$pending_terms[ $term_id ] = $term->slug;
+		return $data;
+	}
+
+	/**
+	 * edited_term: the automatic slug was given once (translation_term_slug()); drop the marker.
+	 *
+	 * @param int    $term_id
+	 * @param int    $tt_id
+	 * @param string $taxonomy
+	 */
+	public static function record_term_slug( $term_id, $tt_id = 0, $taxonomy = '' ): void {
+		$term_id = (int) $term_id;
+		if ( ! isset( self::$pending_terms[ $term_id ] ) ) {
+			return;
+		}
+		$old = self::$pending_terms[ $term_id ];
+		unset( self::$pending_terms[ $term_id ] );
+		$term = get_term( $term_id, (string) $taxonomy );
+		if ( ! $term instanceof \WP_Term ) {
+			return;
+		}
+		// One-shot: the slug now matches the translated name and is never changed automatically again.
+		delete_term_meta( $term_id, self::AUTO_SLUG_META );
+		/**
+		 * Fires after the automatic slug of a translated term followed its new name.
+		 *
+		 * @param int    $term_id
+		 * @param string $taxonomy
+		 * @param string $old_slug
+		 * @param string $new_slug
+		 */
+		do_action( 'devorba/term_slug_changed', $term_id, (string) $taxonomy, $old, $term->slug );
+	}
+
+	/**
+	 * The original of a term group (the member without a source language).
+	 */
+	private static function original_term( int $group_id, string $taxonomy ): ?\WP_Term {
+		foreach ( Translations::group( $group_id ) as $member ) {
+			if ( 'tax_' . $taxonomy === $member['type'] && null === $member['source'] ) {
+				return Duplicator::term_by_tt( (int) $member['id'] );
+			}
+		}
+		return null;
+	}
+
+	/**
+	 * $slug, or $slug-2, -3... when another term of the taxonomy (any language) has it.
+	 */
+	private static function unique_term_slug( string $slug, int $term_id, string $taxonomy ): string {
+		global $wpdb;
+		$candidate = $slug;
+		$suffix    = 2;
+		while ( $wpdb->get_var(
+			$wpdb->prepare(
+				"SELECT t.term_id FROM {$wpdb->terms} AS t INNER JOIN {$wpdb->term_taxonomy} AS tt ON tt.term_id = t.term_id WHERE tt.taxonomy = %s AND t.slug = %s AND t.term_id <> %d LIMIT 1",
+				$taxonomy,
+				$candidate,
+				$term_id
+			)
+		) ) {
+			$candidate = self::truncate( $slug, 200 - ( strlen( (string) $suffix ) + 1 ) ) . '-' . $suffix;
+			++$suffix;
+		}
+		return $candidate;
 	}
 
 	/*

@@ -1,7 +1,7 @@
 /**
  * External dependencies
  */
-import { fireEvent, screen } from '@testing-library/react';
+import { fireEvent, screen, within } from '@testing-library/react';
 
 /**
  * Internal dependencies
@@ -268,5 +268,148 @@ describe( 'Content section', () => {
 		expect( field ).toHaveValue( 'a%41b' );
 		const request = await save( fireEvent );
 		expect( request.data.slugs.post_type.book.en ).toBe( 'a%41b' );
+	} );
+
+	/**
+	 * A response whose catalog has the WooCommerce types (SettingsCatalog::catalog() with
+	 * WooCommerce active): product, its categories and tags, and an attribute taxonomy that
+	 * follows products.
+	 *
+	 * @param {Object} overrides Settings overrides.
+	 */
+	function wooResponse( overrides = {} ) {
+		const response = settingsResponse( overrides );
+		const catalog = response.catalog;
+		catalog.postTypes = catalog.postTypes.map( ( object ) =>
+			'product' === object.name
+				? { ...object, group: 'woocommerce', slug: 'product' }
+				: { ...object, group: '', slug: object.name }
+		);
+		catalog.taxonomies = [
+			{
+				name: 'category',
+				label: 'Categories',
+				rewrite: true,
+				config: null,
+				group: '',
+				slug: 'category',
+			},
+			{
+				name: 'product_cat',
+				label: 'Product categories',
+				rewrite: true,
+				config: 1,
+				group: 'woocommerce',
+				slug: 'product-category',
+			},
+			{
+				name: 'product_tag',
+				label: 'Product tags',
+				rewrite: true,
+				config: 1,
+				group: 'woocommerce',
+				slug: 'product-tag',
+			},
+			{
+				name: 'pa_marime',
+				label: 'Mărime',
+				rewrite: false,
+				config: null,
+				group: 'woocommerce',
+				slug: 'pa_marime',
+				follows: 'product',
+			},
+		];
+		return response;
+	}
+
+	it( 'content: WooCommerce types are in a group of their own', async () => {
+		mockApi( wooResponse() );
+		await renderSettings( 'content' );
+
+		const woo = screen.getByRole( 'region', { name: 'WooCommerce' } );
+		[ /^Products/, /^Product categories/, /^Product tags/, /^Mărime/ ].forEach(
+			( name ) => {
+				expect(
+					within( woo ).getByRole( 'checkbox', { name } )
+				).toBeInTheDocument();
+			}
+		);
+		const types = screen.getByRole( 'region', { name: 'Content types' } );
+		expect(
+			within( types ).queryByRole( 'checkbox', { name: /^Products/ } )
+		).toBeNull();
+		expect(
+			within( types ).getByRole( 'checkbox', { name: /^Pages/ } )
+		).toBeInTheDocument();
+		const taxonomies = screen.getByRole( 'region', {
+			name: 'Taxonomies',
+		} );
+		expect(
+			within( taxonomies ).queryByRole( 'checkbox', {
+				name: /^Product categories/,
+			} )
+		).toBeNull();
+	} );
+
+	it( 'content: without WooCommerce types there is no WooCommerce group', async () => {
+		mockApi();
+		await renderSettings( 'content' );
+		expect( screen.queryByRole( 'region', { name: 'WooCommerce' } ) ).toBeNull();
+	} );
+
+	it( 'content: the slug hint is the URL base, not the type name', async () => {
+		mockApi( wooResponse() );
+		await renderSettings( 'content' );
+		const categories = screen.getByRole( 'checkbox', {
+			name: /^Product categories/,
+		} );
+		expect( categories ).toHaveAccessibleName(
+			'Product categories product-category'
+		);
+		expect(
+			screen.getByText( /“product-category” in the default language/ )
+		).toBeInTheDocument();
+		expect(
+			screen.getByRole( 'textbox', {
+				name: 'Slug of Product categories in English',
+			} )
+		).toHaveAttribute( 'placeholder', 'product-category' );
+	} );
+
+	it( 'content: an attribute taxonomy follows products until it is set', async () => {
+		mockApi( wooResponse() );
+		await renderSettings( 'content' );
+		const size = screen.getByRole( 'checkbox', { name: /^Mărime/ } );
+		expect( size ).toBeChecked();
+		expect( size ).toBeDisabled();
+		expect( size ).toHaveAccessibleDescription(
+			'It follows Products: translated when they are translated.'
+		);
+
+		// Products turned off: the attribute follows.
+		fireEvent.click(
+			screen.getByRole( 'button', {
+				name: 'Override the configuration for Products',
+			} )
+		);
+		fireEvent.click( screen.getByRole( 'checkbox', { name: /^Products/ } ) );
+		expect( size ).not.toBeChecked();
+
+		// Its own choice.
+		fireEvent.click(
+			screen.getByRole( 'button', {
+				name: 'Override the configuration for Mărime',
+			} )
+		);
+		expect( size ).toBeEnabled();
+		fireEvent.click( size );
+		expect( size ).toBeChecked();
+		expect( size ).toHaveAccessibleDescription(
+			'It follows Products: translated when they are translated. This setting overrides it.'
+		);
+		const request = await save( fireEvent );
+		expect( request.data.post_types.product ).toBe( 0 );
+		expect( request.data.taxonomies ).toEqual( { pa_marime: 1 } );
 	} );
 } );

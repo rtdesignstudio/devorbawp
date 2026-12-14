@@ -97,6 +97,29 @@ function test_sync_copy_field_only() {
 	devorba_assert_eq( metadata_exists( 'post', $en, 'a' ), false, 'copy field deletion mirrored' );
 }
 
+function test_sync_ignored_field_change_not_recorded() {
+	devorba_test_langs();
+	devorba_test_settings( array( 'fields' => array( 'counter' => 'ignore', 'a' => 'copy' ) ) );
+	$ro     = devorba_test_post( array(), 'ro' );
+	$en     = devorba_duplicate_post( $ro, 'en' );
+	$synced = 0;
+	$cb     = static function () use ( &$synced ) {
+		$synced++;
+	};
+	add_action( 'devorba/synced', $cb );
+	update_post_meta( $ro, 'counter', 5 );
+	update_post_meta( $ro, '_edit_lock', '1:1' );
+	\DeVorba\Core\Sync::on_save( $ro );
+	$ignored = $synced;
+	update_post_meta( $ro, 'a', 'a1' );
+	\DeVorba\Core\Sync::on_save( $ro );
+	remove_action( 'devorba/synced', $cb );
+	devorba_assert_eq( $ignored, 0, 'a change of ignore-mode fields only does not reach the translations' );
+	devorba_assert_eq( $synced, 1, 'a copy field change still does' );
+	devorba_assert_eq( get_post_meta( $en, 'counter', true ), '', 'the ignored field is not copied' );
+	devorba_assert_eq( get_post_meta( $en, 'a', true ), 'a1', 'the copy field is copied' );
+}
+
 function test_sync_not_during_duplicate_and_no_recursion() {
 	devorba_test_langs();
 	$ro    = devorba_test_post( array( 'post_type' => 'page', 'menu_order' => 3 ), 'ro' );

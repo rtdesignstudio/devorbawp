@@ -4,8 +4,9 @@
  * - `loginAs( page, role )` logs in as `admin`, `editor` (admin in Romanian) or `translator`
  *   (author without unfiltered_html, given the strings capability by tests/e2e/mu-plugin.php),
  *   with the passwords bin/e2e-site.sh generated for the site of the project.
- * - Every test fails when the browser logs an error or a warning (the only known warning is
- *   allowed: the `accessibleWhenDisabled` notice of development builds of wp-components) or a
+ * - Every test fails when the browser logs an error or a warning (the known warnings are
+ *   allowed: the `accessibleWhenDisabled` notice of development builds of wp-components, and
+ *   WooCommerce's own wc.wcBlocksData dependency notice of its Cart block) or a
  *   page throws, and when PHP logged a notice, warning or error in wp-content/debug.log. A test
  *   that expects a failed request (the browser logs it as an error) allows it with
  *   `allowConsoleError( /pattern/ )`.
@@ -14,7 +15,12 @@ const fs = require( 'fs' );
 const path = require( 'path' );
 const base = require( '@playwright/test' );
 
-const ALLOWED_WARNINGS = [ /accessibleWhenDisabled/ ];
+const ALLOWED_WARNINGS = [
+	/accessibleWhenDisabled/,
+	// WooCommerce's own dependency check (WP_DEBUG), raised by its Cart block when the quantity
+	// changes, with or without DeVorbaWP (no script of ours reads window.wc).
+	/^\[WooCommerce\] An inline or unknown script accessed wc\.wcBlocksData without proper dependency declaration/,
+];
 
 /**
  * Users of the site of the current project (bin/e2e-site.sh writes them).

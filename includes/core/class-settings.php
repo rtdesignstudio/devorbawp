@@ -412,6 +412,100 @@ class Settings {
 	}
 
 	/**
+	 * Registered post types and taxonomies that are translatable now (filters included, so the
+	 * types that follow another one, such as WooCommerce variations, are listed too):
+	 * [ 'post_types' => names, 'taxonomies' => names ].
+	 *
+	 * @return array<string,string[]>
+	 */
+	public static function translatable_names(): array {
+		$out = array(
+			'post_types' => array(),
+			'taxonomies' => array(),
+		);
+		foreach ( get_post_types() as $name ) {
+			if ( devorba_is_translatable_post_type( (string) $name ) ) {
+				$out['post_types'][] = (string) $name;
+			}
+		}
+		foreach ( get_taxonomies() as $name ) {
+			if ( devorba_is_translatable_taxonomy( (string) $name ) ) {
+				$out['taxonomies'][] = (string) $name;
+			}
+		}
+		return $out;
+	}
+
+	/**
+	 * Give the default language to the existing items of the types that became translatable
+	 * since $before (a translatable_names() result). Returns the number of items completed.
+	 *
+	 * @param array<string,string[]> $before translatable_names() before the change.
+	 */
+	public static function backfill_enabled( array $before ): int {
+		$done = 0;
+		foreach ( self::translatable_names() as $group => $names ) {
+			$was = isset( $before[ $group ] ) ? (array) $before[ $group ] : array();
+			foreach ( array_diff( $names, $was ) as $name ) {
+				$done += self::backfill_language( $group, (string) $name );
+			}
+		}
+		return $done;
+	}
+
+	/**
+	 * Give the default language to the items of a post type ('post_types') or taxonomy
+	 * ('taxonomies') that have no language row, in batches of 500 (filter devorba/backfill_batch),
+	 * each item in a group of its own, as an import does. Until then such items only count as
+	 * the default language. Auto-drafts are left alone (they get a language when saved).
+	 * Returns the number of items completed.
+	 */
+	public static function backfill_language( string $group, string $name ): int {
+		global $wpdb;
+		$table = \DeVorba\Installer::table();
+		if ( 'post_types' === $group ) {
+			$type   = 'post_' . $name;
+			$select = "SELECT p.ID FROM {$wpdb->posts} p LEFT JOIN {$table} t ON t.element_type = %s AND t.element_id = p.ID WHERE p.post_type = %s AND p.post_status <> 'auto-draft' AND t.id IS NULL ORDER BY p.ID LIMIT %d";
+		} elseif ( 'taxonomies' === $group ) {
+			$type   = 'tax_' . $name;
+			$select = "SELECT tt.term_taxonomy_id FROM {$wpdb->term_taxonomy} tt LEFT JOIN {$table} t ON t.element_type = %s AND t.element_id = tt.term_taxonomy_id WHERE tt.taxonomy = %s AND t.id IS NULL ORDER BY tt.term_taxonomy_id LIMIT %d";
+		} else {
+			return 0;
+		}
+		$lang  = (string) self::get()['default_language'];
+		$batch = max( 1, (int) apply_filters( 'devorba/backfill_batch', 500 ) );
+		$done  = 0;
+		do {
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.NotPrepared
+			$ids = array_map( 'intval', (array) $wpdb->get_col( $wpdb->prepare( $select, $type, $name, $batch ) ) );
+			if ( ! $ids ) {
+				break;
+			}
+			$values = array();
+			foreach ( $ids as $id ) {
+				$values[] = $wpdb->prepare( '(0, %s, %d, %s)', $type, $id, $lang );
+			}
+			$in = implode( ',', $ids );
+			// IGNORE: an item given a language by another request since the SELECT keeps it, and
+			// does not make the rest of the batch fail with it.
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.NotPrepared
+			$result = $wpdb->query( "INSERT IGNORE INTO {$table} (group_id, element_type, element_id, lang) VALUES " . implode( ',', $values ) );
+			if ( false === $result ) {
+				break;
+			}
+			$inserted = (int) $result;
+			// Each item starts its own group: group_id = the id of its row.
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.NotPrepared
+			$wpdb->query( $wpdb->prepare( "UPDATE {$table} SET group_id = id WHERE group_id = 0 AND element_type = %s AND element_id IN ({$in})", $type ) );
+			Translations::forget( $type, $ids );
+			$done += $inserted;
+			// A full batch may have more after it, even when every one of its items was taken
+			// meanwhile (they all have a row now, so the next SELECT moves on).
+		} while ( count( $ids ) === $batch );
+		return $done;
+	}
+
+	/**
 	 * Settings that shape the rewrite rules and generated links.
 	 */
 	const ROUTING_KEYS = array( 'languages', 'default_language', 'url', 'slugs', 'post_types', 'taxonomies' );

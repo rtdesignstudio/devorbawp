@@ -202,7 +202,18 @@ class Links {
 				}
 			}
 		}
-		return $out;
+		/**
+		 * Extra translated leading slugs of the prefixed languages, routed and linked like the
+		 * translated rewrite slugs: e.g. the path of a page used as a post type archive (the
+		 * WooCommerce Shop page) mapped to its translation's path. The result is memoised with the
+		 * rest of the map: a filter whose answer changes calls Links::flush_slug_cache() and
+		 * Router::flush().
+		 *
+		 * @param array    $out      [ lang => [ original => translated ] ].
+		 * @param string[] $prefixed Prefixed languages.
+		 */
+		$filtered = apply_filters( 'devorba/slug_map', $out, $prefixed );
+		return is_array( $filtered ) ? $filtered : $out;
 	}
 
 	/**

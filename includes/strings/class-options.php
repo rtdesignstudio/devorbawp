@@ -18,6 +18,13 @@
  * Saving: `add_option_{name}` and `update_option_{name}` register the string leaves in one call.
  * Nothing is registered on front requests.
  *
+ * Wildcard option names (`woocommerce_*_settings`: shipping method instances, payment gateways)
+ * are expanded to the stored options they match (expand_patterns()). The matches are looked up
+ * with one query when the config cache is rebuilt and kept in the autoloaded MATCHES_OPTION
+ * option next to it, so no request queries for them; an option added later whose name matches is
+ * picked up at `added_option` (declared, hooked, registered and remembered). An option declared
+ * by name keeps its own declaration.
+ *
  * Front-end writes (read-modify-write, e.g. set_theme_mod() on /en/): `pre_update_option_{name}`
  * puts the original text back into every declared leaf that still holds the translation served
  * in this request, so a translation is never saved over the original. Leaves the caller changed
@@ -37,6 +44,12 @@ class Options {
 	const SITE_DOMAIN = 'WP';
 
 	/**
+	 * Options matched by the wildcard option names of the config: [ 'sig' => md5 of the
+	 * patterns, 'options' => option names ]. Autoloaded; rebuilt with the config.
+	 */
+	const MATCHES_OPTION = 'devorba_admin_text_matches';
+
+	/**
 	 * Always-translatable site options: option => string name.
 	 */
 	const SITE_OPTIONS = array(
@@ -50,6 +63,13 @@ class Options {
 	 * @var array
 	 */
 	private static $declared = array();
+
+	/**
+	 * Wildcard option names of the config: pattern => declaration.
+	 *
+	 * @var array
+	 */
+	private static $patterns = array();
 
 	/**
 	 * Options whose hooks are currently registered.
@@ -67,6 +87,7 @@ class Options {
 
 	public static function init(): void {
 		add_action( 'devorba/config_rebuilt', array( __CLASS__, 'on_config_rebuilt' ), 10, 1 );
+		add_action( 'added_option', array( __CLASS__, 'on_added_option' ), 10, 2 );
 		self::reset();
 	}
 
@@ -77,7 +98,7 @@ class Options {
 	 * @param mixed $config
 	 */
 	public static function on_config_rebuilt( $config = null ): void {
-		self::reset( is_array( $config ) ? $config : null );
+		self::reset( is_array( $config ) ? $config : null, true );
 		self::register_all();
 	}
 
@@ -85,34 +106,177 @@ class Options {
 	 * Read the declarations again and re-hook the options (tests, config changes).
 	 *
 	 * @param array|null $config Merged config; null reads Reader::get().
+	 * @param bool       $fresh  Look the wildcard matches up again (config rebuilt).
 	 */
-	public static function reset( ?array $config = null ): void {
+	public static function reset( ?array $config = null, bool $fresh = false ): void {
 		// Read first: a rebuild fires devorba/config_rebuilt, which resets (and registers) itself
 		// before the state below is replaced.
 		$config = null === $config ? Reader::get() : $config;
 		foreach ( self::$hooked as $option ) {
-			remove_filter( 'option_' . $option, array( __CLASS__, 'filter_option' ), 10 );
-			remove_action( 'add_option_' . $option, array( __CLASS__, 'on_add_option' ), 10 );
-			remove_action( 'update_option_' . $option, array( __CLASS__, 'on_update_option' ), 10 );
-			remove_filter( 'pre_update_option_' . $option, array( __CLASS__, 'restore_originals' ), 10 );
+			self::unhook( $option );
 		}
 		self::$hooked   = array();
 		self::$served   = array();
 		self::$declared = array();
+		self::$patterns = array();
 		$declared       = isset( $config['admin_texts'] ) && is_array( $config['admin_texts'] ) ? $config['admin_texts'] : array();
 		foreach ( $declared as $option => $declaration ) {
-			if ( ! isset( self::SITE_OPTIONS[ $option ] ) ) {
-				self::$declared[ (string) $option ] = $declaration;
+			$option = (string) $option;
+			if ( isset( self::SITE_OPTIONS[ $option ] ) ) {
+				continue;
+			}
+			if ( false !== strpos( $option, '*' ) ) {
+				self::$patterns[ $option ] = $declaration;
+			} else {
+				self::$declared[ $option ] = $declaration;
 			}
 		}
-		$options = array_merge( array_keys( self::SITE_OPTIONS ), array_keys( self::$declared ) );
-		foreach ( $options as $option ) {
-			add_filter( 'option_' . $option, array( __CLASS__, 'filter_option' ), 10, 2 );
-			add_action( 'add_option_' . $option, array( __CLASS__, 'on_add_option' ), 10, 2 );
-			add_action( 'update_option_' . $option, array( __CLASS__, 'on_update_option' ), 10, 3 );
-			add_filter( 'pre_update_option_' . $option, array( __CLASS__, 'restore_originals' ), 10, 3 );
-			self::$hooked[] = $option;
+		if ( array() !== self::$patterns ) {
+			self::$declared = self::expand_patterns( self::$declared + self::$patterns, $fresh );
 		}
+		foreach ( array_merge( array_keys( self::SITE_OPTIONS ), array_keys( self::$declared ) ) as $option ) {
+			self::hook( (string) $option );
+		}
+	}
+
+	private static function hook( string $option ): void {
+		add_filter( 'option_' . $option, array( __CLASS__, 'filter_option' ), 10, 2 );
+		add_action( 'add_option_' . $option, array( __CLASS__, 'on_add_option' ), 10, 2 );
+		add_action( 'update_option_' . $option, array( __CLASS__, 'on_update_option' ), 10, 3 );
+		add_filter( 'pre_update_option_' . $option, array( __CLASS__, 'restore_originals' ), 10, 3 );
+		self::$hooked[] = $option;
+	}
+
+	private static function unhook( string $option ): void {
+		remove_filter( 'option_' . $option, array( __CLASS__, 'filter_option' ), 10 );
+		remove_action( 'add_option_' . $option, array( __CLASS__, 'on_add_option' ), 10 );
+		remove_action( 'update_option_' . $option, array( __CLASS__, 'on_update_option' ), 10 );
+		remove_filter( 'pre_update_option_' . $option, array( __CLASS__, 'restore_originals' ), 10 );
+	}
+
+	/**
+	 * Declarations with every wildcard option name (a key holding `*`) replaced by the stored
+	 * options it matches, each with the pattern's declaration. Options declared by name keep their
+	 * own declaration; the site title and tagline are never matched.
+	 *
+	 * The matches come from MATCHES_OPTION (autoloaded: no query) while it was made for the same
+	 * patterns; otherwise, or with $fresh, from one query, then kept there.
+	 *
+	 * @param array $declared option name or pattern => declaration.
+	 * @param bool  $fresh    Query the options table even when the kept matches fit.
+	 * @return array option name => declaration.
+	 */
+	public static function expand_patterns( array $declared, bool $fresh = false ): array {
+		$out      = array();
+		$patterns = array();
+		foreach ( $declared as $option => $declaration ) {
+			if ( false !== strpos( (string) $option, '*' ) ) {
+				$patterns[ (string) $option ] = $declaration;
+			} else {
+				$out[ (string) $option ] = $declaration;
+			}
+		}
+		if ( array() === $patterns ) {
+			return $out;
+		}
+		foreach ( self::matching_options( array_keys( $patterns ), $fresh ) as $option ) {
+			if ( isset( $out[ $option ] ) || isset( self::SITE_OPTIONS[ $option ] ) || self::MATCHES_OPTION === $option ) {
+				continue;
+			}
+			$declaration = self::pattern_declaration( $patterns, $option );
+			if ( null !== $declaration ) {
+				$out[ $option ] = $declaration;
+			}
+		}
+		return $out;
+	}
+
+	/**
+	 * Names of the stored options that match one of $patterns (kept or looked up, see
+	 * expand_patterns()).
+	 *
+	 * @param string[] $patterns
+	 * @return string[]
+	 */
+	private static function matching_options( array $patterns, bool $fresh ): array {
+		sort( $patterns, SORT_STRING );
+		$sig = md5( implode( "\n", $patterns ) );
+		if ( ! $fresh ) {
+			$kept = get_option( self::MATCHES_OPTION, null );
+			if ( is_array( $kept ) && isset( $kept['sig'], $kept['options'] ) && $sig === $kept['sig'] && is_array( $kept['options'] ) ) {
+				return array_map( 'strval', $kept['options'] );
+			}
+		}
+		global $wpdb;
+		$where = array();
+		$args  = array();
+		foreach ( $patterns as $pattern ) {
+			$where[] = 'option_name LIKE %s';
+			$args[]  = str_replace( '*', '%', $wpdb->esc_like( $pattern ) );
+		}
+		$names = $wpdb->get_col( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+			$wpdb->prepare( "SELECT option_name FROM {$wpdb->options} WHERE " . implode( ' OR ', $where ) . ' ORDER BY option_name', $args ) // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		);
+		$options = array();
+		foreach ( (array) $names as $name ) {
+			$name = (string) $name;
+			foreach ( $patterns as $pattern ) {
+				if ( self::matches( $pattern, $name ) ) {
+					$options[] = $name;
+					break;
+				}
+			}
+		}
+		update_option( self::MATCHES_OPTION, array( 'sig' => $sig, 'options' => $options ), true );
+		return $options;
+	}
+
+	/**
+	 * Whether $option matches $pattern, where `*` stands for any run of characters.
+	 */
+	private static function matches( string $pattern, string $option ): bool {
+		return 1 === preg_match( '/^' . str_replace( '\\*', '.*', preg_quote( $pattern, '/' ) ) . '$/s', $option );
+	}
+
+	/**
+	 * Declaration of the first pattern $option matches, or null.
+	 *
+	 * @return mixed
+	 */
+	private static function pattern_declaration( array $patterns, string $option ) {
+		foreach ( $patterns as $pattern => $declaration ) {
+			if ( self::matches( (string) $pattern, $option ) ) {
+				return $declaration;
+			}
+		}
+		return null;
+	}
+
+	/**
+	 * added_option: an option added after the declarations were read (a new shipping method
+	 * instance) whose name matches a wildcard is declared, hooked, remembered with the matches
+	 * and registered.
+	 *
+	 * @param mixed $option
+	 * @param mixed $value
+	 */
+	public static function on_added_option( $option, $value = null ): void {
+		$option = (string) $option;
+		if ( array() === self::$patterns || isset( self::$declared[ $option ] ) || isset( self::SITE_OPTIONS[ $option ] ) || self::MATCHES_OPTION === $option ) {
+			return;
+		}
+		$declaration = self::pattern_declaration( self::$patterns, $option );
+		if ( null === $declaration ) {
+			return;
+		}
+		self::$declared[ $option ] = $declaration;
+		self::hook( $option );
+		$kept = get_option( self::MATCHES_OPTION, null );
+		if ( is_array( $kept ) && isset( $kept['options'] ) && is_array( $kept['options'] ) && ! in_array( $option, $kept['options'], true ) ) {
+			$kept['options'][] = $option;
+			update_option( self::MATCHES_OPTION, $kept, true );
+		}
+		self::register_value( $option, $value );
 	}
 
 	/**

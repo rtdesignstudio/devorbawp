@@ -189,13 +189,28 @@ class Duplicator {
 			if ( ! $shared && 'ignore' === FieldModes::mode( $key, $post->ID ) ) {
 				continue;
 			}
-			foreach ( (array) get_post_meta( $post->ID, $key, false ) as $value ) {
+			foreach ( self::source_meta( $post->ID, $key ) as $value ) {
 				if ( ! $shared ) {
 					$value = self::filter_meta_value( $value, $key, $post->ID, $new_id, $lang );
 				}
 				add_post_meta( $new_id, $key, wp_slash( $value ) );
 			}
 		}
+	}
+
+	/**
+	 * Values of $key on $post_id to copy. The page template is read as stored: themes and plugins
+	 * filter it for display (WooCommerce gives the Shop page of a block theme its archive-product
+	 * template), and a translation saved with such a value fails WordPress's page template check.
+	 *
+	 * @return array
+	 */
+	public static function source_meta( int $post_id, string $key ): array {
+		if ( '_wp_page_template' !== $key ) {
+			return (array) get_post_meta( $post_id, $key, false );
+		}
+		$cache = update_meta_cache( 'post', array( $post_id ) );
+		return isset( $cache[ $post_id ][ $key ] ) ? array_map( 'maybe_unserialize', (array) $cache[ $post_id ][ $key ] ) : array();
 	}
 
 	/**
@@ -287,7 +302,8 @@ class Duplicator {
 	}
 
 	/**
-	 * Duplicate a term into $lang: same name, slug {slug}-{lang}, parent mapped (duplicated when missing).
+	 * Duplicate a term into $lang: same name, slug {slug}-{lang} (automatic: it follows the translated
+	 * name, see Slugs), parent mapped (duplicated when missing).
 	 *
 	 * @return int|\WP_Error term_taxonomy_id of the new term.
 	 */
@@ -351,6 +367,12 @@ class Duplicator {
 			foreach ( (array) get_term_meta( $term->term_id, $key, false ) as $value ) {
 				add_term_meta( (int) $created['term_id'], $key, wp_slash( $value ) );
 			}
+		}
+		// The suffixed slug is automatic: it follows the translated name (Slugs::translation_term_slug()).
+		$new_term = get_term( (int) $created['term_id'], $term->taxonomy );
+		delete_term_meta( (int) $created['term_id'], Slugs::AUTO_SLUG_META );
+		if ( $new_term instanceof \WP_Term ) {
+			add_term_meta( (int) $created['term_id'], Slugs::AUTO_SLUG_META, $new_term->slug );
 		}
 		return $new_tt;
 	}

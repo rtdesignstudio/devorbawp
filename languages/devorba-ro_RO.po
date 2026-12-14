@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: DeVorbaWP\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/RTranslate\n"
-"POT-Creation-Date: 2026-12-11T11:59:26+00:00\n"
+"POT-Creation-Date: 2026-12-14T11:56:53+00:00\n"
 "PO-Revision-Date: 2026-12-09 08:04+0000\n"
 "Last-Translator: RT.md\n"
 "Language-Team: ro_RO\n"
@@ -500,20 +500,20 @@ msgstr "Setări legături permanente"
 
 #: includes/admin/class-admin.php:236 includes/core/class-duplicator.php:93
 #: includes/core/class-duplicator.php:163
-#: includes/core/class-duplicator.php:309
-#: includes/core/class-duplicator.php:344
+#: includes/core/class-duplicator.php:325
+#: includes/core/class-duplicator.php:360
 msgid "A translation in this language already exists."
 msgstr "Există deja o traducere în această limbă."
 
 #: includes/admin/class-admin.php:237 includes/core/class-duplicator.php:85
-#: includes/core/class-duplicator.php:90 includes/core/class-duplicator.php:301
-#: includes/core/class-duplicator.php:306 includes/functions.php:189
+#: includes/core/class-duplicator.php:90 includes/core/class-duplicator.php:317
+#: includes/core/class-duplicator.php:322 includes/functions.php:189
 #: includes/functions.php:196
 msgid "This content cannot be translated."
 msgstr "Acest conținut nu poate fi tradus."
 
 #: includes/admin/class-admin.php:238 includes/core/class-duplicator.php:81
-#: includes/core/class-duplicator.php:297
+#: includes/core/class-duplicator.php:313
 msgid "The language is not active."
 msgstr "Limba nu este activă."
 
@@ -524,7 +524,7 @@ msgstr "Traducerea nu a putut fi creată."
 #: includes/admin/class-app.php:69 includes/cli/class-import-command.php:591
 #: includes/import/class-progress.php:29 src/admin/screens/overview.js:122
 #: src/admin/screens/strings.js:947 src/admin/screens/strings.js:1076
-#: src/admin/settings/advanced.js:157
+#: src/admin/settings/advanced.js:323
 msgid "Strings"
 msgstr "Texte"
 
@@ -1435,56 +1435,56 @@ msgstr ""
 msgid "Nothing was saved. A value is not one of the allowed choices."
 msgstr "Nu s-a salvat nimic. O valoare nu este printre opțiunile permise."
 
-#: includes/admin/class-rest.php:483
+#: includes/admin/class-rest.php:488
 msgid "Translations can only be installed for an active language."
 msgstr "Traducerile pot fi instalate doar pentru o limbă activă."
 
-#: includes/admin/class-rest.php:547
+#: includes/admin/class-rest.php:553
 msgid "There is no such source of strings."
 msgstr "Această sursă de texte nu există."
 
-#: includes/admin/class-rest.php:638 includes/admin/class-rest.php:705
+#: includes/admin/class-rest.php:682 includes/admin/class-rest.php:749
 msgid "This language is not active."
 msgstr "Această limbă nu este activă."
 
-#: includes/admin/class-rest.php:699
+#: includes/admin/class-rest.php:743
 msgid "This string does not exist (any more)."
 msgstr "Acest text nu (mai) există."
 
-#: includes/admin/class-rest.php:791
+#: includes/admin/class-rest.php:835
 msgid "This plugin is a single file outside a folder and cannot be scanned."
 msgstr ""
 "Acest plugin este un singur fișier, fără folder, și nu poate fi scanat."
 
-#: includes/admin/class-rest.php:796
+#: includes/admin/class-rest.php:840
 msgid "Only the active theme or an installed plugin can be scanned."
 msgstr "Poți scana doar tema activă sau un plugin instalat."
 
-#: includes/admin/class-rest.php:801 src/admin/strings/tools-menu.js:334
+#: includes/admin/class-rest.php:845 src/admin/strings/tools-menu.js:334
 msgid "The scan failed."
 msgstr "Scanarea a eșuat."
 
-#: includes/admin/class-rest.php:824 includes/admin/class-rest.php:898
+#: includes/admin/class-rest.php:868 includes/admin/class-rest.php:942
 msgid "Choose a domain with registered strings and an active language."
 msgstr "Alege un domeniu cu texte înregistrate și o limbă activă."
 
-#: includes/admin/class-rest.php:893
+#: includes/admin/class-rest.php:937
 msgid "Choose a .po file to import."
 msgstr "Alege un fișier .po de importat."
 
-#: includes/admin/class-rest.php:894 src/admin/strings/tools-menu.js:168
+#: includes/admin/class-rest.php:938 src/admin/strings/tools-menu.js:168
 msgid "The file could not be uploaded."
 msgstr "Fișierul nu a putut fi încărcat."
 
-#: includes/admin/class-rest.php:895 src/admin/strings/tools-menu.js:178
+#: includes/admin/class-rest.php:939 src/admin/strings/tools-menu.js:178
 msgid "The file is larger than 2 MB."
 msgstr "Fișierul depășește 2 MB."
 
-#: includes/admin/class-rest.php:896
+#: includes/admin/class-rest.php:940
 msgid "Only .po files can be imported."
 msgstr "Poți importa doar fișiere .po."
 
-#: includes/admin/class-rest.php:897
+#: includes/admin/class-rest.php:941
 msgid "The file is not a valid PO file."
 msgstr "Fișierul nu este un fișier PO valid."
 
@@ -1621,15 +1621,17 @@ msgid "To use it, turn on %s in DeVorbaWP → Settings → Advanced."
 msgstr "Ca să-l folosești, pornește %s în DeVorbaWP → Setări → Avansat."
 
 #: includes/admin/class-upgrade-notices.php:76
-#: src/admin/settings/advanced.js:124
+#: src/admin/settings/advanced.js:274
 msgid "Fill empty option fields from the default language"
 msgstr "Completează câmpurile de opțiuni goale din limba implicită"
 
 #: includes/admin/class-upgrade-notices.php:78
+#: includes/integrations/woocommerce/class-upgrade.php:792
 msgid "Got it, hide this notice"
 msgstr "Am înțeles, ascunde acest aviz"
 
 #: includes/admin/class-upgrade-notices.php:88
+#: includes/integrations/woocommerce/class-upgrade.php:803
 msgid "Sorry, you are not allowed to do that."
 msgstr "Nu ai voie să faci asta."
 
@@ -1731,20 +1733,20 @@ msgstr ""
 "neatins. Încearcă din nou."
 
 #. translators: 1: new post id, 2: language code.
-#: includes/cli/class-duplicate-command.php:67
+#: includes/cli/class-duplicate-command.php:69
 #, php-format
 msgid "Created the translation %1$d (%2$s)."
 msgstr "Am creat traducerea %1$d (%2$s)."
 
-#: includes/cli/class-duplicate-command.php:76
+#: includes/cli/class-duplicate-command.php:78
 msgid "The post id must be a positive number."
 msgstr "ID-ul articolului trebuie să fie un număr pozitiv."
 
-#: includes/cli/class-duplicate-command.php:80
+#: includes/cli/class-duplicate-command.php:82
 msgid "Missing --lang."
 msgstr "Lipsește --lang."
 
-#: includes/cli/class-duplicate-command.php:84
+#: includes/cli/class-duplicate-command.php:86
 msgid "The status must be draft, pending, private or publish."
 msgstr "Starea trebuie să fie draft, pending, private sau publish."
 
@@ -1908,7 +1910,7 @@ msgstr "AVERTISMENT"
 msgid "FAIL"
 msgstr "EȘUAT"
 
-#: includes/cli/class-import-command.php:582 src/admin/settings/advanced.js:111
+#: includes/cli/class-import-command.php:582 src/admin/settings/advanced.js:261
 msgid "Links"
 msgstr "Legături"
 
@@ -1942,7 +1944,7 @@ msgstr "taxonomii"
 #. translators: %s: field mode (copy, translate...).
 #: includes/cli/class-import-command.php:597
 #: includes/cli/class-import-command.php:599
-#: includes/cli/class-import-command.php:600 src/admin/settings/advanced.js:121
+#: includes/cli/class-import-command.php:600 src/admin/settings/advanced.js:271
 msgid "Custom fields"
 msgstr "Câmpuri personalizate"
 
@@ -2112,7 +2114,9 @@ msgid "Switch to %s"
 msgstr "Treci la %s"
 
 #: includes/core/class-blocks.php:220 includes/core/class-switcher.php:227
-#: includes/core/class-switcher.php:230 src/admin/screens/strings.js:1223
+#: includes/core/class-switcher.php:230
+#: includes/integrations/woocommerce/class-orders.php:218
+#: src/admin/screens/strings.js:1223
 #: src/admin/settings/switcher-site-preview.js:188
 #: src/admin/settings/switcher-site-preview.js:206
 #: src/admin/settings/switcher-site-preview.js:214
@@ -3143,6 +3147,126 @@ msgstr "Pe site, câmpurile goale arată valoarea din %s."
 msgid "Switch to:"
 msgstr "Treci la:"
 
+#: includes/integrations/woocommerce/class-admin.php:235
+#: includes/integrations/woocommerce/class-admin.php:282
+msgid "Edited in the original product."
+msgstr "Se editează în produsul original."
+
+#: includes/integrations/woocommerce/class-admin.php:236
+#: includes/integrations/woocommerce/class-admin.php:283
+msgid "Open the original"
+msgstr "Deschide originalul"
+
+#: includes/integrations/woocommerce/class-orders.php:151
+#: includes/integrations/woocommerce/class-orders.php:163
+msgid "Order language"
+msgstr "Limba comenzii"
+
+#: includes/integrations/woocommerce/class-orders.php:169
+msgid "Emails and links to this order use this language."
+msgstr "Emailurile și linkurile spre această comandă folosesc această limbă."
+
+#. translators: %s: language name.
+#: includes/integrations/woocommerce/class-pages.php:567
+#, php-format
+msgid "Translate the WooCommerce pages (Cart, Checkout…) into %s."
+msgstr "Tradu paginile WooCommerce (Coș, Checkout…) în %s."
+
+#: includes/integrations/woocommerce/class-texts.php:92
+#: includes/integrations/woocommerce/class-texts.php:170
+#: includes/integrations/woocommerce/class-texts.php:190
+msgid "WooCommerce → Settings"
+msgstr "WooCommerce → Setări"
+
+#. translators: %s: a WooCommerce settings section, e.g. "Payments → Cash on delivery".
+#: includes/integrations/woocommerce/class-texts.php:147
+#, php-format
+msgid "WooCommerce → Settings → %s"
+msgstr "WooCommerce → Setări → %s"
+
+#: includes/integrations/woocommerce/class-texts.php:148
+msgid "Payments"
+msgstr "Plăți"
+
+#: includes/integrations/woocommerce/class-texts.php:149
+msgid "Shipping"
+msgstr "Livrare"
+
+#: includes/integrations/woocommerce/class-texts.php:150
+msgid "Emails"
+msgstr "Emailuri"
+
+#: includes/integrations/woocommerce/class-texts.php:152
+msgid "Accounts & Privacy"
+msgstr "Conturi și confidențialitate"
+
+#: includes/integrations/woocommerce/class-texts.php:155
+#: src/admin/settings/advanced.js:356
+msgid "Advanced"
+msgstr "Avansat"
+
+#: includes/integrations/woocommerce/class-texts.php:158
+msgid "Tax"
+msgstr "Taxe"
+
+#: includes/integrations/woocommerce/class-texts.php:161
+msgid "General"
+msgstr "General"
+
+#: includes/integrations/woocommerce/class-texts.php:167
+msgid "Appearance → Customize → WooCommerce → Store Notice"
+msgstr "Aspect → Personalizează → WooCommerce → Notificare magazin"
+
+#. translators: %d: number of products not listed.
+#: includes/integrations/woocommerce/class-upgrade.php:760
+#, php-format
+msgid "and %d more"
+msgstr "și încă %d"
+
+#: includes/integrations/woocommerce/class-upgrade.php:778
+msgid "DeVorbaWP aligned the stock of your translated products."
+msgstr "DeVorbaWP a aliniat stocul produselor tale traduse."
+
+#. translators: %d: number of products and variations.
+#: includes/integrations/woocommerce/class-upgrade.php:782
+#, php-format
+msgid ""
+"The stock of %d product or variation was different in its translations. Each "
+"translation now has the smallest stock of its group, so nothing is sold "
+"beyond what is in stock. Check it and correct it by hand if needed; the old "
+"value is kept in the custom field _devorba_stock_before_align."
+msgid_plural ""
+"The stock of %d products and variations was different in their translations. "
+"Each translation now has the smallest stock of its group, so nothing is sold "
+"beyond what is in stock. Check them and correct them by hand if needed; the "
+"old values are kept in the custom field _devorba_stock_before_align."
+msgstr[0] ""
+"Stocul a %d produs sau variație era diferit în traducerile sale. Acum "
+"fiecare traducere are cel mai mic stoc din grupul ei, ca să nu se vândă "
+"peste ce e în stoc. Verifică-l și corectează-l de mână dacă e nevoie; "
+"valoarea veche e păstrată în câmpul personalizat _devorba_stock_before_align."
+msgstr[1] ""
+"Stocul a %d produse și variații era diferit în traducerile lor. Acum fiecare "
+"traducere are cel mai mic stoc din grupul ei, ca să nu se vândă peste ce e "
+"în stoc. Verifică-le și corectează-le de mână dacă e nevoie; valorile vechi "
+"sunt păstrate în câmpul personalizat _devorba_stock_before_align."
+msgstr[2] ""
+"Stocul a %d de produse și variații era diferit în traducerile lor. Acum "
+"fiecare traducere are cel mai mic stoc din grupul ei, ca să nu se vândă "
+"peste ce e în stoc. Verifică-le și corectează-le de mână dacă e nevoie; "
+"valorile vechi sunt păstrate în câmpul personalizat "
+"_devorba_stock_before_align."
+
+#: includes/integrations/woocommerce/class-upgrade.php:789
+msgid ""
+"Some translated products have variations that match no variation of the "
+"original product. They were left as they are, with a stock of their own: "
+"delete them or make their attributes match the original."
+msgstr ""
+"Unele produse traduse au variații care nu corespund niciunei variații a "
+"produsului original. Au rămas cum erau, cu un stoc propriu: șterge-le sau "
+"potrivește-le atributele cu originalul."
+
 #: includes/strings/class-safe-text.php:82
 msgid ""
 "The translation was not saved: it contains a quote (\"), < or > that the "
@@ -3151,32 +3275,32 @@ msgstr ""
 "Traducerea nu a fost salvată: conține ghilimele (\"), < sau > pe care textul "
 "original nu le are. Contul tău nu poate adăuga HTML în traduceri."
 
-#: includes/strings/class-sources.php:111
+#: includes/strings/class-sources.php:115
 msgid "Theme"
 msgstr "Tema"
 
-#: includes/strings/class-sources.php:112
+#: includes/strings/class-sources.php:116
 msgid "WordPress"
 msgstr "WordPress"
 
-#: includes/strings/class-sources.php:113
+#: includes/strings/class-sources.php:117
 msgid "Plugins"
 msgstr "Pluginuri"
 
-#: includes/strings/class-sources.php:114
+#: includes/strings/class-sources.php:118
 msgid "Other"
 msgstr "Altele"
 
-#: includes/strings/class-sources.php:307
+#: includes/strings/class-sources.php:311
 msgid "WordPress core"
 msgstr "Nucleul WordPress"
 
-#: includes/strings/class-sources.php:313
+#: includes/strings/class-sources.php:317
 msgid "Site settings"
 msgstr "Setările site-ului"
 
 #. translators: %s: plugin name.
-#: includes/strings/class-sources.php:378
+#: includes/strings/class-sources.php:382
 #, php-format
 msgid "%s (inactive)"
 msgstr "%s (inactiv)"
@@ -3450,7 +3574,7 @@ msgid "Go to the first one"
 msgstr "Mergi la primul"
 
 #: src/admin/screens/strings.js:739 src/admin/screens/strings.js:751
-#: src/admin/strings/editor-panel.js:209
+#: src/admin/strings/editor-panel.js:221
 msgid "Check your connection and try again."
 msgstr "Verifică-ți conexiunea și încearcă din nou."
 
@@ -3607,7 +3731,7 @@ msgid "Front end and admin"
 msgstr "Site și administrare"
 
 #. translators: %s: a language name.
-#: src/admin/screens/strings.js:1231 src/admin/strings/editor-panel.js:227
+#: src/admin/screens/strings.js:1231 src/admin/strings/editor-panel.js:239
 msgid "%s (default language)"
 msgstr "%s (limba implicită)"
 
@@ -3615,7 +3739,7 @@ msgstr "%s (limba implicită)"
 msgid "Search originals and translations"
 msgstr "Caută în originale și în traduceri"
 
-#: src/admin/screens/strings.js:1273 src/admin/strings/editor-panel.js:140
+#: src/admin/screens/strings.js:1273 src/admin/strings/editor-panel.js:148
 msgid "Start with the first untranslated"
 msgstr "Începe cu primul netradus"
 
@@ -3639,7 +3763,7 @@ msgstr "Șterge selectatele"
 msgid "Clear selection"
 msgstr "Anulează selecția"
 
-#: src/admin/screens/strings.js:1330 src/admin/strings/editor-panel.js:348
+#: src/admin/screens/strings.js:1330 src/admin/strings/editor-panel.js:360
 msgid "Translate the string"
 msgstr "Tradu textul"
 
@@ -3655,15 +3779,72 @@ msgstr[0] "Ștergi %d text și traducerile lui? Nu se poate anula."
 msgstr[1] "Ștergi %d texte și traducerile lor? Nu se poate anula."
 msgstr[2] "Ștergi %d de texte și traducerile lor? Nu se poate anula."
 
-#: src/admin/settings/advanced.js:98
+#: src/admin/settings/advanced.js:114
+msgid "Another resync is running. Try again when it is done."
+msgstr "O altă resincronizare e în curs. Încearcă din nou după ce se termină."
+
+#: src/admin/settings/advanced.js:129
+msgid "Nothing to resync: no product has a translation yet."
+msgstr "Nimic de resincronizat: niciun produs nu are încă o traducere."
+
+#: src/admin/settings/advanced.js:133
+msgid "The resync is finished."
+msgstr "Resincronizarea s-a încheiat."
+
+#. translators: %d: number of products.
+#: src/admin/settings/advanced.js:139
+msgid "Done: %d product resynced."
+msgid_plural "Done: %d products resynced."
+msgstr[0] "Gata: %d produs resincronizat."
+msgstr[1] "Gata: %d produse resincronizate."
+msgstr[2] "Gata: %d de produse resincronizate."
+
+#. translators: 1: products resynced so far, 2: all products to resync.
+#: src/admin/settings/advanced.js:153
+msgid "Resynced %1$d of %2$d product…"
+msgid_plural "Resynced %1$d of %2$d products…"
+msgstr[0] "Resincronizate %1$d din %2$d produs…"
+msgstr[1] "Resincronizate %1$d din %2$d produse…"
+msgstr[2] "Resincronizate %1$d din %2$d de produse…"
+
+#
+#: src/admin/settings/advanced.js:169
+msgid "The products could not be resynced. Try again."
+msgstr "Produsele nu au putut fi resincronizate. Încearcă din nou."
+
+#: src/admin/settings/advanced.js:181
+msgid ""
+"Saves every original product again, so its translations get the copied "
+"fields (prices, SKU, stock settings), the missing variations and the store "
+"lookup data. Translations made before WooCommerce support are repaired this "
+"way; the texts of the translations are kept."
+msgstr ""
+"Salvează din nou fiecare produs original, ca traducerile lui să primească "
+"câmpurile copiate (prețuri, SKU, setări de stoc), variațiile lipsă și datele "
+"de căutare ale magazinului. Așa se repară traducerile făcute înainte de "
+"suportul pentru WooCommerce; textele traducerilor rămân neatinse."
+
+#: src/admin/settings/advanced.js:193
+msgid "Continue the resync"
+msgstr "Continuă resincronizarea"
+
+#: src/admin/settings/advanced.js:203
+msgid "Start again"
+msgstr "Începe din nou"
+
+#: src/admin/settings/advanced.js:204
+msgid "Resync products"
+msgstr "Resincronizează produsele"
+
+#: src/admin/settings/advanced.js:248
 msgid "Search engines"
 msgstr "Motoare de căutare"
 
-#: src/admin/settings/advanced.js:101
+#: src/admin/settings/advanced.js:251
 msgid "Tell search engines about translations (hreflang)"
 msgstr "Anunță motoarele de căutare despre traduceri (hreflang)"
 
-#: src/admin/settings/advanced.js:105
+#: src/admin/settings/advanced.js:255
 msgid ""
 "Each page lists the addresses of its translations in its head (hreflang "
 "alternate links), so search engines show visitors the page in their language."
@@ -3672,11 +3853,11 @@ msgstr ""
 "hreflang), ca motoarele de căutare să le arate vizitatorilor pagina în limba "
 "lor."
 
-#: src/admin/settings/advanced.js:114
+#: src/admin/settings/advanced.js:264
 msgid "Adjust links to the current language"
 msgstr "Potrivește linkurile la limba curentă"
 
-#: src/admin/settings/advanced.js:115
+#: src/admin/settings/advanced.js:265
 msgid ""
 "On the site, links that themes and plugins build to a page in another "
 "language point to its translation in the language being read, when there is "
@@ -3686,7 +3867,7 @@ msgstr ""
 "altă limbă duc la traducerea ei în limba în care citești, dacă există. La "
 "fel și linkurile din câmpurile personalizate și din textul lor."
 
-#: src/admin/settings/advanced.js:128
+#: src/admin/settings/advanced.js:278
 msgid ""
 "ACF and SCF options pages: on the site, a field that has no value in a "
 "language shows the value of the default language. Nothing is copied. A field "
@@ -3696,15 +3877,15 @@ msgstr ""
 "limbă arată valoarea din limba implicită. Nu se copiază nimic. Un câmp poate "
 "renunța prin setarea lui „Lasă gol în celelalte limbi”."
 
-#: src/admin/settings/advanced.js:134
+#: src/admin/settings/advanced.js:284
 msgid "Compatibility"
 msgstr "Compatibilitate"
 
-#: src/admin/settings/advanced.js:137 src/admin/settings/switcher.js:447
+#: src/admin/settings/advanced.js:287 src/admin/settings/switcher.js:447
 msgid "WPML compatibility"
 msgstr "Compatibilitate cu WPML"
 
-#: src/admin/settings/advanced.js:138
+#: src/admin/settings/advanced.js:288
 msgid ""
 "Themes and plugins written for WPML keep working: DeVorbaWP answers the WPML "
 "functions and hooks they use, and prints the language switcher they ask for. "
@@ -3715,15 +3896,15 @@ msgstr ""
 "afișează selectorul de limbă pe care îl cer. Dezactivează doar dacă nimic de "
 "pe site nu le folosește."
 
-#: src/admin/settings/advanced.js:144
+#: src/admin/settings/advanced.js:294
 msgid "Deleting"
 msgstr "Ștergere"
 
-#: src/admin/settings/advanced.js:147
+#: src/admin/settings/advanced.js:297
 msgid "Delete translations together with the original"
 msgstr "Șterge traducerile împreună cu originalul"
 
-#: src/admin/settings/advanced.js:151
+#: src/admin/settings/advanced.js:301
 msgid ""
 "Moving any version of a post to the trash, restoring it or deleting it "
 "permanently does the same to all its translations."
@@ -3731,11 +3912,20 @@ msgstr ""
 "Mutarea oricărei versiuni a unui articol la gunoi, restaurarea ei sau "
 "ștergerea definitivă face același lucru cu toate traducerile lui."
 
-#: src/admin/settings/advanced.js:160
+#: src/admin/settings/advanced.js:308 src/admin/settings/content.js:484
+msgid "WooCommerce"
+msgstr "WooCommerce"
+
+#: src/admin/settings/advanced.js:315
+msgid "Resync products becomes available once a second language is active."
+msgstr ""
+"Resincronizarea produselor devine disponibilă după ce activezi a doua limbă."
+
+#: src/admin/settings/advanced.js:326
 msgid "Register strings automatically while pages are viewed"
 msgstr "Înregistrează textele automat când sunt vizualizate paginile"
 
-#: src/admin/settings/advanced.js:164
+#: src/admin/settings/advanced.js:330
 msgid ""
 "The texts of the text domains below are added to Strings when a page that "
 "shows them is viewed, so texts a scan cannot find can be translated too."
@@ -3744,11 +3934,11 @@ msgstr ""
 "vizualizată o pagină care le afișează, ca să poți traduce și textele pe care "
 "scanarea nu le găsește."
 
-#: src/admin/settings/advanced.js:172
+#: src/admin/settings/advanced.js:338
 msgid "Text domains to register"
 msgstr "Domenii de text de înregistrat"
 
-#: src/admin/settings/advanced.js:173
+#: src/admin/settings/advanced.js:339
 msgid ""
 "One per line, or separated by commas. For example the text domain of the "
 "theme."
@@ -3756,11 +3946,7 @@ msgstr ""
 "Câte unul pe linie sau separate prin virgule. De exemplu, domeniul de text "
 "al temei."
 
-#: src/admin/settings/advanced.js:190
-msgid "Advanced"
-msgstr "Avansat"
-
-#: src/admin/settings/advanced.js:192
+#: src/admin/settings/advanced.js:358
 msgid ""
 "Search engines, links, compatibility with WPML, deleting translations and "
 "registering strings."
@@ -3768,7 +3954,7 @@ msgstr ""
 "Motoare de căutare, linkuri, compatibilitatea cu WPML, ștergerea "
 "traducerilor și înregistrarea textelor."
 
-#: src/admin/settings/content.js:146
+#: src/admin/settings/content.js:184
 msgid ""
 "The language configuration file (wpml-config.xml) of the theme or a plugin "
 "sets it as translated."
@@ -3776,7 +3962,7 @@ msgstr ""
 "Fișierul de configurare a limbilor (wpml-config.xml) al temei sau al unui "
 "plugin îl setează ca tradus."
 
-#: src/admin/settings/content.js:150
+#: src/admin/settings/content.js:188
 msgid ""
 "The language configuration file (wpml-config.xml) of the theme or a plugin "
 "sets it as not translated."
@@ -3784,50 +3970,55 @@ msgstr ""
 "Fișierul de configurare a limbilor (wpml-config.xml) al temei sau al unui "
 "plugin îl setează ca netradus."
 
-#: src/admin/settings/content.js:213
+#. translators: %s: a post type name, e.g. Products.
+#: src/admin/settings/content.js:203
+msgid "It follows %s: translated when they are translated."
+msgstr "Urmează %s: e tradus când și ele sunt traduse."
+
+#: src/admin/settings/content.js:272
 msgid "It follows that file."
 msgstr "Urmează acel fișier."
 
-#: src/admin/settings/content.js:220
+#: src/admin/settings/content.js:276
 msgid "This setting agrees with it."
 msgstr "Această setare spune același lucru."
 
-#: src/admin/settings/content.js:221
+#: src/admin/settings/content.js:277
 msgid "This setting overrides it."
 msgstr "Această setare îl înlocuiește."
 
-#: src/admin/settings/content.js:224
+#: src/admin/settings/content.js:280
 msgid "Translated: each item can have a version in every language."
 msgstr "Tradus: fiecare element poate avea o versiune în fiecare limbă."
 
-#: src/admin/settings/content.js:229
+#: src/admin/settings/content.js:285
 msgid "Not translated: its items are the same in every language."
 msgstr "Netradus: elementele lui sunt aceleași în toate limbile."
 
 #. translators: %s: a post type or taxonomy name.
-#: src/admin/settings/content.js:276
+#: src/admin/settings/content.js:332
 msgid "Override the configuration for %s"
 msgstr "Înlocuiește configurația pentru %s"
 
 #. translators: %s: a post type or taxonomy name.
-#: src/admin/settings/content.js:284
+#: src/admin/settings/content.js:340
 msgid "Follow the configuration for %s"
 msgstr "Urmează configurația pentru %s"
 
-#: src/admin/settings/content.js:300
+#: src/admin/settings/content.js:356
 msgid "Override the configuration"
 msgstr "Înlocuiește configurația"
 
-#: src/admin/settings/content.js:301
+#: src/admin/settings/content.js:357
 msgid "Follow the configuration"
 msgstr "Urmează configurația"
 
-#: src/admin/settings/content.js:306
+#: src/admin/settings/content.js:362
 msgid "Translated URL slug"
 msgstr "Slug tradus în URL"
 
 #. translators: %s: a post type or taxonomy slug.
-#: src/admin/settings/content.js:310
+#: src/admin/settings/content.js:366
 msgid ""
 "The part of the address that names this type, “%s” in the default language. "
 "Leave it empty to keep the same slug."
@@ -3836,27 +4027,35 @@ msgstr ""
 "ca să păstrezi același slug."
 
 #. translators: 1: a post type or taxonomy name, 2: a language name.
-#: src/admin/settings/content.js:339
+#: src/admin/settings/content.js:395
 msgid "Slug of %1$s in %2$s"
 msgstr "Slug-ul pentru %1$s în %2$s"
 
-#: src/admin/settings/content.js:370
+#: src/admin/settings/content.js:462
 msgid "Content types"
 msgstr "Tipuri de conținut"
 
-#: src/admin/settings/content.js:371
+#: src/admin/settings/content.js:463
 msgid "Pages, posts and the types added by the theme or plugins."
 msgstr "Pagini, articole și tipurile adăugate de temă sau de pluginuri."
 
-#: src/admin/settings/content.js:377
+#: src/admin/settings/content.js:473
 msgid "Taxonomies"
 msgstr "Taxonomii"
 
-#: src/admin/settings/content.js:378
+#: src/admin/settings/content.js:474
 msgid "Categories, tags and the other ways of grouping content."
 msgstr "Categorii, etichete și celelalte moduri de a grupa conținutul."
 
-#: src/admin/settings/content.js:387
+#: src/admin/settings/content.js:485
+msgid ""
+"Products, their categories, tags and attributes. Variations follow their "
+"product; shipping classes and coupons are the same in every language."
+msgstr ""
+"Produsele, categoriile, etichetele și atributele lor. Variațiile urmează "
+"produsul lor; clasele de livrare și cupoanele sunt aceleași în toate limbile."
+
+#: src/admin/settings/content.js:498
 msgid ""
 "Turn on translation for what should have a version in each language. What is "
 "not translated is the same in every language."
@@ -3864,11 +4063,11 @@ msgstr ""
 "Activează traducerea pentru ce trebuie să aibă o versiune în fiecare limbă. "
 "Ce nu e tradus e la fel în toate limbile."
 
-#: src/admin/settings/content.js:430
+#: src/admin/settings/content.js:540
 msgid "Content"
 msgstr "Conținut"
 
-#: src/admin/settings/content.js:432
+#: src/admin/settings/content.js:542
 msgid ""
 "Which content types and taxonomies are translated, and their translated URL "
 "slugs."
@@ -4648,7 +4847,8 @@ msgstr "Sincronizare"
 msgid "What is copied from an original to its translations when you save it."
 msgstr "Ce se copiază dintr-un original în traducerile lui când îl salvezi."
 
-#: src/admin/strings/display-menu.js:39 src/admin/strings/list.js:159
+#: src/admin/strings/display-menu.js:39 src/admin/strings/editor-panel.js:178
+#: src/admin/strings/list.js:159
 msgid "Original"
 msgstr "Original"
 
@@ -4668,50 +4868,50 @@ msgstr "Afișare"
 msgid "Display options"
 msgstr "Opțiuni de afișare"
 
-#: src/admin/strings/editor-panel.js:128
+#: src/admin/strings/editor-panel.js:136
 msgid "Choose a string in the list to translate it."
 msgstr "Alege un text din listă ca să-l traduci."
 
 #. translators: %s: a language name.
-#: src/admin/strings/editor-panel.js:166
+#: src/admin/strings/editor-panel.js:175
 msgid "Original (%s)"
 msgstr "Original (%s)"
 
-#: src/admin/strings/editor-panel.js:175
+#: src/admin/strings/editor-panel.js:185
 msgid "Context"
 msgstr "Context"
 
-#: src/admin/strings/editor-panel.js:179 src/admin/strings/tools-menu.js:207
+#: src/admin/strings/editor-panel.js:189 src/admin/strings/tools-menu.js:207
 msgid "Text domain"
 msgstr "Domeniu de text"
 
-#: src/admin/strings/editor-panel.js:183
+#: src/admin/strings/editor-panel.js:193
 msgid "Where it appears"
 msgstr "Unde apare"
 
-#: src/admin/strings/editor-panel.js:194
+#: src/admin/strings/editor-panel.js:206
 msgid "Not known: the string was registered while pages were viewed."
 msgstr "Necunoscut: textul a fost înregistrat când erau vizualizate paginile."
 
-#: src/admin/strings/editor-panel.js:204
+#: src/admin/strings/editor-panel.js:216
 msgid "Not saved."
 msgstr "Nesalvat."
 
 #. translators: %s: the reason, e.g. "You are probably offline."
-#: src/admin/strings/editor-panel.js:207
+#: src/admin/strings/editor-panel.js:219
 msgid "Not saved: %s"
 msgstr "Nesalvat: %s"
 
-#: src/admin/strings/editor-panel.js:214
+#: src/admin/strings/editor-panel.js:226
 msgid "Your translation is still in the field."
 msgstr "Traducerea ta e încă în câmp."
 
-#: src/admin/strings/editor-panel.js:247
+#: src/admin/strings/editor-panel.js:259
 msgid "Empty: the translation will be removed when you save."
 msgstr "Gol: traducerea va fi ștearsă când salvezi."
 
 #. translators: %s: a translated text.
-#: src/admin/strings/editor-panel.js:258
+#: src/admin/strings/editor-panel.js:270
 msgid ""
 "Translated by the plugin or theme’s own file: “%s”. A translation saved here "
 "replaces it."
@@ -4719,7 +4919,7 @@ msgstr ""
 "Tradus de fișierul propriu al pluginului sau al temei: „%s”. O traducere "
 "salvată aici o înlocuiește."
 
-#: src/admin/strings/editor-panel.js:268
+#: src/admin/strings/editor-panel.js:280
 msgid ""
 "A translation into the default language replaces the original text on pages "
 "in that language."
@@ -4727,15 +4927,15 @@ msgstr ""
 "O traducere în limba implicită înlocuiește textul original pe paginile în "
 "această limbă."
 
-#: src/admin/strings/editor-panel.js:309
+#: src/admin/strings/editor-panel.js:321
 msgid "Save"
 msgstr "Salvează"
 
-#: src/admin/strings/editor-panel.js:317
+#: src/admin/strings/editor-panel.js:329
 msgid "Next untranslated"
 msgstr "Următorul netradus"
 
-#: src/admin/strings/editor-panel.js:321
+#: src/admin/strings/editor-panel.js:333
 msgid ""
 "Next untranslated and Ctrl+Enter (⌘+Enter on a Mac) save your changes first."
 msgstr ""
@@ -4743,7 +4943,7 @@ msgstr ""
 "modificările tale."
 
 #. translators: %s: the reason, e.g. "You are probably offline."
-#: src/admin/strings/editor-panel.js:356
+#: src/admin/strings/editor-panel.js:368
 msgid "The next untranslated string could not be loaded: %s"
 msgstr "Următorul text netradus nu a putut fi încărcat: %s"
 

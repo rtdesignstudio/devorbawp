@@ -63,10 +63,14 @@ test( 'overview and every settings section load on WordPress 6.5 without console
 			page.getByRole( 'heading', { level: 2, name: title } )
 		).toBeVisible();
 	}
-	// Fields lazily loads DataViews: its list is there.
+	// Fields lazily loads DataViews: its list is there (searched: the WooCommerce fields fill
+	// the first pages).
 	await page.goto(
 		'/wp-admin/admin.php?page=devorba-settings&section=fields'
 	);
+	await page
+		.getByRole( 'searchbox', { name: 'Search fields' } )
+		.fill( 'e2e_field' );
 	await expect(
 		page.getByRole( 'combobox', { name: 'Mode of e2e_field' } )
 	).toBeVisible();

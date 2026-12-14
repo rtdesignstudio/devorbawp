@@ -52,17 +52,55 @@ function explicit( map, name ) {
 }
 
 /**
- * Whether a type is translated with the draft (the setting wins over the configuration, as in
- * Settings::translatable()).
+ * The post type a type follows while it has no setting of its own (WooCommerce attribute
+ * taxonomies follow products), from the catalog.
  *
- * @param {Object} map    post_types or taxonomies of the draft.
- * @param {Object} object A type of the catalog.
+ * @param {Object} object  A type of the catalog.
+ * @param {Object} catalog Catalog.
+ * @return {Object|undefined} The followed post type.
+ */
+function followed( object, catalog ) {
+	return object.follows
+		? ( catalog.postTypes || [] ).find(
+				( type ) => type.name === object.follows
+		  )
+		: undefined;
+}
+
+/**
+ * What a type is without a setting of its own: what it follows, else the configuration.
+ *
+ * @param {Object} draft   Draft.
+ * @param {Object} object  A type of the catalog.
+ * @param {Object} catalog Catalog.
+ * @return {boolean|null} Translated, or null when nothing decides it.
+ */
+function baseline( draft, object, catalog ) {
+	const leader = followed( object, catalog );
+	if ( leader ) {
+		return translated( draft, GROUPS[ 0 ], leader, catalog );
+	}
+	return null === object.config || undefined === object.config
+		? null
+		: !! object.config;
+}
+
+/**
+ * Whether a type is translated with the draft (the setting wins over the configuration, as in
+ * Settings::translatable(); a type that follows another one is translated with it, as in
+ * Integrations\Woocommerce\Types).
+ *
+ * @param {Object} draft   Draft.
+ * @param {Object} group   One of GROUPS.
+ * @param {Object} object  A type of the catalog.
+ * @param {Object} catalog Catalog.
  * @return {boolean} Translated.
  */
-function translated( map, object ) {
+function translated( draft, group, object, catalog ) {
+	const map = draft[ group.key ];
 	return explicit( map, object.name )
 		? !! map[ object.name ]
-		: !! object.config;
+		: !! baseline( draft, object, catalog );
 }
 
 /**
@@ -99,7 +137,7 @@ function payload( draft, settings, catalog ) {
 		( catalog[ group.catalog ] || [] ).forEach( ( object ) => {
 			if (
 				! object.rewrite ||
-				! translated( draft[ group.key ], object )
+				! translated( draft, group, object, catalog )
 			) {
 				return;
 			}
@@ -154,6 +192,20 @@ function configSays( object ) {
 }
 
 /**
+ * What a type follows says about it.
+ *
+ * @param {Object} leader The followed post type.
+ * @return {string} Sentence.
+ */
+function followSays( leader ) {
+	return sprintf(
+		/* translators: %s: a post type name, e.g. Products. */
+		__( 'It follows %s: translated when they are translated.', 'devorba' ),
+		leader.label
+	);
+}
+
+/**
  * One post type or taxonomy: its switch and, when translated and it has URLs, its slugs.
  *
  * @param {Object}   props
@@ -162,15 +214,20 @@ function configSays( object ) {
  * @param {Object}   props.draft    Draft.
  * @param {Function} props.setDraft Draft setter.
  * @param {Object}   props.settings Saved settings.
+ * @param {Object}   props.catalog  Catalog.
  * @param {Object}   props.known    catalogLanguages().
  */
-function TypeRow( { group, object, draft, setDraft, settings, known } ) {
+function TypeRow( { group, object, draft, setDraft, settings, catalog, known } ) {
 	const map = draft[ group.key ];
 	const isExplicit = explicit( map, object.name );
-	const fromConfig = null !== object.config && undefined !== object.config;
+	const leader = followed( object, catalog );
+	const base = baseline( draft, object, catalog );
+	const fromConfig = null !== base;
 	const locked = fromConfig && ! isExplicit;
-	const isOn = translated( map, object );
+	const isOn = translated( draft, group, object, catalog );
 	const langs = slugLanguages( settings );
+	const urlBase = object.slug || object.name;
+	const says = leader ? followSays( leader ) : configSays( object );
 
 	const setChoice = ( value ) =>
 		setDraft( ( current ) => {
@@ -207,15 +264,14 @@ function TypeRow( { group, object, draft, setDraft, settings, known } ) {
 	// The help says what the switch does now; "Follow the configuration" is offered only when
 	// following it would change the type (a type no configuration mentions has nothing to follow:
 	// the switch alone decides).
-	const agrees = fromConfig && isOn === !! object.config;
+	const agrees = fromConfig && isOn === base;
 	let help;
 	if ( locked ) {
-		help = `${ configSays( object ) } ${ __(
-			'It follows that file.',
-			'devorba'
-		) }`;
+		help = leader
+			? says
+			: `${ says } ${ __( 'It follows that file.', 'devorba' ) }`;
 	} else if ( fromConfig ) {
-		help = `${ configSays( object ) } ${
+		help = `${ says } ${
 			agrees
 				? __( 'This setting agrees with it.', 'devorba' )
 				: __( 'This setting overrides it.', 'devorba' )
@@ -256,7 +312,7 @@ function TypeRow( { group, object, draft, setDraft, settings, known } ) {
 					<>
 						{ object.label }{ ' ' }
 						<span className="devorba-content__slug">
-							{ object.name }
+							{ urlBase }
 						</span>
 					</>
 				}
@@ -290,7 +346,7 @@ function TypeRow( { group, object, draft, setDraft, settings, known } ) {
 					}
 					onClick={ () => {
 						if ( locked ) {
-							setChoice( object.config ? 1 : 0 );
+							setChoice( base ? 1 : 0 );
 						} else {
 							setChoice( null );
 						}
@@ -311,7 +367,7 @@ function TypeRow( { group, object, draft, setDraft, settings, known } ) {
 								'The part of the address that names this type, “%s” in the default language. Leave it empty to keep the same slug.',
 								'devorba'
 							),
-							object.name
+							urlBase
 						) }
 					</p>
 					{ langs.map( ( lang ) => (
@@ -341,7 +397,7 @@ function TypeRow( { group, object, draft, setDraft, settings, known } ) {
 									nativeName( known, lang )
 								) }
 								value={ shown( lang ) }
-								placeholder={ object.name }
+								placeholder={ urlBase }
 								onChange={ ( value ) =>
 									setSlug( lang, typed( lang, value ) )
 								}
@@ -355,6 +411,41 @@ function TypeRow( { group, object, draft, setDraft, settings, known } ) {
 }
 
 /**
+ * Groups with a heading of their own (the catalog's `group` of a type).
+ */
+const OWN_GROUPS = [ 'woocommerce' ];
+
+/**
+ * Whether a type is shown under a group of its own rather than in its post types or taxonomies
+ * list.
+ *
+ * @param {Object} object A type of the catalog.
+ * @return {boolean} In its own group.
+ */
+function knownGroup( object ) {
+	return OWN_GROUPS.includes( object.group );
+}
+
+/**
+ * The types of the catalog a section lists, with the settings group of each.
+ *
+ * @param {Object}   catalog Catalog.
+ * @param {Function} keep    ( object, group ) => boolean.
+ * @return {Object[]} [ { group, object } ].
+ */
+function rowsOf( catalog, keep ) {
+	const rows = [];
+	GROUPS.forEach( ( group ) => {
+		( catalog[ group.catalog ] || [] ).forEach( ( object ) => {
+			if ( keep( object, group ) ) {
+				rows.push( { group, object } );
+			}
+		} );
+	} );
+	return rows;
+}
+
+/**
  * The Content section.
  *
  * @param {Object}   props
@@ -365,22 +456,42 @@ function TypeRow( { group, object, draft, setDraft, settings, known } ) {
  */
 function Edit( { draft, setDraft, settings, catalog } ) {
 	const known = catalogLanguages( catalog );
-	const titles = {
-		post_types: {
+	const sections = [
+		{
+			id: 'post_types',
 			title: __( 'Content types', 'devorba' ),
 			description: __(
 				'Pages, posts and the types added by the theme or plugins.',
 				'devorba'
 			),
+			rows: rowsOf( catalog, ( object, group ) =>
+				'post_types' === group.key && ! knownGroup( object )
+			),
 		},
-		taxonomies: {
+		{
+			id: 'taxonomies',
 			title: __( 'Taxonomies', 'devorba' ),
 			description: __(
 				'Categories, tags and the other ways of grouping content.',
 				'devorba'
 			),
+			rows: rowsOf( catalog, ( object, group ) =>
+				'taxonomies' === group.key && ! knownGroup( object )
+			),
 		},
-	};
+		{
+			id: 'woocommerce',
+			title: __( 'WooCommerce', 'devorba' ),
+			description: __(
+				'Products, their categories, tags and attributes. Variations follow their product; shipping classes and coupons are the same in every language.',
+				'devorba'
+			),
+			rows: rowsOf(
+				catalog,
+				( object ) => 'woocommerce' === object.group
+			),
+		},
+	].filter( ( section ) => section.rows.length > 0 );
 	return (
 		<div className="devorba-content">
 			<p className="devorba-settings__intro">
@@ -389,35 +500,34 @@ function Edit( { draft, setDraft, settings, catalog } ) {
 					'devorba'
 				) }
 			</p>
-			{ GROUPS.map( ( group ) => (
+			{ sections.map( ( section ) => (
 				<section
-					key={ group.key }
+					key={ section.id }
 					className="devorba-content__group"
-					aria-labelledby={ `devorba-content-${ group.key }` }
+					aria-labelledby={ `devorba-content-${ section.id }` }
 				>
 					<h3
-						id={ `devorba-content-${ group.key }` }
+						id={ `devorba-content-${ section.id }` }
 						className="devorba-content__title"
 					>
-						{ titles[ group.key ].title }
+						{ section.title }
 					</h3>
 					<p className="devorba-content__note">
-						{ titles[ group.key ].description }
+						{ section.description }
 					</p>
 					<ul className="devorba-content__list">
-						{ ( catalog[ group.catalog ] || [] ).map(
-							( object ) => (
-								<TypeRow
-									key={ object.name }
-									group={ group }
-									object={ object }
-									draft={ draft }
-									setDraft={ setDraft }
-									settings={ settings }
-									known={ known }
-								/>
-							)
-						) }
+						{ section.rows.map( ( { group, object } ) => (
+							<TypeRow
+								key={ `${ group.key }:${ object.name }` }
+								group={ group }
+								object={ object }
+								draft={ draft }
+								setDraft={ setDraft }
+								settings={ settings }
+								catalog={ catalog }
+								known={ known }
+							/>
+						) ) }
 					</ul>
 				</section>
 			) ) }

@@ -18,9 +18,13 @@
  *              claims (Scanner::OWNERS_OPTION).
  * - other:     other:{domain} for every domain that matches nothing installed (a deleted plugin,
  *              a context imported from WPML), labelled with the domain itself.
+ * Integrations add sources of their own through the devorba/strings/sources filter (the
+ * WooCommerce settings texts: woocommerce:settings, in the plugins group, right after
+ * WooCommerce).
  *
- * A domain belongs to the first source that claims it, in this order: WordPress, the theme, its
- * parent, the active plugins (by name), the inactive plugins (by name). The numbers come from one query grouped by domain and language,
+ * A domain belongs to the first source that claims it, in this order: the sources added by
+ * integrations, WordPress, the theme, its parent, the active plugins (by name), the inactive
+ * plugins (by name). The numbers come from one query grouped by domain and language,
  * cached in the Store::STATS_TRANSIENT transient, which every Store write clears.
  *
  * @package DeVorba
@@ -393,8 +397,12 @@ class Sources {
 		$plugins = array_merge( $active, $inactive );
 		$sources = array_merge( $sources, $plugins );
 
-		// A domain belongs to the first source that claims it.
-		$owned = array();
+		$extra = self::extra_sources( $known );
+
+		// A domain belongs to the first source that claims it; the sources of the integrations
+		// claim first (they are more specific than the site settings).
+		$sources = array_merge( $extra, $sources );
+		$owned   = array();
 		foreach ( $sources as $i => $source ) {
 			$mine = array();
 			foreach ( $source['domains'] as $domain ) {
@@ -404,6 +412,20 @@ class Sources {
 				}
 			}
 			$sources[ $i ]['domains'] = $mine;
+		}
+		// Then each source of an integration is listed after the source it names (`after`), else
+		// last.
+		$added   = array_slice( $sources, 0, count( $extra ) );
+		$sources = array_slice( $sources, count( $extra ) );
+		foreach ( $added as $source ) {
+			$after = $source['after'];
+			unset( $source['after'] );
+			$at = '' !== $after ? array_search( $after, array_column( $sources, 'id' ), true ) : false;
+			if ( false === $at ) {
+				$sources[] = $source;
+			} else {
+				array_splice( $sources, (int) $at + 1, 0, array( $source ) );
+			}
 		}
 		// A domain nothing claims, found by scanning a theme or plugin, belongs to it
 		// (Scanner::OWNERS_OPTION): its code uses a domain other than its header's.
@@ -422,6 +444,47 @@ class Sources {
 			}
 		}
 		return $sources;
+	}
+
+	/**
+	 * Sources added by integrations (devorba/strings/sources), checked: each
+	 * [ group, id, label, domains, after ]. Ids already used by the core sources are dropped.
+	 *
+	 * @param string[] $known The registered domains.
+	 */
+	private static function extra_sources( array $known ): array {
+		/**
+		 * Filters the string sources added by integrations, e.g. the WooCommerce settings texts.
+		 *
+		 * Each source: [ 'group' => theme|wordpress|plugins|other, 'id' => unique id, 'label',
+		 * 'domains' => text domains it claims (before the core sources do), 'after' => optional
+		 * id of the source it is listed after ].
+		 *
+		 * @param array    $sources
+		 * @param string[] $known   The registered domains.
+		 */
+		$list   = apply_filters( 'devorba/strings/sources', array(), $known );
+		$groups = array( 'theme', 'wordpress', 'plugins', 'other' );
+		$out    = array();
+		$ids    = array();
+		foreach ( is_array( $list ) ? $list : array() as $source ) {
+			if ( ! is_array( $source ) || ! isset( $source['group'], $source['id'], $source['label'], $source['domains'] ) || ! in_array( $source['group'], $groups, true ) || ! is_array( $source['domains'] ) ) {
+				continue;
+			}
+			$id = (string) $source['id'];
+			if ( '' === $id || isset( $ids[ $id ] ) || preg_match( '/^(theme|wordpress|plugin|mu-plugin|other):/', $id ) ) {
+				continue;
+			}
+			$ids[ $id ] = true;
+			$out[]      = array(
+				'group'   => (string) $source['group'],
+				'id'      => $id,
+				'label'   => (string) $source['label'],
+				'domains' => array_values( array_unique( array_map( 'strval', $source['domains'] ) ) ),
+				'after'   => isset( $source['after'] ) ? (string) $source['after'] : '',
+			);
+		}
+		return $out;
 	}
 
 	/**

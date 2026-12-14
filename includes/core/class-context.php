@@ -125,7 +125,8 @@ class Context {
 			if ( null !== $param && in_array( $param, $codes, true ) ) {
 				return $param;
 			}
-			// Sent by the block editor (assets/editor-lang.js).
+			// Sent by the block editor (assets/editor-lang.js) and by the WooCommerce Cart and Checkout
+			// blocks to the Store API (assets/woo-store-api.js).
 			$header = self::request_lang_header();
 			if ( null !== $header && in_array( $header, $codes, true ) ) {
 				return $header;
@@ -359,7 +360,8 @@ class Context {
 	}
 
 	/**
-	 * HTTP header carrying the language of the content edited in the block editor.
+	 * HTTP header carrying the language of the content edited in the block editor, or of the page
+	 * that sent a Store API request (WooCommerce Cart and Checkout blocks).
 	 */
 	const HEADER = 'X-DeVorba-Lang';
 

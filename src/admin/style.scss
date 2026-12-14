@@ -694,6 +694,20 @@
 		margin: 12px 0 0;
 		color: $devorba-muted;
 	}
+
+	// A one-off action (Resync products): description, button, progress.
+	&__action {
+		max-width: 640px;
+	}
+
+	&__help {
+		margin: 0 0 8px;
+		color: $devorba-muted;
+	}
+
+	&__status {
+		margin: 8px 0 0;
+	}
 }
 
 // Settings > Fields.

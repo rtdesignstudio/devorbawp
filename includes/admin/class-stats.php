@@ -411,6 +411,13 @@ class Stats {
 				'link'  => $import['link'],
 			);
 		}
-		return $todo;
+		/**
+		 * Items an integration adds to the Overview to-do list: [ code, label, link ] each (lang
+		 * too when the item is about one language).
+		 *
+		 * @param array $todo The generated items.
+		 */
+		$filtered = apply_filters( 'devorba/overview/todo', $todo );
+		return is_array( $filtered ) ? array_values( $filtered ) : $todo;
 	}
 }

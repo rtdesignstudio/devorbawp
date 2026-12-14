@@ -1,13 +1,19 @@
 /**
  * External dependencies
  */
-import { fireEvent, screen } from '@testing-library/react';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
+
+/**
+ * WordPress dependencies
+ */
+import apiFetch from '@wordpress/api-fetch';
 
 /**
  * Internal dependencies
  */
 import {
 	mockApi,
+	posts,
 	renderSettings,
 	save,
 	settingsResponse,
@@ -89,5 +95,189 @@ describe( 'Advanced section', () => {
 			strings_autoregister: 0,
 			strings_autoregister_domains: [],
 		} );
+	} );
+
+	it( 'advanced: no product resync without WooCommerce', async () => {
+		mockApi();
+		await renderSettings( 'advanced' );
+		expect(
+			screen.queryByRole( 'button', { name: 'Resync products' } )
+		).toBeNull();
+	} );
+
+	it( 'advanced: resync products runs the route in batches and shows the progress', async () => {
+		const response = settingsResponse();
+		response.catalog.woocommerce = true;
+		const answers = [
+			{ done: 50, remaining: 70 },
+			{ done: 50, remaining: 20 },
+			{ done: 20, remaining: 0 },
+		];
+		let resolveSecond;
+		mockApi( response, ( options ) => {
+			if ( '/devorba/v1/woo/resync' !== options.path ) {
+				return Promise.resolve( { settings: response.settings } );
+			}
+			return Promise.resolve( answers.shift() );
+		} );
+		// The second answer waits, so the progress of the first one can be read.
+		const original = apiFetch.getMockImplementation();
+		let calls = 0;
+		apiFetch.mockImplementation( ( options ) => {
+			if ( '/devorba/v1/woo/resync' === options.path && 2 === ++calls ) {
+				return new Promise( ( resolve ) => {
+					resolveSecond = () => resolve( original( options ) );
+				} );
+			}
+			return original( options );
+		} );
+		await renderSettings( 'advanced' );
+		fireEvent.click(
+			screen.getByRole( 'button', { name: 'Resync products' } )
+		);
+		await screen.findByText( 'Resynced 50 of 120 products…' );
+		expect(
+			screen.getByRole( 'button', { name: 'Resync products' } )
+		).toBeDisabled();
+		resolveSecond();
+		await screen.findByText( 'Done: 120 products resynced.' );
+		const requests = posts().filter(
+			( options ) => '/devorba/v1/woo/resync' === options.path
+		);
+		expect( requests.map( ( options ) => options.data ) ).toEqual( [
+			{ start: true },
+			{ start: false },
+			{ start: false },
+		] );
+		await waitFor( () =>
+			expect(
+				screen.getByRole( 'button', { name: 'Resync products' } )
+			).toBeEnabled()
+		);
+	} );
+
+	it( 'advanced: a failed resync shows the error', async () => {
+		const response = settingsResponse();
+		response.catalog.woocommerce = true;
+		mockApi( response, ( options ) =>
+			'/devorba/v1/woo/resync' === options.path
+				? Promise.reject( { message: 'Server down' } )
+				: Promise.resolve( { settings: response.settings } )
+		);
+		await renderSettings( 'advanced' );
+		fireEvent.click(
+			screen.getByRole( 'button', { name: 'Resync products' } )
+		);
+		expect( await screen.findByRole( 'alert' ) ).toHaveTextContent(
+			'Server down'
+		);
+	} );
+
+	it( 'advanced: a failed resync can be continued from where it stopped', async () => {
+		const response = settingsResponse();
+		response.catalog.woocommerce = true;
+		let fail = true;
+		mockApi( response, ( options ) => {
+			if ( '/devorba/v1/woo/resync' !== options.path ) {
+				return Promise.resolve( { settings: response.settings } );
+			}
+			if ( fail ) {
+				fail = false;
+				return Promise.reject( { message: 'Timeout' } );
+			}
+			return Promise.resolve( { done: 5, remaining: 0 } );
+		} );
+		await renderSettings( 'advanced' );
+		fireEvent.click(
+			screen.getByRole( 'button', { name: 'Resync products' } )
+		);
+		await screen.findByRole( 'alert' );
+		fireEvent.click(
+			screen.getByRole( 'button', { name: 'Continue the resync' } )
+		);
+		await screen.findByText( 'Done: 5 products resynced.' );
+		const requests = posts().filter(
+			( options ) => '/devorba/v1/woo/resync' === options.path
+		);
+		expect( requests.map( ( options ) => options.data ) ).toEqual( [
+			{ start: true },
+			{ start: false },
+		] );
+		expect(
+			screen.queryByRole( 'button', { name: 'Continue the resync' } )
+		).toBeNull();
+	} );
+
+	it( 'advanced: a resync running in another tab is reported, not repeated', async () => {
+		const response = settingsResponse();
+		response.catalog.woocommerce = true;
+		mockApi( response, ( options ) =>
+			'/devorba/v1/woo/resync' === options.path
+				? Promise.resolve( { done: 0, remaining: 7, busy: true } )
+				: Promise.resolve( { settings: response.settings } )
+		);
+		await renderSettings( 'advanced' );
+		fireEvent.click(
+			screen.getByRole( 'button', { name: 'Resync products' } )
+		);
+		expect( await screen.findByRole( 'alert' ) ).toHaveTextContent(
+			'Another resync is running. Try again when it is done.'
+		);
+		expect(
+			posts().filter(
+				( options ) => '/devorba/v1/woo/resync' === options.path
+			)
+		).toHaveLength( 1 );
+		expect(
+			screen.getByRole( 'button', { name: 'Continue the resync' } )
+		).toBeInTheDocument();
+	} );
+
+	it( 'advanced: an unfinished resync is offered to continue on load', async () => {
+		const response = settingsResponse();
+		response.catalog.woocommerce = true;
+		response.catalog.woocommerceResume = true;
+		mockApi( response, () => Promise.resolve( { done: 0, remaining: 0 } ) );
+		await renderSettings( 'advanced' );
+		expect(
+			screen.getByRole( 'button', { name: 'Continue the resync' } )
+		).toBeInTheDocument();
+		fireEvent.click( screen.getByRole( 'button', { name: 'Start again' } ) );
+		await screen.findByText(
+			'Nothing to resync: no product has a translation yet.'
+		);
+		expect( posts().pop().data ).toEqual( { start: true } );
+	} );
+
+	it( 'advanced: no resync with one language', async () => {
+		const response = settingsResponse( { languages: [ 'ro' ] } );
+		response.catalog.woocommerce = true;
+		mockApi( response );
+		await renderSettings( 'advanced' );
+		expect(
+			screen.queryByRole( 'button', { name: 'Resync products' } )
+		).toBeNull();
+		expect(
+			screen.getByText(
+				'Resync products becomes available once a second language is active.'
+			)
+		).toBeInTheDocument();
+	} );
+
+	it( 'advanced: continuing a resync that has nothing left says it finished', async () => {
+		const response = settingsResponse();
+		response.catalog.woocommerce = true;
+		response.catalog.woocommerceResume = true;
+		mockApi( response, () => Promise.resolve( { done: 0, remaining: 0 } ) );
+		await renderSettings( 'advanced' );
+		fireEvent.click(
+			screen.getByRole( 'button', { name: 'Continue the resync' } )
+		);
+		await screen.findByText( 'The resync is finished.' );
+		expect(
+			screen.queryByText(
+				'Nothing to resync: no product has a translation yet.'
+			)
+		).toBeNull();
 	} );
 } );

@@ -286,7 +286,16 @@ function test_cancel_restores_snapshot_keeps_wpml() {
 	foreach ( array( Installer::table(), Installer::import_log_table(), Store::translations_table() ) as $table ) {
 		devorba_assert_eq( (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$table}" ), 0, "{$table} emptied" );
 	}
-	devorba_assert_eq( (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM ' . Store::strings_table() . ' WHERE domain NOT IN ( %s, %s )', \DeVorba\Strings\Options::SITE_DOMAIN, \DeVorba\Strings\Widgets::DOMAIN ) ), 0, 'the imported strings are removed (only the site strings are registered again)' );
+	// Only what registration puts back from the current option values is left: the site strings,
+	// plus the declared admin texts that have a value (WooCommerce's). Compared with a fresh
+	// registration, so an imported string left behind still fails.
+	$others = static function () use ( $wpdb ): array {
+		return $wpdb->get_col( $wpdb->prepare( 'SELECT CONCAT( domain, \'|\', name ) FROM ' . Store::strings_table() . ' WHERE domain NOT IN ( %s, %s ) ORDER BY 1', \DeVorba\Strings\Options::SITE_DOMAIN, \DeVorba\Strings\Widgets::DOMAIN ) );
+	};
+	$left = $others();
+	$wpdb->query( $wpdb->prepare( 'DELETE FROM ' . Store::strings_table() . ' WHERE domain NOT IN ( %s, %s )', \DeVorba\Strings\Options::SITE_DOMAIN, \DeVorba\Strings\Widgets::DOMAIN ) );
+	\DeVorba\Strings\Options::register_all();
+	devorba_assert_eq( $left, $others(), 'the imported strings are removed (only the site strings and declared options are registered again)' );
 	devorba_assert_eq( devorba_impf_wpml_checksum(), $wpml, 'WPML data untouched' );
 	devorba_assert( ! Maintenance::active(), 'cancel turns maintenance off' );
 	devorba_assert_eq( array( $engine->state()['step'], get_option( Engine::SNAPSHOT ), get_option( Verify::COMPARE ) ), array( '', false, false ), 'state, snapshot and compare list removed' );

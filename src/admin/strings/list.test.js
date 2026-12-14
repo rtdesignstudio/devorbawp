@@ -20,6 +20,7 @@ import {
 	mockApi,
 	renderStrings,
 	setup,
+	sourcesResponse,
 	urlQuery,
 } from './testing';
 
@@ -257,6 +258,34 @@ describe( 'Strings list', () => {
 		expect(
 			await screen.findByRole( 'button', { name: 'Original 1' } )
 		).toBeInTheDocument();
+	} );
+
+	it( 'list: an integration source (woocommerce:settings) opens from its link', async () => {
+		const sources = sourcesResponse();
+		sources.groups[ 2 ].sources.push( {
+			id: 'woocommerce:settings',
+			label: 'WooCommerce → Settings',
+			domains: [ 'admin_texts_woocommerce_cod_settings' ],
+			count: 12,
+			translated: { en: 3, ru: 2 },
+		} );
+		mockApi( { sources } );
+		await renderStrings( '&lang=ru&source=woocommerce%3Asettings' );
+		expect( listRequests()[ 0 ] ).toMatchObject( {
+			source: 'woocommerce:settings',
+		} );
+		const link = screen.getByRole( 'link', {
+			name: /WooCommerce → Settings/,
+		} );
+		expect( link ).toHaveAttribute( 'aria-current', 'page' );
+		expect( link.getAttribute( 'href' ) ).toContain(
+			'source=woocommerce%3Asettings'
+		);
+		expect(
+			screen.queryByText( /There is no such source of strings./, {
+				selector: '.components-notice__content',
+			} )
+		).not.toBeInTheDocument();
 	} );
 
 	it( 'list: the open row is marked as current', async () => {

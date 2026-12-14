@@ -5,7 +5,10 @@
  *   `translator` user can translate strings without `unfiltered_html`;
  * - the footer prints a text of the active theme's text domain, as a theme would
  *   (`[e2e-theme:...]`), so a translation made on the Strings screen shows on the front end;
- * - no HTTP request leaves the machine (update checks, dashboard feeds): the sites run offline.
+ * - no HTTP request leaves the machine (update checks, dashboard feeds, WordPress.org's
+ *   translations API): the sites run offline;
+ * - no email leaves either: each one is appended to wp-content/e2e-mail.log as a line of JSON
+ *   (to, subject, message), which the tests read.
  */
 
 if ( ! defined( 'WP_HTTP_BLOCK_EXTERNAL' ) ) {
@@ -36,6 +39,18 @@ add_filter(
 				'filename' => null,
 			);
 		}
+		// WordPress.org's translations API (translations_api(): the available core translations,
+		// a plugin's language packs): no translation offered. Unanswered, translations_api() logs a
+		// PHP warning before its HTTP fallback, on every screen that asks.
+		if ( preg_match( '#^https?://api\.wordpress\.org/translations/#', (string) $url ) ) {
+			return array(
+				'headers'  => array(),
+				'body'     => '{"translations":[]}',
+				'response' => array( 'code' => 200, 'message' => 'OK' ),
+				'cookies'  => array(),
+				'filename' => null,
+			);
+		}
 		if ( 0 === strpos( (string) $url, 'https://devorba.rt.md/' ) ) {
 			return new WP_Error( 'http_request_failed', 'offline (e2e)' );
 		}
@@ -59,4 +74,21 @@ add_action(
 		// phpcs:ignore WordPress.WP.I18n.NonSingularStringLiteralDomain
 		echo '<p id="e2e-theme-text">[e2e-theme:' . esc_html( __( 'Bun venit pe site', $domain ) ) . ']</p>';
 	}
+);
+
+add_filter(
+	'pre_wp_mail',
+	static function ( $sent, $atts ) {
+		$line = wp_json_encode(
+			array(
+				'to'      => is_array( $atts['to'] ) ? implode( ',', $atts['to'] ) : (string) $atts['to'],
+				'subject' => (string) $atts['subject'],
+				'message' => (string) $atts['message'],
+			)
+		);
+		file_put_contents( WP_CONTENT_DIR . '/e2e-mail.log', $line . "\n", FILE_APPEND | LOCK_EX ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents
+		return true;
+	},
+	10,
+	2
 );

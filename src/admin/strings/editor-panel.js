@@ -119,6 +119,14 @@ export default function EditorPanel( {
 	const hasChanges = Object.keys( changed ).length > 0;
 	const unsafe = !! error && 'devorba_unsafe_translation' === error.code;
 	const locations = ( item && item.locations ) || [];
+	// The language the original was written in: the default one unless the server says
+	// otherwise ('' when it is not known, e.g. settings texts typed in any language).
+	const originalLang =
+		item && 'string' === typeof item.originalLang
+			? item.originalLang
+			: defaultLang;
+	// Where the string is set, for texts the scan does not locate (a settings screen).
+	const place = ( item && item.place ) || '';
 
 	let body;
 	if ( ! item ) {
@@ -161,11 +169,13 @@ export default function EditorPanel( {
 			>
 				<div className="devorba-strings__original-text">
 					<span className="devorba-strings__label">
-						{ sprintf(
-							/* translators: %s: a language name. */
-							__( 'Original (%s)', 'devorba' ),
-							languageName( defaultLang )
-						) }
+						{ originalLang
+							? sprintf(
+									/* translators: %s: a language name. */
+									__( 'Original (%s)', 'devorba' ),
+									languageName( originalLang )
+							  )
+							: __( 'Original', 'devorba' ) }
 					</span>
 					<p>{ item.value }</p>
 				</div>
@@ -182,6 +192,7 @@ export default function EditorPanel( {
 					</dd>
 					<dt>{ __( 'Where it appears', 'devorba' ) }</dt>
 					<dd>
+						{ place && <p>{ place }</p> }
 						{ locations.length ? (
 							<ul className="devorba-strings__locations">
 								{ locations.map( ( location ) => (
@@ -191,6 +202,7 @@ export default function EditorPanel( {
 								) ) }
 							</ul>
 						) : (
+							! place &&
 							__(
 								'Not known: the string was registered while pages were viewed.',
 								'devorba'

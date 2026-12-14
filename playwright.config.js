@@ -11,8 +11,19 @@ const path = require( 'path' );
 const { defineConfig, devices } = require( '@playwright/test' );
 
 const SITES = {
-	latest: { port: 8898, wpPath: path.join( __dirname, '.dev/e2e' ) },
-	wp65: { port: 8897, wpPath: path.join( __dirname, '.dev/wp65' ) },
+	// php: the PHP of the site (same defaults as bin/e2e-site.sh), for WP-CLI calls of the tests.
+	latest: {
+		port: 8898,
+		wpPath: path.join( __dirname, '.dev/e2e' ),
+		php: process.env.DEVORBA_PHP || 'php',
+	},
+	wp65: {
+		port: 8897,
+		wpPath: path.join( __dirname, '.dev/wp65' ),
+		php:
+			process.env.DEVORBA_PHP74 ||
+			'/Applications/MAMP/bin/php/php7.4.33/bin/php',
+	},
 };
 
 module.exports = defineConfig( {
@@ -34,7 +45,7 @@ module.exports = defineConfig( {
 	projects: Object.entries( SITES ).map( ( [ name, site ] ) => ( {
 		name,
 		testIgnore: 'wp65' === name ? undefined : /wp65\.spec\.js/,
-		metadata: { site: name, wpPath: site.wpPath },
+		metadata: { site: name, wpPath: site.wpPath, php: site.php },
 		use: { baseURL: `http://127.0.0.1:${ site.port }` },
 	} ) ),
 	webServer: Object.entries( SITES ).map( ( [ name, site ] ) => ( {

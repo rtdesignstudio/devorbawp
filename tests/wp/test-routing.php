@@ -295,3 +295,42 @@ function test_slug_map_follows_post_type_registration() {
 	}
 	devorba_assert_eq( \DeVorba\Core\Links::slug_map(), array(), 'slug map rebuilt after unregister_post_type' );
 }
+
+/**
+ * Extra slugs from devorba/slug_map (a translated page used as an archive, like the WooCommerce
+ * Shop page) route and link the same way as the translated rewrite slugs.
+ */
+function test_slug_map_filter_routes_archive_at_translated_slug() {
+	devorba_test_langs();
+	register_post_type(
+		'proiect',
+		array(
+			'public'      => true,
+			'label'       => 'proiect',
+			'has_archive' => 'lucrari',
+			'rewrite'     => array( 'slug' => 'proiect', 'with_front' => false ),
+		)
+	);
+	$extra = static function ( $map ) {
+		$map['en']['lucrari'] = 'works';
+		return $map;
+	};
+	add_filter( 'devorba/slug_map', $extra );
+	try {
+		\DeVorba\Core\Links::flush_slug_cache();
+		flush_rewrite_rules( false );
+		devorba_assert_eq( \DeVorba\Core\Links::slug_map(), array( 'en' => array( 'lucrari' => 'works' ) ), 'the filter adds to the slug map' );
+		devorba_test_go( home_url_raw( '/en/works/' ) );
+		devorba_assert( is_post_type_archive( 'proiect' ), '/en/works/ is the archive' );
+		devorba_assert_eq( get_post_type_archive_link( 'proiect' ), home_url_raw( '/en/works/' ), 'en archive link uses the extra slug' );
+		devorba_test_go( home_url_raw( '/ru/lucrari/' ) );
+		devorba_assert( is_post_type_archive( 'proiect' ), '/ru/lucrari/ keeps the original slug' );
+		devorba_test_go( home_url_raw( '/lucrari/' ) );
+		devorba_assert( is_post_type_archive( 'proiect' ), '/lucrari/ is the default-language archive' );
+	} finally {
+		remove_filter( 'devorba/slug_map', $extra );
+		unregister_post_type( 'proiect' );
+		\DeVorba\Core\Links::flush_slug_cache();
+		flush_rewrite_rules( false );
+	}
+}

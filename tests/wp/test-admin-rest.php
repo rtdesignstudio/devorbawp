@@ -482,7 +482,8 @@ function test_strings_filters_and_pagination() {
 	devorba_assert_eq( array_column( $data['items'], 'id' ), array( $b, $c, $d ), 'only the untranslated core strings, in order' );
 	devorba_assert_eq( $data['total'], 3, 'total' );
 	$item = $data['items'][0];
-	devorba_assert_eq( array_keys( $item ), array( 'id', 'domain', 'context', 'value', 'locations', 'adminOnly', 'where', 'translations', 'own' ), 'item shape' );
+	devorba_assert_eq( array_keys( $item ), array( 'id', 'domain', 'context', 'value', 'locations', 'adminOnly', 'where', 'translations', 'own', 'originalLang', 'place' ), 'item shape' );
+	devorba_assert_eq( array( $item['originalLang'], $item['place'] ), array( 'ro', '' ), 'the original language is the string\'s, no place' );
 	devorba_assert_eq( array( $item['domain'], $item['context'], $item['value'] ), array( 'default', 'menu', 'Zzar beta' ), 'item fields' );
 	devorba_assert_eq( $item['locations'], array( 'header.php:42', 'footer.php:7' ), 'locations as file:line' );
 	devorba_assert_eq( $item['translations'], array( 'ru' => 'Бета' ), 'translations by language' );

@@ -334,3 +334,82 @@ function test_config_rebuild_registers_new_admin_texts() {
 	devorba_assert_eq( Store::find( 'admin_texts_date_format', 'date_format' )['value'] ?? null, 'j F Y', 'config rebuild with a new admin text registers its current value' );
 	$undo();
 }
+
+/**
+ * Use a config whose only admin text is the wildcard option key woocommerce_*_settings (title,
+ * description); returns the undo callable.
+ */
+function devorba_ao_wildcard_config(): callable {
+	$path = wp_tempnam( 'devorba-config.xml' );
+	file_put_contents( $path, '<wpml-config><admin-texts><key name="woocommerce_*_settings"><key name="title" /><key name="description" /></key></admin-texts></wpml-config>' );
+	$undo = devorba_config_use( array( $path ) );
+	Options::reset();
+	return static function () use ( $undo, $path ): void {
+		$undo();
+		Options::reset();
+		@unlink( $path ); // phpcs:ignore WordPress.PHP.NoSilencedErrors
+	};
+}
+
+function test_options_wildcard_expands() {
+	global $wpdb;
+	devorba_test_langs();
+	devorba_ao_admin();
+	// Stored while no config declares them (as before a plugin bringing the config is active).
+	$none = devorba_config_use( array() );
+	Options::reset();
+	update_option( 'woocommerce_flat_rate_3_settings', array( 'title' => 'Tarif fix', 'cost' => '10' ) );
+	update_option( 'woocommerce_cod_settings', array( 'title' => 'Ramburs', 'description' => 'Plătești la livrare', 'enabled' => 'yes' ) );
+	update_option( 'woocommerce_other_thing', array( 'title' => 'Nu' ) );
+	$none();
+	devorba_assert_eq( Store::find( 'admin_texts_woocommerce_cod_settings', '[woocommerce_cod_settings]description' ), null, 'precondition: not registered without the config' );
+
+	$undo = devorba_ao_wildcard_config();
+	try {
+		$expanded = Options::expand_patterns( array( 'woocommerce_*_settings' => array( 'title' => true ), 'date_format' => true ) );
+		devorba_assert( isset( $expanded['woocommerce_flat_rate_3_settings'], $expanded['woocommerce_cod_settings'], $expanded['date_format'] ), 'expand_patterns lists the matching options and keeps the plain ones' );
+		devorba_assert( ! isset( $expanded['woocommerce_*_settings'] ) && ! isset( $expanded['woocommerce_other_thing'] ), 'the pattern itself and options it does not match are left out' );
+		devorba_assert_eq( $expanded['woocommerce_cod_settings'], array( 'title' => true ), 'a matched option gets the declaration of the pattern' );
+
+		devorba_assert_eq( Store::find( 'admin_texts_woocommerce_flat_rate_3_settings', '[woocommerce_flat_rate_3_settings]title' )['value'] ?? null, 'Tarif fix', 'config rebuild registers the shipping instance title' );
+		devorba_assert_eq( Store::find( 'admin_texts_woocommerce_cod_settings', '[woocommerce_cod_settings]description' )['value'] ?? null, 'Plătești la livrare', 'config rebuild registers the gateway description' );
+		devorba_assert_eq( Store::find( 'admin_texts_woocommerce_flat_rate_3_settings', '[woocommerce_flat_rate_3_settings]cost' ), null, 'undeclared keys of a matched option are not registered' );
+
+		// The expanded list is kept with the config: later requests run no query for it.
+		$before = $wpdb->num_queries;
+		Options::reset();
+		devorba_assert_eq( $wpdb->num_queries - $before, 0, 'reading the declarations again runs no query' );
+
+		devorba_ao_tr( 'admin_texts_woocommerce_cod_settings', '[woocommerce_cod_settings]title', 'Ramburs', 'en', 'Cash on delivery' );
+		devorba_ao_front( '/en/' );
+		devorba_assert_eq( get_option( 'woocommerce_cod_settings' )['title'] ?? null, 'Cash on delivery', 'a matched option is translated on the front' );
+		devorba_assert_eq( get_option( 'woocommerce_cod_settings' )['enabled'] ?? null, 'yes', 'other keys untouched' );
+	} finally {
+		$undo();
+	}
+}
+
+function test_options_wildcard_new_option() {
+	global $wpdb;
+	devorba_test_langs();
+	devorba_ao_admin();
+	$undo = devorba_ao_wildcard_config();
+	try {
+		add_option( 'woocommerce_free_shipping_7_settings', array( 'title' => 'Livrare gratuită', 'requires' => '' ) );
+		devorba_assert_eq( Store::find( 'admin_texts_woocommerce_free_shipping_7_settings', '[woocommerce_free_shipping_7_settings]title' )['value'] ?? null, 'Livrare gratuită', 'an option added after the load is registered at add_option' );
+		add_option( 'woocommerce_not_matching', array( 'title' => 'Nu' ) );
+		devorba_assert_eq( Store::find( 'admin_texts_woocommerce_not_matching', '[woocommerce_not_matching]title' ), null, 'an option the pattern does not match is ignored' );
+		update_option( 'woocommerce_free_shipping_7_settings', array( 'title' => 'Livrare gratis', 'requires' => '' ) );
+		devorba_assert_eq( Store::find( 'admin_texts_woocommerce_free_shipping_7_settings', '[woocommerce_free_shipping_7_settings]title' )['value'] ?? null, 'Livrare gratis', 'its later updates are registered too' );
+
+		// Remembered with the config: a later request knows it without a query.
+		$before = $wpdb->num_queries;
+		Options::reset();
+		devorba_assert_eq( $wpdb->num_queries - $before, 0, 'reading the declarations again runs no query' );
+		devorba_ao_tr( 'admin_texts_woocommerce_free_shipping_7_settings', '[woocommerce_free_shipping_7_settings]title', 'Livrare gratis', 'en', 'Free shipping' );
+		devorba_ao_front( '/en/' );
+		devorba_assert_eq( get_option( 'woocommerce_free_shipping_7_settings' )['title'] ?? null, 'Free shipping', 'the new option is translated in a later request' );
+	} finally {
+		$undo();
+	}
+}

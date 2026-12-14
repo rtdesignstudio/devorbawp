@@ -230,6 +230,8 @@ class Plugin {
 		self::maybe_install();
 		Core\Settings::init();
 		Config\Reader::init();
+		// Before the first read of the config (Strings\Options::init()).
+		Integrations\Loader::register_configs();
 		// Before the context: it must see the first language_ready.
 		Strings\Gettext::init();
 		Strings\Options::init();
@@ -251,6 +253,8 @@ class Plugin {
 		Core\Duplicator::init();
 		Core\Sync::init();
 		Integrations\Loader::init();
+		// Whether WooCommerce is active or not: its activation queues the WooCommerce migration.
+		Integrations\Woocommerce\Upgrade::register();
 		Core\Router::init();
 		// After Options::init() and Widgets::init(): registration needs the declared options.
 		self::maybe_upgrade();

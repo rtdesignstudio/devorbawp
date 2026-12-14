@@ -128,6 +128,43 @@ describe( 'Editor panel', () => {
 		);
 	} );
 
+	it( 'editor: a text of unknown language says only "Original", and where it appears', async () => {
+		mockApi( {
+			list: () => ( {
+				items: [
+					{
+						...item( 1 ),
+						domain: 'admin_texts_woocommerce_cod_settings',
+						locations: [],
+						originalLang: '',
+						place: 'WooCommerce → Settings → Payments → Cash on delivery',
+					},
+					{ ...item( 2 ), originalLang: 'en' },
+				],
+				total: 2,
+			} ),
+		} );
+		await renderStrings( '&lang=ru' );
+		await open( 'Original 1' );
+		expect( panel() ).toHaveTextContent( /Original\s*Original 1/ );
+		expect( panel() ).not.toHaveTextContent( 'Original (Română)' );
+		expect( panel() ).toHaveTextContent(
+			'WooCommerce → Settings → Payments → Cash on delivery'
+		);
+		expect( panel() ).not.toHaveTextContent( 'Not known' );
+		await open( 'Original 2' );
+		expect( panel() ).toHaveTextContent( 'Original (English)' );
+	} );
+
+	it( 'editor: a string without its language is in the default language', async () => {
+		mockApi( {
+			list: () => ( { items: [ item( 1 ) ], total: 1 } ),
+		} );
+		await renderStrings( '&lang=ru' );
+		await open( 'Original 1' );
+		expect( panel() ).toHaveTextContent( 'Original (Română)' );
+	} );
+
 	it( 'editor: save sends only changed languages', async () => {
 		// The server answers with the string as stored: every translation.
 		let stored = { en: 'One' };

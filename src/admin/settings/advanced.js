@@ -1,12 +1,15 @@
 /**
  * WordPress dependencies
  */
-import { TextareaControl, ToggleControl } from '@wordpress/components';
-import { __ } from '@wordpress/i18n';
+import apiFetch from '@wordpress/api-fetch';
+import { Button, TextareaControl, ToggleControl } from '@wordpress/components';
+import { useState } from '@wordpress/element';
+import { __, _n, sprintf } from '@wordpress/i18n';
 
 /**
  * Internal dependencies
  */
+import { getConfig } from '../store';
 import { asMap } from './utils';
 
 /**
@@ -75,13 +78,160 @@ function Group( { title, children } ) {
 }
 
 /**
+ * "Resync products": POST /woo/resync until no product is left (a batch per request), with the
+ * progress. A run that stopped (error, closed page) can be continued from where the server's
+ * cursor is ("Continue the resync"), or started again from the first product. While another
+ * request resyncs, the server answers busy and the run stops with a message.
+ *
+ * @param {Object}  props
+ * @param {boolean} props.unfinished A resync stopped before the end (catalog.woocommerceResume).
+ */
+function ResyncProducts( { unfinished } ) {
+	const [ busy, setBusy ] = useState( false );
+	const [ status, setStatus ] = useState( '' );
+	const [ error, setError ] = useState( '' );
+	const [ canContinue, setCanContinue ] = useState( !! unfinished );
+	const namespace = getConfig().restNamespace || 'devorba/v1';
+	const run = async ( fromStart ) => {
+		setBusy( true );
+		setError( '' );
+		setStatus( '' );
+		let done = 0;
+		let start = fromStart;
+		try {
+			for (;;) {
+				const result = await apiFetch( {
+					path: `/${ namespace }/woo/resync`,
+					method: 'POST',
+					data: { start },
+				} );
+				start = false;
+				if ( result.busy ) {
+					// Another tab or request is resyncing: nothing was done here. Its cursor is
+					// kept, so this one can continue once it is over.
+					setCanContinue( true );
+					setError(
+						__(
+							'Another resync is running. Try again when it is done.',
+							'devorba'
+						)
+					);
+					break;
+				}
+				done += Number( result.done ) || 0;
+				const remaining = Number( result.remaining ) || 0;
+				if ( 0 === remaining ) {
+					setCanContinue( false );
+					let finished = '';
+					if ( 0 === done ) {
+						// Continued after the last product: the earlier run did everything.
+						finished = fromStart
+							? __(
+									'Nothing to resync: no product has a translation yet.',
+									'devorba'
+							  )
+							: __( 'The resync is finished.', 'devorba' );
+					}
+					setStatus(
+						finished ||
+							sprintf(
+								/* translators: %d: number of products. */
+								_n(
+									'Done: %d product resynced.',
+									'Done: %d products resynced.',
+									done,
+									'devorba'
+								),
+								done
+							)
+					);
+					break;
+				}
+				setStatus(
+					sprintf(
+						/* translators: 1: products resynced so far, 2: all products to resync. */
+						_n(
+							'Resynced %1$d of %2$d product…',
+							'Resynced %1$d of %2$d products…',
+							done + remaining,
+							'devorba'
+						),
+						done,
+						done + remaining
+					)
+				);
+			}
+		} catch ( failure ) {
+			// The server keeps its place: the run can be continued.
+			setCanContinue( true );
+			setError(
+				( failure && failure.message ) ||
+					__(
+						'The products could not be resynced. Try again.',
+						'devorba'
+					)
+			);
+		} finally {
+			setBusy( false );
+		}
+	};
+	return (
+		<div className="devorba-switches__action">
+			<p className="devorba-switches__help">
+				{ __(
+					'Saves every original product again, so its translations get the copied fields (prices, SKU, stock settings), the missing variations and the store lookup data. Translations made before WooCommerce support are repaired this way; the texts of the translations are kept.',
+					'devorba'
+				) }
+			</p>
+			{ canContinue && (
+				<Button
+					variant="primary"
+					onClick={ () => run( false ) }
+					isBusy={ busy }
+					disabled={ busy }
+				>
+					{ __( 'Continue the resync', 'devorba' ) }
+				</Button>
+			) }{ ' ' }
+			<Button
+				variant="secondary"
+				onClick={ () => run( true ) }
+				isBusy={ busy }
+				disabled={ busy }
+			>
+				{ canContinue
+					? __( 'Start again', 'devorba' )
+					: __( 'Resync products', 'devorba' ) }
+			</Button>
+			{ status && (
+				<p className="devorba-switches__status" aria-live="polite">
+					{ status }
+				</p>
+			) }
+			{ error && (
+				<p className="devorba-switches__status" role="alert">
+					{ error }
+				</p>
+			) }
+		</div>
+	);
+}
+
+/**
  * The Advanced section.
  *
  * @param {Object}   props
  * @param {Object}   props.draft    Draft.
  * @param {Function} props.setDraft Draft setter.
+ * @param {Object}   props.settings Saved settings.
+ * @param {Object}   props.catalog  Catalog (woocommerce: WooCommerce is active).
  */
-function Edit( { draft, setDraft } ) {
+function Edit( { draft, setDraft, settings, catalog } ) {
+	// Products are translated only with two languages or more.
+	const translated =
+		!! settings &&
+		Array.isArray( settings.languages ) &&
+		settings.languages.length > 1;
 	const set = ( key, value ) =>
 		setDraft( ( current ) => ( { ...current, [ key ]: value } ) );
 	const toggle = ( key, label, help ) => (
@@ -154,6 +304,22 @@ function Edit( { draft, setDraft } ) {
 					)
 				) }
 			</Group>
+			{ catalog && catalog.woocommerce && (
+				<Group title={ __( 'WooCommerce', 'devorba' ) }>
+					{ translated ? (
+						<ResyncProducts
+							unfinished={ !! catalog.woocommerceResume }
+						/>
+					) : (
+						<p className="devorba-switches__help">
+							{ __(
+								'Resync products becomes available once a second language is active.',
+								'devorba'
+							) }
+						</p>
+					) }
+				</Group>
+			) }
 			<Group title={ __( 'Strings', 'devorba' ) }>
 				{ toggle(
 					'strings_autoregister',

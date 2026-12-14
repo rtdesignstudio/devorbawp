@@ -461,7 +461,12 @@ class Rest {
 			$code = isset( $errors[ $result ] ) ? $result : 'invalid_value';
 			return self::error( 'devorba_' . $code, $errors[ $code ][1], $errors[ $code ][0] );
 		}
+		$before = 'content' === $section ? Settings::translatable_names() : null;
 		Settings::update( $result );
+		if ( null !== $before ) {
+			// The items of a type turned on get the default language (they had none).
+			Settings::backfill_enabled( $before );
+		}
 		if ( 'fields' === $section ) {
 			delete_transient( SettingsCatalog::KEYS_TRANSIENT );
 		}
@@ -533,12 +538,13 @@ class Rest {
 
 	/**
 	 * Domains of a source id (as sent: decoded from the query string, never used as a path), or
-	 * an error when no source has that id.
+	 * an error when no source has that id. Integrations add sources with prefixes of their own
+	 * (woocommerce:settings): any {prefix}:{name} is looked up among the known sources.
 	 *
 	 * @return string[]|\WP_Error
 	 */
 	private static function source_domains( string $id ) {
-		if ( strlen( $id ) <= self::MAX_SOURCE && 1 === preg_match( '/^(theme|wordpress|plugin|mu-plugin|other):[^\x00-\x1f]+$/', $id ) ) {
+		if ( strlen( $id ) <= self::MAX_SOURCE && 1 === preg_match( '/^[a-z0-9_-]+:[^\x00-\x1f]+$/', $id ) ) {
 			$domains = Sources::domains_of( $id );
 			if ( array() !== $domains || null !== Sources::find( $id ) ) {
 				return $domains;
@@ -615,9 +621,47 @@ class Rest {
 				'translations' => $values ? $values : (object) array(),
 				// Translations the plugin's or theme's own file gives where none is saved here.
 				'own'          => $own ? $own : (object) array(),
+				'originalLang' => self::original_language( $row ),
+				'place'        => self::place( $row ),
 			);
 		}
 		return $items;
+	}
+
+	/**
+	 * The language the original of a string row is written in ('' when not known).
+	 */
+	private static function original_language( array $row ): string {
+		$lang = isset( $row['lang'] ) && '' !== (string) $row['lang'] ? (string) $row['lang'] : devorba_default_language();
+		/**
+		 * Filters the language the original text of a string is written in, shown as
+		 * "Original (language)" by the Strings screen; '' when it is not known (only "Original").
+		 * Settings texts typed in any language (the WooCommerce settings) answer ''.
+		 *
+		 * @param string $lang    The language the string was registered in.
+		 * @param string $domain
+		 * @param string $name
+		 * @param string $context
+		 */
+		$lang = apply_filters( 'devorba/strings/original_language', $lang, (string) $row['domain'], (string) ( $row['name'] ?? '' ), (string) $row['context'] );
+		return is_string( $lang ) ? $lang : '';
+	}
+
+	/**
+	 * Where a string is set, for the "Where it appears" of the Strings screen ('' for none).
+	 */
+	private static function place( array $row ): string {
+		/**
+		 * Filters where a string is set, shown by the Strings screen with its locations, e.g.
+		 * "WooCommerce → Settings → Payments → Cash on delivery" for a settings text.
+		 *
+		 * @param string $place   '' by default.
+		 * @param string $domain
+		 * @param string $name
+		 * @param string $context
+		 */
+		$place = apply_filters( 'devorba/strings/place', '', (string) $row['domain'], (string) ( $row['name'] ?? '' ), (string) $row['context'] );
+		return is_string( $place ) ? $place : '';
 	}
 
 	/**
