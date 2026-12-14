@@ -11,6 +11,8 @@
 # Pages, each in ro and en, requested once to warm up, then N times (5 by default):
 #   shop, category, simple product, variable product, cart and checkout (2 items in the cart),
 #   cart with a coupon restricted to a product and a category,
+#   shop, category and simple product in en and ru with a cart of 2 ro items, each request after
+#   a ro page with that cart (the cart always in another language: the worst case of mapping),
 #   admin orders list with 25 orders (WooCommerce order tables on and off).
 # Each request logs its query count ($wpdb->num_queries) and its time from the request start to
 # shutdown (a test mu-plugin). The medians go to .dev/perf-<label>.json and to the table.
@@ -114,7 +116,7 @@ PHP
 		echo get_page_by_path( "cana", OBJECT, "product" )->ID, " ", $large;
 	')"
 	local mug="${ids% *}" large="${ids#* }"
-	for jar in cart coupon; do
+	for jar in cart coupon switch; do
 		local nonce
 		nonce="$(curl -s -c "$TMP/$jar" -b "$TMP/$jar" -D - -o /dev/null "$BASE/wp-json/wc/store/v1/cart" | tr -d '\r' | awk -F': ' 'tolower($1)=="nonce"{print $2}')"
 		for item in "$mug" "$large"; do
@@ -147,6 +149,12 @@ PHP
 		"checkout en|cart|/en/checkout/"
 		"cart + coupon ro|coupon|/cos/"
 		"cart + coupon en|coupon|/en/cart/"
+		"shop en + cart|switch|/en/shop/"
+		"shop ru + cart|switch|/ru/katalog/"
+		"category en + cart|switch|/en/product-category/gifts/"
+		"category ru + cart|switch|/ru/product-category/podarki/"
+		"simple product en + cart|switch|/en/product/mug/"
+		"simple product ru + cart|switch|/ru/product/kruzhka/"
 		"orders, HPOS on|admin|/wp-admin/admin.php?page=wc-orders"
 	)
 	local legacy="orders, HPOS off|admin|/wp-admin/edit.php?post_type=shop_order"
@@ -155,6 +163,10 @@ PHP
 	run_page() {
 		local name="$1" jar="$2" path="$3" i code
 		for i in $(seq 0 "$RUNS"); do
+			if [ "$jar" = switch ]; then
+				# The cart back in ro (unmeasured), so the measured page has to map it.
+				curl -s -o /dev/null -b "$TMP/$jar" "$BASE/magazin/"
+			fi
 			rm -f "$LOG"
 			if [ -n "$jar" ]; then
 				code="$(curl -s -o /dev/null -w '%{http_code}' -b "$TMP/$jar" "$BASE$path")"

@@ -36,6 +36,12 @@ function devorba_test_cart_load( string $url ): void {
 	unset( $wp_actions['woocommerce_load_cart_from_session'] );
 	WC()->cart->set_cart_contents( array() );
 	WC()->cart->get_cart();
+	// The items are mapped on their first real need (shown, totals): the tests look at them. A
+	// 404 main query left by an earlier simulated request would skip it (no mapping on a 404).
+	if ( is_404() ) {
+		$GLOBALS['wp_query']->init();
+	}
+	Cart::ensure_localized();
 }
 
 function devorba_test_cart_end(): void {
@@ -65,6 +71,8 @@ function test_woo_cart_items_follow_language() {
 		$line = devorba_test_cart_line();
 		devorba_assert_eq( $line['product_id'] ?? null, $en, 'en: the item is the en product' );
 		devorba_assert_eq( isset( $line['data'] ) ? $line['data']->get_name() : null, 'Mug', 'en: the item has the en name' );
+		devorba_assert_eq( WC()->session->get( 'cart' )[ WC()->cart->generate_cart_id( $ro ) ]['product_id'] ?? null, $ro, 'until WooCommerce saves the cart, the session keeps the ro item' );
+		WC()->cart->calculate_totals(); // WooCommerce saves the cart (the cart page, the Store API).
 		devorba_assert_eq( WC()->session->get( Cart::SESSION_KEY ), 'en', 'the session keeps the cart language' );
 		devorba_assert_eq( WC()->session->get( 'cart' )[ $line['key'] ]['product_id'] ?? null, $en, 'the session cart holds the en item' );
 
@@ -216,6 +224,7 @@ function test_woo_cart_rebuilt_only_on_language_change() {
 		devorba_test_cart_start( home_url_raw( '/en/' ) );
 		WC()->cart->add_to_cart( $en, 1 );
 		devorba_test_cart_load( home_url_raw( '/en/' ) );
+		WC()->cart->calculate_totals();
 		devorba_assert_eq( WC()->session->get( Cart::SESSION_KEY ), 'en', 'the cart language is stored' );
 
 		// The cart language matches the request: the session is trusted, nothing is looked up.
@@ -234,6 +243,357 @@ function test_woo_cart_rebuilt_only_on_language_change() {
 		devorba_assert_eq( $line['quantity'] ?? null, 2, 'and merged with the en line' );
 	} finally {
 		devorba_test_cart_end();
+	}
+}
+
+/**
+ * An empty cart writes nothing when loaded; the first item added in the page language stores the
+ * cart language with the cart (no rebuild on the next page), an item of another language does not.
+ */
+function test_woo_cart_language_saved_with_the_first_item() {
+	list( $ro, $en ) = devorba_woo_trio( devorba_woo_simple( 'Cana', 'ro' ) );
+	try {
+		devorba_test_cart_start( home_url_raw( '/en/' ) );
+		Cart::on_loaded( WC()->cart );
+		devorba_assert( null === WC()->session->get( Cart::SESSION_KEY ), 'an empty cart: nothing stored' );
+		WC()->cart->add_to_cart( $en, 1 );
+		devorba_assert_eq( WC()->session->get( Cart::SESSION_KEY ), 'en', 'the en item added on /en/: the cart language is stored with it' );
+
+		devorba_test_cart_start( home_url_raw( '/en/' ) );
+		Cart::on_loaded( WC()->cart );
+		WC()->cart->add_to_cart( $ro, 1 );
+		devorba_assert( null === WC()->session->get( Cart::SESSION_KEY ), 'a ro item added on /en/: no cart language (the next load maps it)' );
+	} finally {
+		devorba_test_cart_end();
+	}
+}
+
+/**
+ * A ro cart of two lines (simple + variation, translated into en) loaded in a new request for
+ * $url, without its first real need yet. Returns [ ro simple, en simple ].
+ */
+function devorba_test_cart_two_lines_loaded( string $url ): array {
+	devorba_test_langs();
+	devorba_test_woo_sizes();
+	list( $ro, $en ) = devorba_woo_trio( devorba_woo_simple( 'Cana', 'ro' ) );
+	list( $var )     = devorba_woo_trio( devorba_test_woo_sized_product() );
+	$mare            = devorba_test_woo_variation_by( $var, 'mare' );
+	devorba_test_cart_start( home_url_raw( '/' ) );
+	WC()->cart->add_to_cart( $ro, 1 );
+	WC()->cart->add_to_cart( $var, 1, $mare, array( 'attribute_pa_marime' => 'mare' ) );
+	WC()->cart->calculate_totals();
+	devorba_test_request( $url );
+	global $wp_actions;
+	unset( $wp_actions['woocommerce_load_cart_from_session'] );
+	WC()->cart->set_cart_contents( array() );
+	return array( $ro, $en );
+}
+
+/**
+ * The product ids of the cart lines, sorted.
+ */
+function devorba_test_cart_product_ids(): array {
+	$ids = array_map( 'intval', array_column( WC()->cart->get_cart_contents(), 'product_id' ) );
+	sort( $ids );
+	return $ids;
+}
+
+/**
+ * Performance: a page that does not use the cart (a classic-theme product or category page)
+ * maps nothing; the cart is mapped once, on its first real need (totals calculated).
+ */
+function test_woo_cart_mapped_lazily_on_first_need() {
+	list( $ro, $en ) = devorba_test_cart_two_lines_loaded( home_url_raw( '/en/' ) );
+	try {
+		$queries = array();
+		$spy     = static function ( $sql ) use ( &$queries ) {
+			$queries[] = $sql;
+			return $sql;
+		};
+		WC()->cart->get_cart_from_session();
+		$before = devorba_test_cart_product_ids();
+		add_filter( 'query', $spy );
+		Cart::on_loaded( WC()->cart );
+		do_action( 'wp' );
+		remove_filter( 'query', $spy );
+		devorba_assert_eq( $queries, array(), 'loading the cart on an en page: no mapping query' );
+		devorba_assert_eq( devorba_test_cart_product_ids(), $before, 'the items are not mapped yet' );
+		devorba_assert( in_array( $ro, $before, true ), 'the cart still holds the ro product' );
+
+		WC()->cart->calculate_totals();
+		devorba_assert( in_array( $en, devorba_test_cart_product_ids(), true ), 'totals calculated: the cart is mapped to en' );
+		devorba_assert_eq( WC()->session->get( Cart::SESSION_KEY ), 'en', 'and saved in en' );
+	} finally {
+		devorba_test_cart_end();
+	}
+}
+
+/**
+ * Admin screens, the heartbeat and a 404 (a missing file served by WordPress) never map the
+ * cart, even when WooCommerce calculates its totals there (the Mini-Cart block on a 404 page).
+ */
+function test_woo_cart_not_mapped_in_admin_heartbeat_or_404() {
+	list( $ro, $en ) = devorba_test_cart_two_lines_loaded( home_url_raw( '/en/' ) );
+	try {
+		WC()->cart->get_cart_from_session();
+		$stored = WC()->session->get( 'cart' );
+
+		// A 404 in en.
+		devorba_test_go( home_url_raw( '/en/no-such-file.png' ) );
+		devorba_assert( is_404(), 'the missing file is a 404' );
+		WC()->cart->calculate_totals();
+		devorba_assert( ! in_array( $en, devorba_test_cart_product_ids(), true ), '404: the cart is not mapped' );
+		devorba_assert_eq( WC()->session->get( 'cart' ), $stored, '404: the session cart is unchanged' );
+		$GLOBALS['wp_query']->init();
+
+		// The heartbeat (admin-ajax, the language of the edited post / referer).
+		add_filter( 'wp_doing_ajax', '__return_true' );
+		$_POST['action'] = 'heartbeat';
+		Cart::on_loaded( WC()->cart );
+		WC()->cart->calculate_totals();
+		devorba_assert( ! in_array( $en, devorba_test_cart_product_ids(), true ), 'heartbeat: the cart is not mapped' );
+		unset( $_POST['action'] );
+		remove_filter( 'wp_doing_ajax', '__return_true' );
+
+		// An admin screen.
+		set_current_screen( 'dashboard' );
+		Cart::on_loaded( WC()->cart );
+		WC()->cart->calculate_totals();
+		devorba_assert( ! in_array( $en, devorba_test_cart_product_ids(), true ), 'admin: the cart is not mapped' );
+		devorba_assert( in_array( $ro, devorba_test_cart_product_ids(), true ), 'the cart keeps the ro product' );
+	} finally {
+		unset( $_POST['action'] );
+		remove_filter( 'wp_doing_ajax', '__return_true' );
+		$GLOBALS['current_screen'] = null;
+		$GLOBALS['wp_query']->init();
+		devorba_test_cart_end();
+	}
+}
+
+/**
+ * A request that names cart lines by key (here the mini cart's remove link) maps the cart at
+ * load: the keys it names are those of the localized cart.
+ */
+function test_woo_cart_mapped_at_load_when_a_line_is_named() {
+	list( , $en ) = devorba_test_cart_two_lines_loaded( home_url_raw( '/en/?remove_item=x' ) );
+	try {
+		$_REQUEST['remove_item'] = 'x';
+		WC()->cart->get_cart_from_session();
+		devorba_assert( in_array( $en, devorba_test_cart_product_ids(), true ), 'remove_item in the request: mapped at load' );
+	} finally {
+		unset( $_GET['remove_item'], $_REQUEST['remove_item'] );
+		devorba_test_cart_end();
+	}
+}
+
+/**
+ * A cart holding $quantity of the ro product $ro, saved on /, then loaded (not used yet) in a new
+ * request for $url; $add_param puts ?add-to-cart= in the request as the classic add does.
+ */
+function devorba_test_cart_ro_loaded_for_add( int $ro, int $quantity, string $url, ?int $add_param = null ): void {
+	devorba_test_cart_start( home_url_raw( '/' ) );
+	WC()->cart->add_to_cart( $ro, $quantity );
+	WC()->cart->calculate_totals();
+	devorba_test_request( $url );
+	if ( null !== $add_param ) {
+		$_REQUEST['add-to-cart'] = (string) $add_param;
+	}
+	global $wp_actions;
+	unset( $wp_actions['woocommerce_load_cart_from_session'] );
+	WC()->cart->set_cart_contents( array() );
+	WC()->cart->get_cart_from_session();
+	wc_clear_notices();
+}
+
+/**
+ * Sold individually: ro X in the cart, en X added on /en/ (the classic ?add-to-cart= request and
+ * a direct WC_Cart::add_to_cart() call): refused, the cart keeps one line of 1, as in 0.7.2.
+ */
+function test_woo_cart_add_validated_against_the_mapped_cart_sold_individually() {
+	list( $ro, $en ) = devorba_woo_trio( devorba_woo_simple( 'Cana', 'ro', array( 'sold_individually' => true ) ) );
+	devorba_assert( wc_get_product( $en )->is_sold_individually(), 'the en product is sold individually too' );
+	try {
+		foreach ( array( 'classic ?add-to-cart=' => $en, 'direct add_to_cart()' => null ) as $how => $param ) {
+			devorba_test_cart_ro_loaded_for_add( $ro, 1, home_url_raw( '/en/' . ( $param ? '?add-to-cart=' . $param : '' ) ), $param );
+			$key  = WC()->cart->add_to_cart( $en, 1 );
+			$line = devorba_test_cart_line();
+			devorba_assert( false === $key, $how . ': adding the en product again is refused' );
+			devorba_assert_eq( array( $line['product_id'] ?? null, $line['quantity'] ?? null ), array( $en, 1 ), $how . ': one en line of 1' );
+			unset( $_REQUEST['add-to-cart'] );
+		}
+	} finally {
+		unset( $_REQUEST['add-to-cart'] );
+		wc_clear_notices();
+		devorba_test_cart_end();
+	}
+}
+
+/**
+ * Stock: 2 left, 2 ro X in the cart; one en X more is refused (the cart counts the 2 as en X).
+ */
+function test_woo_cart_add_validated_against_the_mapped_cart_stock() {
+	list( $ro, $en ) = devorba_woo_trio( devorba_woo_simple( 'Cana', 'ro', array( 'manage_stock' => true, 'stock_quantity' => 2 ) ) );
+	devorba_assert_eq( wc_get_product( $en )->get_stock_quantity(), 2, 'the en product has the shared stock of 2' );
+	try {
+		devorba_test_cart_ro_loaded_for_add( $ro, 2, home_url_raw( '/en/' ) );
+		$key  = WC()->cart->add_to_cart( $en, 1 );
+		$line = devorba_test_cart_line();
+		devorba_assert( false === $key, 'a third item over a stock of 2 is refused' );
+		devorba_assert_eq( array( $line['product_id'] ?? null, $line['quantity'] ?? null ), array( $en, 2 ), 'the cart keeps 2 en items' );
+	} finally {
+		wc_clear_notices();
+		devorba_test_cart_end();
+	}
+}
+
+/**
+ * The key add_to_cart() returns is the key of the line in the cart (extensions hang child lines
+ * off it): an item added in another language is not re-keyed during the add, and the cart is
+ * mapped once per request, not again on each add.
+ */
+function test_woo_cart_added_key_kept_and_no_mapping_per_add() {
+	list( $ro_x )      = devorba_woo_trio( devorba_woo_simple( 'Cana', 'ro' ) );
+	list( $ro_y )      = devorba_woo_trio( devorba_woo_simple( 'Farfurie', 'ro' ) );
+	list( $ro_z, $en_z ) = devorba_woo_trio( devorba_woo_simple( 'Lingura', 'ro' ) );
+	try {
+		devorba_test_cart_ro_loaded_for_add( $ro_x, 1, home_url_raw( '/en/' ) );
+		$key = WC()->cart->add_to_cart( $ro_y, 1 );
+		devorba_assert( is_string( $key ) && isset( WC()->cart->get_cart_contents()[ $key ] ), 'the returned key is the key of the line in the cart' );
+		devorba_assert_eq( WC()->cart->get_cart_contents()[ $key ]['product_id'] ?? null, $ro_y, 'the ro item added on /en/ stays as added until the next load' );
+
+		$calls = 0;
+		$spy   = static function ( $sql ) use ( &$calls ) {
+			if ( false !== strpos( (string) $sql, 'devorba_translations' ) ) {
+				++$calls;
+			}
+			return $sql;
+		};
+		// Cold caches: a mapping of the cart would read the rows of its lines again.
+		wp_cache_flush();
+		wc_get_product( $en_z );
+		add_filter( 'query', $spy );
+		$key = WC()->cart->add_to_cart( $en_z, 1 );
+		remove_filter( 'query', $spy );
+		devorba_assert( isset( WC()->cart->get_cart_contents()[ $key ] ), 'the en item: its key is in the cart' );
+		devorba_assert( $calls <= 1, 'a second add does not map the cart again (' . $calls . ' queries of the translations table)' );
+	} finally {
+		wc_clear_notices();
+		devorba_test_cart_end();
+	}
+}
+
+/**
+ * The cart session of a logged-in customer, as a request of $user reads it from storage (a new
+ * WC_Session_Handler: every request has its own copy of the session data).
+ */
+function devorba_test_cart_user_session(): \WC_Session_Handler {
+	$session = new \WC_Session_Handler();
+	$session->init_session_cookie();
+	return $session;
+}
+
+/**
+ * Pilot 0.7.2 (update072-06): ro + ru wipers (no en) and a ru tyre variation in the cart of a new
+ * customer; the /ru/ cart showed both lines, the /en/ cart only the wipers. The session cart had
+ * lost the variation, the saved (persistent) cart still had both ru lines; no notice.
+ *
+ * Cause: WooCommerce saves the whole session at the end of each request, so a request that writes
+ * the session overwrites what a concurrent request saved meanwhile. A request that only reads the
+ * cart (an admin screen, the heartbeat, a default-language request such as /favicon.ico) wrote it
+ * because the cart was localized there: the cart of the slow request, read before the variation
+ * was added and saved after it, replaced the session cart. Localizing a cart that WooCommerce does
+ * not save in that request must write nothing (session or saved cart).
+ */
+function test_woo_cart_read_in_another_language_does_not_undo_a_concurrent_add() {
+	devorba_test_langs();
+	devorba_test_woo_sizes();
+	$ro_wipers = devorba_woo_simple( 'Ștergătoare', 'ro', array( 'regular_price' => '389' ) );
+	$ru_wipers = (int) devorba_duplicate_post( $ro_wipers, 'ru' );
+	wp_update_post( array( 'ID' => $ru_wipers, 'post_status' => 'publish', 'post_title' => 'Дворники' ) );
+	list( $ro_tyre, $en_tyre, $ru_tyre ) = devorba_woo_trio( devorba_test_woo_sized_product() );
+	$ru_mare  = (int) Variations::translated_variation( devorba_test_woo_variation_by( $ro_tyre, 'mare' ), 'ru' );
+	$en_large = (int) Variations::translated_variation( devorba_test_woo_variation_by( $ro_tyre, 'mare' ), 'en' );
+	devorba_assert( $ru_mare > 0 && $en_large > 0, 'Mare has ru and en variations' );
+	$ru_attrs = wc_get_product( $ru_mare )->get_variation_attributes();
+
+	$user    = (int) wp_insert_user( array( 'user_login' => 'devorba_cart_race', 'user_pass' => wp_generate_password(), 'role' => 'customer' ) );
+	$saved   = '_woocommerce_persistent_cart_' . get_current_blog_id();
+	$session = WC()->session;
+	wp_set_current_user( $user );
+	try {
+		// The wipers added on /ru/: the session and the saved cart hold the ru line.
+		WC()->session = devorba_test_cart_user_session();
+		devorba_test_cart_start( home_url_raw( '/ru/' ) );
+		WC()->cart->add_to_cart( $ru_wipers, 1 );
+		WC()->cart->calculate_totals();
+		WC()->session->save_data();
+		$saved_before = get_user_meta( $user, $saved, true );
+
+		// A slow request in ro (default language) reads the cart from the session ...
+		WC()->session = devorba_test_cart_user_session();
+		devorba_test_request( home_url_raw( '/' ) );
+		global $wp_actions;
+		unset( $wp_actions['woocommerce_load_cart_from_session'] );
+		WC()->cart->set_cart_contents( array() );
+		WC()->cart->get_cart();
+		Cart::ensure_localized(); // Worst case: the slow request shows the cart (classic mini cart).
+		devorba_assert_eq( devorba_test_cart_line()['product_id'] ?? null, $ro_wipers, 'the slow ro request shows the wipers as the ro product' );
+		devorba_assert_eq( get_user_meta( $user, $saved, true ), $saved_before, 'reading the cart did not rewrite the saved cart' );
+		$slow = WC()->session;
+
+		// ... while another request adds the ru tyre variation and saves the session ...
+		$other = devorba_test_cart_user_session();
+		$cart  = (array) $other->get( 'cart' );
+		$key   = WC()->cart->generate_cart_id( $ru_tyre, $ru_mare, $ru_attrs );
+		$cart[ $key ] = array(
+			'key'               => $key,
+			'product_id'        => $ru_tyre,
+			'variation_id'      => $ru_mare,
+			'variation'         => $ru_attrs,
+			'quantity'          => 1,
+			'data_hash'         => wc_get_cart_item_data_hash( wc_get_product( $ru_mare ) ),
+			'line_tax_data'     => array( 'subtotal' => array(), 'total' => array() ),
+			'line_subtotal'     => 12.0,
+			'line_subtotal_tax' => 0,
+			'line_total'        => 12.0,
+			'line_tax'          => 0,
+		);
+		$other->set( 'cart', $cart );
+		$other->set( Cart::SESSION_KEY, null );
+		$other->save_data();
+
+		// ... then the slow request ends: WooCommerce saves its session if it changed.
+		$slow->save_data();
+
+		$stored = devorba_test_cart_user_session();
+		$lines  = array();
+		foreach ( (array) $stored->get( 'cart' ) as $line ) {
+			$lines[] = (int) $line['product_id'] . '/' . (int) $line['variation_id'];
+		}
+		sort( $lines );
+		$expected = array( $ru_tyre . '/' . $ru_mare, $ru_wipers . '/0' );
+		sort( $expected );
+		devorba_assert_eq( $lines, $expected, 'the session cart still holds the variation added meanwhile' );
+
+		// The /en/ cart then shows both lines: the wipers as the original, the tyre in en.
+		WC()->session = $stored;
+		devorba_test_request( home_url_raw( '/en/' ) );
+		unset( $wp_actions['woocommerce_load_cart_from_session'] );
+		WC()->cart->set_cart_contents( array() );
+		WC()->cart->get_cart();
+		Cart::ensure_localized();
+		$shown = array();
+		foreach ( WC()->cart->get_cart_contents() as $line ) {
+			$shown[] = (int) $line['product_id'] . '/' . (int) $line['variation_id'];
+		}
+		sort( $shown );
+		$expected = array( $en_tyre . '/' . $en_large, $ro_wipers . '/0' );
+		sort( $expected );
+		devorba_assert_eq( $shown, $expected, '/en/: the wipers (original) and the en tyre variation' );
+	} finally {
+		devorba_test_cart_end();
+		WC()->session = $session;
+		wp_set_current_user( 0 );
 	}
 }
 
@@ -318,6 +678,7 @@ function test_woo_cart_saved_cart_merged_at_login_is_mapped() {
 		devorba_test_cart_start( home_url_raw( '/' ) );
 		WC()->cart->add_to_cart( $ro, 2 );
 		devorba_test_cart_load( home_url_raw( '/' ) );
+		WC()->cart->calculate_totals();
 		devorba_assert_eq( WC()->session->get( Cart::SESSION_KEY ), 'ro', 'the guest cart is ro' );
 
 		// Login on a ro page: WooCommerce merges the saved en cart while loading.

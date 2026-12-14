@@ -91,6 +91,7 @@ On a site migrated from WPML, themes may print their own switcher with `do_actio
 - `devorba_duplicate_post( int $post_id, string $lang )` duplicates a post into `$lang` as a draft translation and returns the new post id or a `WP_Error` (`devorba_exists`, `devorba_not_translatable`, `devorba_bad_lang`).
 - `devorba_duplicate_term( int $term_id, string $taxonomy, string $lang )` duplicates a term into `$lang` as its translation: same name and description, slug `{slug}-{lang}`, parent mapped to its translation (duplicated too when missing), term meta copied. Returns the new term id or a `WP_Error` with the same codes.
 - `wp devorba duplicate <post-id> --lang=<code> [--status=draft|pending|private|publish]` does the same as `devorba_duplicate_post()` from WP-CLI (default status: draft), e.g. for migrations and seed scripts.
+- `wp devorba check-updates` checks for a DeVorbaWP update now, without the 6-hour cache (see [Updates](#updates)); run it before `wp plugin update devorbawp`.
 
 ## What stage 2 includes
 
@@ -225,6 +226,7 @@ DeVorbaWP updates itself through WordPress's own update screens, from signed fil
 - The zip is installed only if it is exactly that URL (`…/vX.Y.Z/…` of the manifest's version) and both its sha256 and its signature match, and only if its `devorbawp.php` declares that same version; otherwise it is refused and the installed plugin is left alone. A manifest older than the newest one seen is refused (anti-rollback), one is valid for at most 60 days, and its list of withdrawn (`revoked`) versions is never offered and shows a warning on sites that run one. Without the PHP sodium extension nothing is installed.
 - No data about the site is sent: an anonymous user agent (`DeVorbaWP/<version>`), no query string. The manifest is cached for 6 hours (1 hour after a failure).
 - **Check for updates** on the plugin's row (users who can update plugins) clears the cache, runs WordPress's update check at once and says whether the plugin is up to date, an update is available, or why it could not check. **View details** takes the version, requirements, date and changelog from a valid signed manifest that offers an update to this site, and the plugin's own data otherwise.
+- **From WP-CLI:** `wp devorba check-updates` does the same as **Check for updates**: it clears the plugin's manifest cache, fetches the signed manifest again, files the result in WordPress's update data (`update_plugins`; the other plugins' entries are kept and api.wordpress.org is not asked) and prints `DeVorbaWP is up to date (version X)`, `DeVorbaWP X.Y.Z is available…` or why it could not check (exit code 1). `wp plugin update devorbawp` alone uses the cached manifest, so a version released in the last 6 hours may not show yet; run `wp devorba check-updates && wp plugin update devorbawp` to update at once.
 - Uninstalling with `DEVORBA_REMOVE_DATA` keeps one option on purpose, `devorba_manifest_issued` (the anti-rollback counter), so a reinstalled plugin still refuses older manifests.
 
 Constants (`wp-config.php`):
@@ -270,6 +272,12 @@ The first command saves the URLs of the live site from its sitemap; the import t
 Read the full guide before migrating a live site: [English](docs/migration-guide.md), [Română](docs/migration-guide.ro.md). It covers the checks, the report, themes that test for WPML internals, what is not migrated and how to go back to WPML.
 
 ## Changelog
+
+### 0.7.3 (2026-12-14, fixes from the 0.7.2 pilot)
+
+- The cart no longer loses an item added while another request was reading it in another language (seen once on the pilot: a variation added from an admin page was missing from the /en/ cart, without a message). Showing the cart in the current language now changes it only in memory; the cart, its language and a customer's saved cart are written only when WooCommerce saves the cart itself (the cart and checkout pages, the Store API, an item added, removed or changed). Admin screens, the heartbeat and requests such as `/favicon.ico` no longer rewrite the cart, so their copy, saved at the end of the request, can no longer undo a change made meanwhile.
+- The cart is mapped to the page language only when a page uses it (totals, the mini cart, the cart checks, an item added, a line removed or changed), once per request; product and category pages that do not show it run no extra queries. Admin screens, the heartbeat and 404 pages never map it.
+- New `wp devorba check-updates`: checks for an update now, without the 6-hour manifest cache, so `wp plugin update devorbawp` sees a version released minutes ago.
 
 ### 0.7.2 (2026-12-14, fixes from the 0.7.1 pilot)
 

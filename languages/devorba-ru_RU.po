@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: DeVorbaWP\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/RTranslate\n"
-"POT-Creation-Date: 2026-12-14T14:07:27+00:00\n"
+"POT-Creation-Date: 2026-12-14T14:57:08+00:00\n"
 "PO-Revision-Date: 2026-12-09 08:04+0000\n"
 "Last-Translator: RT.md\n"
 "Language-Team: ru_RU\n"
@@ -1743,6 +1743,14 @@ msgstr ""
 "Обновление DeVorbaWP остановлено: папку пакета не удалось переименовать в "
 "папку установленного плагина. Установленный плагин не тронут. Попробуйте "
 "снова."
+
+#. translators: %s: version number of the update
+#: includes/cli/class-check-updates-command.php:96
+#, php-format
+msgid "DeVorbaWP %s is available. Install it with: wp plugin update devorbawp"
+msgstr ""
+"Доступна версия DeVorbaWP %s. Установите её командой: wp plugin update "
+"devorbawp"
 
 #. translators: 1: new post id, 2: language code.
 #: includes/cli/class-duplicate-command.php:69

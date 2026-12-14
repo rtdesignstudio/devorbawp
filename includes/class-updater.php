@@ -110,7 +110,8 @@ class Updater {
 		return is_string( $plugin_file ) && '' !== $plugin_file && self::file() === $plugin_file;
 	}
 
-	private static function installed_version(): string {
+	/** The installed version (the plugin header, DEVORBA_VERSION). */
+	public static function installed_version(): string {
 		$seam = self::seam( 'version' );
 		if ( null !== $seam ) {
 			return (string) $seam;

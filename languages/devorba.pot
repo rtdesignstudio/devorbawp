@@ -9,7 +9,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-14T14:07:27+00:00\n"
+"POT-Creation-Date: 2026-12-14T14:57:22+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: devorba\n"
@@ -1468,6 +1468,12 @@ msgstr ""
 
 #: includes/class-updater.php:844
 msgid "The DeVorbaWP update was stopped: the folder of the package could not be renamed to the folder of the installed plugin. The installed plugin was not touched. Try again."
+msgstr ""
+
+#. translators: %s: version number of the update
+#: includes/cli/class-check-updates-command.php:96
+#, php-format
+msgid "DeVorbaWP %s is available. Install it with: wp plugin update devorbawp"
 msgstr ""
 
 #. translators: 1: new post id, 2: language code.

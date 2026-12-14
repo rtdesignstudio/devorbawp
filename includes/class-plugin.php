@@ -243,6 +243,7 @@ class Plugin {
 		Strings\Sources::init();
 		Cli\StringsCommand::register();
 		Cli\DuplicateCommand::register();
+		Cli\CheckUpdatesCommand::register();
 		Cli\ImportCommand::register();
 		Import\Steps\SettingsStep::register();
 		Import\Steps\TranslationsStep::register();

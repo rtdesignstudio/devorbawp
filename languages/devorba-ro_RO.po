@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: DeVorbaWP\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/RTranslate\n"
-"POT-Creation-Date: 2026-12-14T14:07:27+00:00\n"
+"POT-Creation-Date: 2026-12-14T14:57:08+00:00\n"
 "PO-Revision-Date: 2026-12-09 08:04+0000\n"
 "Last-Translator: RT.md\n"
 "Language-Team: ro_RO\n"
@@ -1749,6 +1749,13 @@ msgstr ""
 "Actualizarea DeVorbaWP a fost oprită: folderul pachetului nu a putut fi "
 "redenumit ca folderul pluginului instalat. Pluginul instalat a rămas "
 "neatins. Încearcă din nou."
+
+#. translators: %s: version number of the update
+#: includes/cli/class-check-updates-command.php:96
+#, php-format
+msgid "DeVorbaWP %s is available. Install it with: wp plugin update devorbawp"
+msgstr ""
+"Este disponibil DeVorbaWP %s. Instalează-l cu: wp plugin update devorbawp"
 
 #. translators: 1: new post id, 2: language code.
 #: includes/cli/class-duplicate-command.php:69

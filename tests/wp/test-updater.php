@@ -1079,3 +1079,213 @@ function test_updater_released_for_window_keeps_the_time() {
 	devorba_assert_eq( Updater::released_for_window( '2026-12-14' ), '2026-12-14', 'date only -> the date' );
 	devorba_assert_eq( Updater::released_for_window( 'junk' ), '', 'unreadable -> empty' );
 }
+
+// ---------------------------------------------------------------------------
+// wp devorba check-updates: the CLI twin of "Check for updates" (no 6 h cache).
+// ---------------------------------------------------------------------------
+
+/**
+ * Run the command with WordPress's update data saved and restored around it.
+ */
+function devorba_upd_cli_run(): array {
+	$saved = get_site_transient( 'update_plugins' );
+	try {
+		return ( new \DeVorba\Cli\CheckUpdatesCommand() )->run();
+	} finally {
+		set_site_transient( 'update_plugins', $saved );
+	}
+}
+
+/**
+ * The handler of a check: api.wordpress.org answers with nothing, the update server with $serve.
+ */
+function devorba_upd_cli_handler( callable $serve ): callable {
+	return static function ( $url, $args ) use ( $serve ) {
+		if ( false !== strpos( $url, 'api.wordpress.org' ) ) {
+			return devorba_upd_ok( '{"plugins":[],"translations":[],"no_update":[]}' );
+		}
+		return $serve( $url, $args );
+	};
+}
+
+function test_cli_check_updates_is_registered() {
+	devorba_assert( class_exists( '\WP_CLI' ), 'the tests run under WP-CLI' );
+	// Under `wp eval-file` the devorba subcommands wait among WP-CLI's deferred additions (their
+	// parent command is added when a devorba command runs).
+	$deferred = \WP_CLI::get_deferred_additions();
+	devorba_assert_eq( $deferred['devorba check-updates']['callable'] ?? null, \DeVorba\Cli\CheckUpdatesCommand::class, 'wp devorba check-updates is registered' );
+}
+
+function test_cli_check_updates_ignores_the_cache_and_files_the_update() {
+	devorba_upd_case(
+		devorba_upd_seam(),
+		devorba_upd_cli_handler( devorba_upd_serve( devorba_upd_manifest() ) ),
+		static function () {
+			// A manifest cached earlier says the installed version is the newest (the 6 h cache).
+			devorba_upd_cache( array( 'version' => '0.9.0', 'package' => Updater::PACKAGE_PREFIX . 'v0.9.0/devorbawp.zip' ) );
+			devorba_assert_eq( Updater::check_result( Updater::fetch_manifest() ), 'latest', 'from the cache: nothing newer' );
+			set_site_transient( 'update_plugins', (object) array( 'response' => array(), 'checked' => array() ) );
+
+			$saved = get_site_transient( 'update_plugins' );
+			$out   = ( new \DeVorba\Cli\CheckUpdatesCommand() )->run();
+			$t     = get_site_transient( 'update_plugins' );
+			set_site_transient( 'update_plugins', $saved );
+			devorba_assert_eq( array( $out['status'], $out['result'] ), array( 'available', '1.0.0' ), 'the fresh manifest offers 1.0.0' );
+			devorba_assert_eq( $out['message'], 'DeVorbaWP 1.0.0 is available. Install it with: wp plugin update devorbawp', 'the message names the version and the command' );
+			$file = plugin_basename( DEVORBA_FILE );
+			devorba_assert_eq( isset( $t->response[ $file ] ) ? $t->response[ $file ]->new_version : null, '1.0.0', 'WordPress filed the update: wp plugin update sees it' );
+			$ours = array_values(
+				array_filter(
+					devorba_upd_urls(),
+					static function ( $u ) {
+						return false !== strpos( $u, 'devorba.rt.md' );
+					}
+				)
+			);
+			devorba_assert_eq( $ours, array( 'https://devorba.rt.md/manifest-stable.json', 'https://devorba.rt.md/manifest-stable.json.sig' ), 'the manifest and its signature asked once' );
+		}
+	);
+}
+
+/**
+ * api.wordpress.org fails: DeVorbaWP is still filed, and the pending updates of the other
+ * plugins are kept (update_plugins is not deleted, wp_update_plugins() is not run).
+ */
+function test_cli_check_updates_keeps_other_plugins_when_wordpress_org_fails() {
+	devorba_upd_case(
+		devorba_upd_seam(),
+		static function ( $url, $args ) {
+			if ( false !== strpos( $url, 'api.wordpress.org' ) ) {
+				return new WP_Error( 'http_request_failed', 'wordpress.org down' );
+			}
+			return devorba_upd_serve( devorba_upd_manifest() )( $url, $args );
+		},
+		static function () {
+			$saved = get_site_transient( 'update_plugins' );
+			$other = (object) array( 'plugin' => 'other/other.php', 'new_version' => '2.0.0', 'package' => 'https://example.test/other.zip' );
+			set_site_transient(
+				'update_plugins',
+				(object) array(
+					'last_checked' => time(),
+					'response'     => array( 'other/other.php' => $other ),
+					'no_update'    => array(),
+					'checked'      => array( 'other/other.php' => '1.0.0' ),
+					'translations' => array(),
+				)
+			);
+			$out = ( new \DeVorba\Cli\CheckUpdatesCommand() )->run();
+			$t   = get_site_transient( 'update_plugins' );
+			set_site_transient( 'update_plugins', $saved );
+			$file = plugin_basename( DEVORBA_FILE );
+			devorba_assert_eq( $out['result'], '1.0.0', 'the fresh manifest offers 1.0.0' );
+			devorba_assert_eq( isset( $t->response[ $file ] ) ? $t->response[ $file ]->new_version : null, '1.0.0', 'DeVorbaWP is filed under response' );
+			devorba_assert_eq( isset( $t->response[ $file ] ) ? array( $t->response[ $file ]->plugin, $t->response[ $file ]->package ) : null, array( $file, Updater::PACKAGE_PREFIX . 'v1.0.0/devorbawp.zip' ), 'with its plugin file and package, as wp_update_plugins() files it' );
+			devorba_assert_eq( isset( $t->response['other/other.php'] ) ? $t->response['other/other.php']->new_version : null, '2.0.0', 'the other plugin keeps its pending update' );
+			$asked = array_filter(
+				devorba_upd_urls(),
+				static function ( $u ) {
+					return false !== strpos( $u, 'api.wordpress.org' );
+				}
+			);
+			devorba_assert_eq( array_values( $asked ), array(), 'api.wordpress.org is not asked' );
+		}
+	);
+}
+
+function test_cli_check_updates_without_keys_deletes_nothing() {
+	devorba_upd_case(
+		devorba_upd_seam( array( 'manifest_keys' => array(), 'package_keys' => array() ) ),
+		null,
+		static function () {
+			$saved = get_site_transient( 'update_plugins' );
+			$data  = (object) array( 'last_checked' => 123, 'response' => array( 'other/other.php' => (object) array( 'new_version' => '2.0.0' ) ), 'no_update' => array(), 'checked' => array(), 'translations' => array() );
+			set_site_transient( 'update_plugins', $data );
+			set_site_transient( Updater::cache_key(), array( 'channel' => 'stable', 'fail' => true, 'reason' => 'network' ), 3600 );
+			$out = ( new \DeVorba\Cli\CheckUpdatesCommand() )->run();
+			devorba_assert_eq( $out['result'], 'error-keys', 'no keys: could not check (keys)' );
+			devorba_assert_eq( maybe_serialize( get_site_transient( 'update_plugins' ) ), maybe_serialize( $data ), 'update_plugins untouched' );
+			devorba_assert( false !== get_site_transient( Updater::cache_key() ), 'the manifest cache untouched' );
+			devorba_assert_eq( devorba_upd_urls(), array(), 'no request' );
+			set_site_transient( 'update_plugins', $saved );
+		}
+	);
+}
+
+function test_cli_check_updates_up_to_date() {
+	devorba_upd_case(
+		devorba_upd_seam( array( 'version' => '1.0.0' ) ),
+		devorba_upd_cli_handler( devorba_upd_serve( devorba_upd_manifest() ) ),
+		static function () {
+			$out = devorba_upd_cli_run();
+			devorba_assert_eq( array( $out['status'], $out['result'] ), array( 'latest', 'latest' ), 'installed 1.0.0, manifest 1.0.0: up to date' );
+			devorba_assert_eq( $out['message'], sprintf( 'DeVorbaWP is up to date (version %s).', DEVORBA_VERSION ), 'the up-to-date message' );
+		}
+	);
+}
+
+function test_cli_check_updates_could_not_check() {
+	devorba_upd_case(
+		devorba_upd_seam(),
+		devorba_upd_cli_handler(
+			static function () {
+				return new WP_Error( 'http_request_failed', 'offline' );
+			}
+		),
+		static function () {
+			$out = devorba_upd_cli_run();
+			devorba_assert_eq( array( $out['status'], $out['result'] ), array( 'error', 'error-network' ), 'update server down: could not check' );
+			devorba_assert( 0 === strpos( $out['message'], 'DeVorbaWP could not check for updates: the update server could not be reached' ), 'the message gives the reason' );
+		}
+	);
+	devorba_upd_case(
+		devorba_upd_seam(),
+		devorba_upd_cli_handler( devorba_upd_serve( devorba_upd_manifest(), 'stable', 'p' ) ),
+		static function () {
+			$out = devorba_upd_cli_run();
+			devorba_assert_eq( $out['result'], 'error-invalid', 'a manifest signed with the wrong key: could not check (invalid)' );
+		}
+	);
+}
+
+/**
+ * The manifest cannot be used (unreachable, bad signature): an earlier DeVorbaWP offer is taken
+ * out of update_plugins (nothing moved to no_update), the other plugins' entries are kept.
+ */
+function test_cli_check_updates_removes_a_stale_offer() {
+	$file  = plugin_basename( DEVORBA_FILE );
+	$cases = array(
+		'unreachable'   => static function () {
+			return new WP_Error( 'http_request_failed', 'offline' );
+		},
+		'bad signature' => devorba_upd_serve( devorba_upd_manifest(), 'stable', 'p' ),
+	);
+	foreach ( $cases as $what => $handler ) {
+		devorba_upd_case(
+			devorba_upd_seam(),
+			$handler,
+			static function () use ( $file, $what ) {
+				$saved = get_site_transient( 'update_plugins' );
+				set_site_transient(
+					'update_plugins',
+					(object) array(
+						'last_checked' => time(),
+						'response'     => array(
+							$file             => (object) array( 'plugin' => $file, 'new_version' => '1.0.0', 'package' => Updater::PACKAGE_PREFIX . 'v1.0.0/devorbawp.zip' ),
+							'other/other.php' => (object) array( 'plugin' => 'other/other.php', 'new_version' => '2.0.0' ),
+						),
+						'no_update'    => array(),
+						'checked'      => array(),
+						'translations' => array(),
+					)
+				);
+				$out = ( new \DeVorba\Cli\CheckUpdatesCommand() )->run();
+				$t   = get_site_transient( 'update_plugins' );
+				set_site_transient( 'update_plugins', $saved );
+				devorba_assert_eq( $out['status'], 'error', $what . ': could not check' );
+				devorba_assert( ! isset( $t->response[ $file ] ), $what . ': the old DeVorbaWP offer is removed' );
+				devorba_assert( ! isset( $t->no_update[ $file ] ), $what . ': nothing moved to no_update' );
+				devorba_assert( isset( $t->response['other/other.php'] ), $what . ': the other plugin keeps its update' );
+			}
+		);
+	}
+}

@@ -15,6 +15,21 @@
  * the next load maps them too: an item added, an item restored (Undo), and the two paths where
  * WooCommerce fills the cart while loading it (the saved cart merged at login, "Order again").
  *
+ * Lazy: loading the cart only records the language it is needed in (no query). The items are
+ * mapped once per request, on the first real need: totals calculated (cart, checkout, Store API,
+ * order creation, the Mini-Cart block), the classic mini cart (and its wc-ajax fragments), the cart
+ * checks, an item about to be added (before WooCommerce checks it against the cart); at load
+ * already when the request names cart lines or adds an item (remove, undo, update, add-to-cart,
+ * the wc-ajax add, Store API). Never on admin screens, for the heartbeat, or on a 404 (a missing
+ * file served by WordPress). The header item count needs no mapping.
+ *
+ * Writes: the localized cart is only in memory until WooCommerce saves the cart in that request
+ * (woocommerce_after_calculate_totals: the cart and checkout pages, the Store API, an item added,
+ * removed or changed); the cart language and the saved cart of a logged-in customer are written
+ * then, with it. WooCommerce saves the whole session at the end of a request, so a request that
+ * only reads the cart (an admin screen, the heartbeat, /favicon.ico in the default language) must
+ * not change it: saved at its end, its copy would undo an item another request added meanwhile.
+ *
  * @package DeVorba
  */
 
@@ -37,11 +52,51 @@ class Cart {
 	 */
 	const OWN_KEYS = array( 'key', 'product_id', 'variation_id', 'variation', 'quantity', 'data', 'data_hash', 'line_tax_data', 'line_subtotal', 'line_subtotal_tax', 'line_total', 'line_tax' );
 
+	/**
+	 * Language the cart was localized to in this request, written to the session when WooCommerce
+	 * saves the cart; null when there is nothing to write.
+	 *
+	 * @var string|null
+	 */
+	private static $pending = null;
+
+	/**
+	 * Whether the localization of this request changed the items (the saved cart follows then).
+	 *
+	 * @var bool
+	 */
+	private static $pending_changed = false;
+
+	/**
+	 * Language the loaded cart has to be mapped to on its first real need; null when not needed.
+	 *
+	 * @var string|null
+	 */
+	private static $needed = null;
+
+	/**
+	 * Whether the cart of this request was mapped (ensure_localized() maps once).
+	 *
+	 * @var bool
+	 */
+	private static $mapped = false;
+
 	public static function init(): void {
 		add_action( 'woocommerce_load_cart_from_session', array( __CLASS__, 'on_load_start' ), 10, 0 );
 		add_action( 'woocommerce_cart_loaded_from_session', array( __CLASS__, 'on_loaded' ), 10, 1 );
+		// Before WC_Cart_Session::set_session (1000), which saves the cart to the session.
+		add_action( 'woocommerce_after_calculate_totals', array( __CLASS__, 'on_saved' ), 999, 1 );
+		// The first real need of the items: map them then (once per request).
+		add_action( 'woocommerce_before_calculate_totals', array( __CLASS__, 'ensure_localized' ), 1, 0 );
+		add_action( 'woocommerce_before_mini_cart', array( __CLASS__, 'ensure_localized' ), 1, 0 );
+		add_action( 'woocommerce_check_cart_items', array( __CLASS__, 'ensure_localized' ), 0, 0 );
+		// An item about to be added: the cart is mapped before WooCommerce validates it and looks
+		// for its line (sold individually, stock in the cart, same line).
+		add_filter( 'woocommerce_add_to_cart_validation', array( __CLASS__, 'before_add' ), 1, 1 );
+		add_filter( 'woocommerce_add_to_cart_quantity', array( __CLASS__, 'before_add' ), 1, 1 );
 		add_action( 'woocommerce_add_to_cart', array( __CLASS__, 'on_added' ), 10, 4 );
 		add_action( 'woocommerce_cart_item_restored', array( __CLASS__, 'forget_language' ), 10, 0 );
+		add_action( 'woocommerce_cart_emptied', array( __CLASS__, 'on_emptied' ), 10, 0 );
 	}
 
 	/**
@@ -65,6 +120,8 @@ class Cart {
 	 * Forget the cart language: the next load maps every item.
 	 */
 	public static function forget_language(): void {
+		self::$pending         = null;
+		self::$pending_changed = false;
 		if ( Module::active() && WC()->session ) {
 			WC()->session->set( self::SESSION_KEY, null );
 		}
@@ -76,7 +133,11 @@ class Cart {
 	 * @param mixed $cart WC_Cart.
 	 */
 	public static function on_loaded( $cart ): void {
-		if ( ! $cart instanceof \WC_Cart || ! Module::active() || ! WC()->session ) {
+		self::$pending         = null;
+		self::$pending_changed = false;
+		self::$needed          = null;
+		self::$mapped          = false;
+		if ( ! $cart instanceof \WC_Cart || ! Module::active() || ! WC()->session || self::is_background_request() ) {
 			return;
 		}
 		$lang = self::language();
@@ -84,9 +145,107 @@ class Cart {
 			return;
 		}
 		if ( array() === array_filter( (array) $cart->get_cart_contents() ) ) {
-			return; // Nothing to map; no session write for an empty cart.
+			// Nothing to map: an item of this language added now keeps the cart in it.
+			self::$pending = $lang;
+			return;
 		}
-		self::localize( $lang, $cart );
+		self::$needed = $lang;
+		if ( self::names_cart_lines() ) {
+			self::ensure_localized();
+		}
+	}
+
+	/**
+	 * Map the cart to the language it is needed in, once per request (the first real need).
+	 * Nothing on a 404: a missing file served by WordPress shows no cart worth writing.
+	 */
+	public static function ensure_localized(): void {
+		if ( self::$mapped || null === self::$needed || ! WC()->cart instanceof \WC_Cart ) {
+			return;
+		}
+		if ( did_action( 'wp' ) && is_404() ) {
+			return;
+		}
+		self::$mapped = true;
+		self::localize( self::$needed, WC()->cart );
+	}
+
+	/**
+	 * woocommerce_add_to_cart_validation and woocommerce_add_to_cart_quantity (the first filter of
+	 * WC_Cart::add_to_cart(), on every add path): map the cart before WooCommerce validates the
+	 * item against it. The value is returned unchanged. The added item itself is never mapped
+	 * during the add: its key stays the one add_to_cart() returns; an item of another language
+	 * makes on_added() forget the cart language, so the next load maps it.
+	 *
+	 * @param mixed $value Validation result or quantity.
+	 * @return mixed
+	 */
+	public static function before_add( $value ) {
+		self::ensure_localized();
+		return $value;
+	}
+
+	/**
+	 * The cart was emptied: nothing is left to map; an empty cart is in the current language
+	 * (the next item added in it stores the cart language, as after loading an empty cart).
+	 */
+	public static function on_emptied(): void {
+		self::$needed          = null;
+		self::$mapped          = false;
+		self::$pending_changed = false;
+		self::$pending         = Module::active() && ! self::is_background_request() ? self::language() : null;
+	}
+
+	/**
+	 * Admin screens and the heartbeat never show the cart: nothing is mapped there.
+	 */
+	private static function is_background_request(): bool {
+		if ( is_admin() && ! wp_doing_ajax() ) {
+			return true;
+		}
+		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- read-only request classification.
+		return wp_doing_ajax() && isset( $_POST['action'] ) && 'heartbeat' === $_POST['action'];
+	}
+
+	/**
+	 * Whether the request names cart lines by key (remove, undo, the cart form, the wc-ajax
+	 * remove, the Store API): their keys are those of the localized cart, so it is mapped at once.
+	 */
+	private static function names_cart_lines(): bool {
+		// phpcs:disable WordPress.Security.NonceVerification -- read-only request classification.
+		foreach ( array( 'remove_item', 'undo_item', 'cart', 'cart_item_key', 'add-to-cart' ) as $param ) {
+			if ( isset( $_REQUEST[ $param ] ) ) {
+				return true;
+			}
+		}
+		if ( isset( $_GET['wc-ajax'] ) && 'add_to_cart' === $_GET['wc-ajax'] ) {
+			return true;
+		}
+		// phpcs:enable WordPress.Security.NonceVerification
+		return StoreApi::is_store_api_request();
+	}
+
+	/**
+	 * WooCommerce is saving the cart (woocommerce_after_calculate_totals, before its own
+	 * set_session): the language of a cart localized in this request is saved with it, and the
+	 * saved cart of a logged-in customer is kept in step. Never for an empty cart.
+	 *
+	 * @param mixed $cart WC_Cart.
+	 */
+	public static function on_saved( $cart ): void {
+		if ( null === self::$pending || ! $cart instanceof \WC_Cart || ! Module::active() || ! WC()->session || $cart !== WC()->cart ) {
+			return;
+		}
+		if ( array() === array_filter( (array) $cart->get_cart_contents() ) ) {
+			return;
+		}
+		$changed               = self::$pending_changed;
+		WC()->session->set( self::SESSION_KEY, self::$pending );
+		self::$pending         = null;
+		self::$pending_changed = false;
+		if ( $changed ) {
+			self::update_persistent_cart( $cart );
+		}
 	}
 
 	/**
@@ -101,7 +260,7 @@ class Cart {
 		if ( ! Module::active() || ! WC()->session ) {
 			return;
 		}
-		$stored = WC()->session->get( self::SESSION_KEY );
+		$stored = null !== self::$pending ? self::$pending : WC()->session->get( self::SESSION_KEY );
 		if ( null === $stored ) {
 			return;
 		}
@@ -112,7 +271,8 @@ class Cart {
 	}
 
 	/**
-	 * Map every cart item to its translation in $lang and merge the lines that become the same.
+	 * Map every cart item to its translation in $lang and merge the lines that become the same,
+	 * in memory: the cart language and the items are saved when WooCommerce saves the cart.
 	 */
 	public static function localize( string $lang, ?\WC_Cart $cart = null ): void {
 		$cart = $cart ? $cart : WC()->cart;
@@ -141,14 +301,14 @@ class Cart {
 			}
 		}
 
-		WC()->session->set( self::SESSION_KEY, $lang );
-		if ( ! $changed ) {
-			return;
+		self::$pending         = $lang;
+		self::$pending_changed = $changed;
+		if ( $changed ) {
+			// Prices are shared: the totals WooCommerce keeps in the session stay right.
+			$cart->set_cart_contents( $result );
+			// The rows of the new lines, batched (Products::prime_cart() saw the stored ones).
+			Products::prime_cart( $cart );
 		}
-		$cart->set_cart_contents( $result );
-		// Totals are recomputed (prices are shared: same amounts); this also saves the session cart.
-		$cart->calculate_totals();
-		self::update_persistent_cart( $cart );
 	}
 
 	/**
@@ -274,7 +434,7 @@ class Cart {
 
 	/**
 	 * Saved cart of a logged-in customer (WooCommerce restores it at login): kept in step, so the
-	 * old-language lines are not merged back in.
+	 * old-language lines are not merged back in. Only when WooCommerce saves the cart (on_saved).
 	 */
 	private static function update_persistent_cart( \WC_Cart $cart ): void {
 		if ( method_exists( \WC_Cart_Session::class, 'are_updates_enabled_for_cart' ) && ! \WC_Cart_Session::are_updates_enabled_for_cart( $cart ) ) {
