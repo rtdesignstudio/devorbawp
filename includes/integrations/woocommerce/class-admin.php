@@ -151,7 +151,8 @@ class Admin {
 	}
 
 	/**
-	 * Mark the form fields of $html whose name is a field edited in the original: text fields get
+	 * Mark the form fields of $html whose name is a field edited in the original: all get
+	 * data-devorba-locked (the disabled look, locked_css()) and aria-disabled; text fields get
 	 * readonly; checkboxes and selects (readonly does not apply) are kept unchanged by the script.
 	 */
 	public static function lock_fields( string $html, int $original_id ): string {
@@ -166,7 +167,8 @@ class Admin {
 				if ( 'input' === $tag && preg_match( '/\btype=(["\'])hidden\1/i', $m[2] ) ) {
 					return $m[0];
 				}
-				$add = $toggle ? ' data-devorba-locked="1" aria-readonly="true"' : ' readonly="readonly" data-devorba-locked="1"';
+				// Never disabled: WooCommerce's save must still get the value.
+				$add = ( $toggle ? '' : ' readonly="readonly"' ) . ' data-devorba-locked="1" aria-disabled="true"';
 				return '<' . $m[1] . $add . $m[2] . '>';
 			},
 			$html
@@ -285,6 +287,20 @@ class Admin {
 	}
 
 	/**
+	 * Style of the locked fields: WordPress's own look for disabled fields (forms.css: greyed
+	 * text and border, faded check mark), with the not-allowed cursor. The fields are not
+	 * disabled (the form must still post them): the look comes from data-devorba-locked. The
+	 * label of a locked box is greyed in a rule of its own (browsers without :has() skip it).
+	 */
+	public static function locked_css(): string {
+		$box = '#woocommerce-product-data ';
+		return $box . 'input[data-devorba-locked],' . $box . 'select[data-devorba-locked],' . $box . 'textarea[data-devorba-locked]'
+			. '{background-color:rgba(255,255,255,.5);border-color:rgba(220,220,222,.75);box-shadow:inset 0 1px 2px rgba(0,0,0,.04);color:rgba(44,51,56,.5);cursor:not-allowed}'
+			. $box . 'input[type=checkbox][data-devorba-locked]:checked::before,' . $box . 'input[type=radio][data-devorba-locked]:checked::before{opacity:.7}'
+			. $box . 'label:has(> input[data-devorba-locked]){color:rgba(44,51,56,.5);cursor:not-allowed}';
+	}
+
+	/**
 	 * admin_enqueue_scripts: on the editor of a translated product, the script that marks the
 	 * variations and keeps the locked checkboxes and selects unchanged.
 	 *
@@ -308,10 +324,9 @@ class Admin {
 			$keys[] = '_stock';
 		}
 		wp_enqueue_script( self::SCRIPT, DEVORBA_URL . 'assets/woo-admin-product.js', array( 'jquery' ), DEVORBA_VERSION, true );
-		// Checkboxes and selects that keep their value look like the read-only text fields.
 		wp_register_style( self::SCRIPT, false, array(), DEVORBA_VERSION );
 		wp_enqueue_style( self::SCRIPT );
-		wp_add_inline_style( self::SCRIPT, '#woocommerce-product-data [data-devorba-locked]{cursor:not-allowed}#woocommerce-product-data select[data-devorba-locked],#woocommerce-product-data input[type=checkbox][data-devorba-locked]{opacity:.7}' );
+		wp_add_inline_style( self::SCRIPT, self::locked_css() );
 		wp_add_inline_script(
 			self::SCRIPT,
 			'window.devorbaWooLocked = ' . wp_json_encode(

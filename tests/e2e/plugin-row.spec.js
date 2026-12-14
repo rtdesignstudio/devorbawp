@@ -107,3 +107,97 @@ test( 'Check for updates reports back on the Plugins screen', async ( {
 		} )
 	).toContainText( /no update keys|could not be reached/ );
 } );
+
+/**
+ * Run PHP on the site of the project (WP-CLI eval, on the site's own PHP) and return what it
+ * printed, parsed as JSON.
+ *
+ * @param {Object} testInfo Playwright test info.
+ * @param {string} code     PHP code that echoes JSON.
+ * @return {*} Decoded output.
+ */
+function wpJson( testInfo, code ) {
+	const { execFileSync } = require( 'child_process' );
+	const { php, wpPath } = testInfo.project.metadata;
+	const wp = execFileSync( 'which', [ 'wp' ], { encoding: 'utf8' } ).trim();
+	return JSON.parse(
+		execFileSync( php, [ wp, `--path=${ wpPath }`, 'eval', code ], {
+			encoding: 'utf8',
+		} )
+	);
+}
+
+test( 'right after "Updated!" the row still shows View details once', async ( {
+	page,
+	loginAs,
+}, testInfo ) => {
+	// An update known to WordPress (the update transient, as after a check), so the row has the
+	// "update now" link and core's own "View details". The update itself is answered here (the
+	// update-plugin AJAX request): WordPress does not redraw the row, it only changes its version.
+	wpJson(
+		testInfo,
+		`$t = get_site_transient( 'update_plugins' );
+		update_option( 'devorba_e2e_saved_update_plugins', $t ? $t : 'none', false );
+		$t = $t ? $t : (object) array( 'last_checked' => time(), 'checked' => array(), 'response' => array(), 'no_update' => array(), 'translations' => array() );
+		$t->response['devorbawp/devorbawp.php'] = (object) array( 'id' => 'devorba.rt.md/devorbawp', 'slug' => 'devorbawp', 'plugin' => 'devorbawp/devorbawp.php', 'new_version' => '99.0.0', 'url' => 'https://devorba.rt.md/', 'package' => 'https://github.com/rtdesignstudio/devorbawp/releases/download/v99.0.0/devorbawp.zip' );
+		unset( $t->no_update['devorbawp/devorbawp.php'] );
+		set_site_transient( 'update_plugins', $t );
+		echo wp_json_encode( true );`
+	);
+	try {
+		await page.route( '**/wp-admin/admin-ajax.php', async ( route ) => {
+			const body = route.request().postData() || '';
+			if ( ! /(^|&)action=update-plugin(&|$)/.test( body ) ) {
+				return route.continue();
+			}
+			const version = await page
+				.locator( 'tr[data-plugin="devorbawp/devorbawp.php"] .plugin-version-author-uri' )
+				.first()
+				.innerText();
+			return route.fulfill( {
+				contentType: 'application/json',
+				body: JSON.stringify( {
+					success: true,
+					data: {
+						update: 'plugin',
+						slug: 'devorbawp',
+						oldVersion: version.match( /Version [^ |]+/ )[ 0 ],
+						newVersion: 'Version 99.0.0',
+						plugin: 'devorbawp/devorbawp.php',
+						pluginName: 'DeVorbaWP',
+					},
+				} ),
+			} );
+		} );
+		await loginAs( page, 'admin' );
+		await page.goto( '/wp-admin/plugins.php' );
+		const row = page.locator(
+			'tr.active[data-plugin="devorbawp/devorbawp.php"]:not(.plugin-update-tr)'
+		);
+		const details = row.getByRole( 'link', {
+			name: 'More information about DeVorbaWP',
+		} );
+		await expect( details ).toHaveCount( 1 );
+
+		await page
+			.locator( 'tr.plugin-update-tr[data-plugin="devorbawp/devorbawp.php"] .update-link' )
+			.click();
+		await expect(
+			page.locator(
+				'tr.plugin-update-tr[data-plugin="devorbawp/devorbawp.php"] .update-message'
+			)
+		).toContainText( 'Updated!' );
+		await expect( row.locator( '.plugin-version-author-uri' ) ).toContainText(
+			'Version 99.0.0'
+		);
+		await expect( details ).toHaveCount( 1 );
+	} finally {
+		wpJson(
+			testInfo,
+			`$t = get_option( 'devorba_e2e_saved_update_plugins' );
+			if ( 'none' === $t ) { delete_site_transient( 'update_plugins' ); } else { set_site_transient( 'update_plugins', $t ); }
+			delete_option( 'devorba_e2e_saved_update_plugins' );
+			echo wp_json_encode( true );`
+		);
+	}
+} );

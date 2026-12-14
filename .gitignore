@@ -15,3 +15,6 @@ node_modules/
 .vscode/
 playwright-report/
 test-results/
+
+# Release stamp (bin/release-stamp.sh), written into the release zip only
+/release.json

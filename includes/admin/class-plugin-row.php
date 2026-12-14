@@ -7,7 +7,9 @@
  * plugins_api filter answers it for our slug only: the description, installation and FAQ are the
  * texts below; the version, requirements, date and changelog come from the signed update manifest
  * when a valid one is available (DeVorba\Updater::manifest_details()), and otherwise from the
- * plugin's own files (DEVORBA_VERSION and the changelog of README.md, part of the release zip).
+ * plugin's own files (DEVORBA_VERSION, the changelog of README.md and the release time of
+ * release.json, all part of the release zip). "Last updated" is shown only with a time: a date
+ * alone would read as midnight UTC.
  * wordpress.org is never asked about our slug. details() is the single data source.
  *
  * @package DeVorba
@@ -30,6 +32,9 @@ class PluginRow {
 	const TESTED = '7.2';
 	// Changelog entries shown in the window.
 	const CHANGELOG_LIMIT = 10;
+	// Release stamp written into the release zip by bin/release.sh (bin/release-stamp.sh):
+	// {"version":"X.Y.Z","released":"YYYY-MM-DDTHH:MM:SSZ"}. A checkout has none.
+	const RELEASE_FILE = 'release.json';
 
 	/**
 	 * The details link and window: registered even while WPML keeps the rest of the plugin off.
@@ -143,7 +148,7 @@ class PluginRow {
 		$entries = is_readable( $readme ) ? self::parse_changelog( (string) file_get_contents( $readme ) ) : array(); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- local file.
 		$details = array(
 			'version'      => DEVORBA_VERSION,
-			'released'     => self::release_date( $entries, DEVORBA_VERSION ),
+			'released'     => self::released( $entries ),
 			'changelog'    => array_slice( $entries, 0, self::CHANGELOG_LIMIT ),
 			'requires'     => Plugin::MIN_WP_VERSION,
 			'requires_php' => '7.4',
@@ -172,7 +177,10 @@ class PluginRow {
 		$info->requires     = esc_html( (string) ( $details['requires'] ?? Plugin::MIN_WP_VERSION ) );
 		$info->requires_php = esc_html( (string) ( $details['requires_php'] ?? '7.4' ) );
 		$info->tested       = esc_html( self::tested_for( (string) get_bloginfo( 'version' ), (string) ( $details['tested'] ?? self::TESTED ) ) );
-		$info->last_updated = esc_html( (string) $details['released'] );
+		// Core shows it as "x hours ago": only an exact time is right (a date alone is midnight UTC).
+		if ( self::has_time( (string) ( $details['released'] ?? '' ) ) ) {
+			$info->last_updated = esc_html( (string) $details['released'] );
+		}
 		$info->external     = true;
 		$info->sections     = array(
 			'description'  => wp_kses_post( self::description_html() ),
@@ -304,6 +312,42 @@ class PluginRow {
 			$entries[] = $current;
 		}
 		return $entries;
+	}
+
+	/**
+	 * Release time of the running version: the bundled stamp, else the changelog date (shown by
+	 * info() only when it has a time).
+	 */
+	private static function released( array $entries ): string {
+		$time = self::bundled_release( DEVORBA_PATH . self::RELEASE_FILE, DEVORBA_VERSION );
+		return '' !== $time ? $time : self::release_date( $entries, DEVORBA_VERSION );
+	}
+
+	/**
+	 * The release time of $version in a release stamp file ("Y-m-d H:i:s GMT", as
+	 * Updater::released_for_window()), '' when the file is missing, unreadable, of another
+	 * version or holds no time.
+	 */
+	public static function bundled_release( string $file, string $version ): string {
+		if ( ! is_readable( $file ) ) {
+			return '';
+		}
+		$stamp = json_decode( (string) file_get_contents( $file ), true ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- local file.
+		if ( ! is_array( $stamp ) || ! isset( $stamp['version'], $stamp['released'] ) || $version !== $stamp['version'] || ! is_string( $stamp['released'] ) ) {
+			return '';
+		}
+		if ( ! preg_match( '/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/', $stamp['released'] ) ) {
+			return '';
+		}
+		$time = Updater::released_for_window( $stamp['released'] );
+		return self::has_time( $time ) ? $time : '';
+	}
+
+	/**
+	 * Pure: whether a released value holds a time of day, not only a date.
+	 */
+	private static function has_time( string $released ): bool {
+		return (bool) preg_match( '/^\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}/', $released );
 	}
 
 	/**

@@ -7,7 +7,8 @@
  * or variation of the current language, with the variation attributes mapped to the translated
  * terms or values. Lines that end up as the same product (same variation, attributes and extra
  * data) merge into one, with the quantities added. Prices are shared, so totals do not change.
- * An item without a published translation in the current language stays as it was added.
+ * An item without a published translation in the current language becomes the original
+ * (source-language) product or variation of its group; with none usable, it stays as it was added.
  *
  * Speed: the cart language is kept in the WooCommerce session; the cart is rebuilt only when it
  * differs from the current language. Every path that brings items in another way clears it, so
@@ -163,37 +164,75 @@ class Cart {
 	}
 
 	/**
-	 * The item as the product (and variation) of $lang, or null when it stays as it is.
+	 * The item as the product (and variation) of $lang, or null when it stays as it is. Without a
+	 * published translation in $lang, the item becomes the original (source-language) product and
+	 * variation of its group, as the cross-sells and upsells of a product without a translation.
 	 */
 	private static function map_item( array $item, string $lang ): ?array {
-		$product_id   = isset( $item['product_id'] ) ? (int) $item['product_id'] : 0;
-		$variation_id = isset( $item['variation_id'] ) ? (int) $item['variation_id'] : 0;
+		$product_id = isset( $item['product_id'] ) ? (int) $item['product_id'] : 0;
 		if ( $product_id <= 0 ) {
 			return null;
 		}
-		$target = Translations::translation( 'post_product', $product_id, $lang );
-		if ( null === $target ) {
+		$mapped = self::map_item_to( $item, $lang );
+		if ( false !== $mapped ) {
+			return $mapped;
+		}
+		$original = self::original_language( $product_id );
+		if ( null === $original || $original === $lang ) {
 			return null;
+		}
+		$mapped = self::map_item_to( $item, $original );
+		return false !== $mapped ? $mapped : null;
+	}
+
+	/**
+	 * Language of the original (no source language) of the group of a product, or null.
+	 */
+	private static function original_language( int $product_id ): ?string {
+		$row = Translations::row( 'post_product', $product_id );
+		if ( null === $row ) {
+			return null;
+		}
+		foreach ( Translations::group( (int) $row['group_id'] ) as $lang => $member ) {
+			if ( 'post_product' === $member['type'] && null === $member['source'] ) {
+				return (string) $lang;
+			}
+		}
+		return null;
+	}
+
+	/**
+	 * The item as the product (and variation) of $lang; null when it already is; false when
+	 * $lang has no usable (published, purchasable) product or variation for it.
+	 *
+	 * @return array|null|false
+	 */
+	private static function map_item_to( array $item, string $lang ) {
+		$product_id   = (int) $item['product_id'];
+		$variation_id = isset( $item['variation_id'] ) ? (int) $item['variation_id'] : 0;
+		$target       = Translations::translation( 'post_product', $product_id, $lang );
+		if ( null === $target ) {
+			return false;
 		}
 		$target_variation = 0;
 		if ( $variation_id > 0 ) {
 			$target_variation = (int) Variations::translated_variation( $variation_id, $lang );
 			if ( $target_variation <= 0 ) {
-				return null;
+				return false;
 			}
 		}
 		if ( $target === $product_id && $target_variation === $variation_id ) {
 			return null;
 		}
 		if ( 'publish' !== get_post_status( $target ) ) {
-			return null;
+			return false;
 		}
 		$product = wc_get_product( $target_variation > 0 ? $target_variation : $target );
 		if ( ! $product instanceof \WC_Product || ! $product->exists() || ! $product->is_purchasable() ) {
-			return null;
+			return false;
 		}
 		if ( $target_variation > 0 && $product->get_parent_id() !== $target ) {
-			return null;
+			return false;
 		}
 
 		$variation = array();

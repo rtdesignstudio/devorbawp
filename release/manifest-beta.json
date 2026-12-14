@@ -2,18 +2,31 @@
     "format": 1,
     "slug": "devorbawp",
     "channel": "beta",
-    "version": "0.7.0",
-    "package": "https://github.com/rtdesignstudio/devorbawp/releases/download/v0.7.0/devorbawp.zip",
-    "sha256": "5150356e733d3713a4c80586b59b28df109d735d2252f57e06e7c7bae8ca93db",
-    "signature": "firVqapkz0LosTxpTn+qMxQhYQ7jHJFqGC7KRbpCGYLuxUdT0Pb1wJLUpTlUm5vcmDksINTmpEiSOUJeNSaVDA==",
+    "version": "0.7.1",
+    "package": "https://github.com/rtdesignstudio/devorbawp/releases/download/v0.7.1/devorbawp.zip",
+    "sha256": "5cd8c031abb96111246a0970156ad6fa5cce943439ddf14a02d02ddf198c0df3",
+    "signature": "fu7rc7AhEsr52xbfxPRwgC4VyDxoLdRT2k781ZXAqNZazM+mMde+AOLlSEg6bxGkYbJyHm+Umay5Ukk7niVoBA==",
     "requires_wp": "6.5",
     "requires_php": "7.4",
-    "tested_wp": "7.1",
-    "released": "2026-12-14T12:42:19Z",
-    "issued": "2026-12-14T12:42:19Z",
-    "expires": "2027-02-12T12:42:19Z",
+    "tested_wp": "7.2",
+    "released": "2026-12-14T13:42:11Z",
+    "issued": "2026-12-14T13:42:11Z",
+    "expires": "2027-02-12T13:42:11Z",
     "revoked": [],
     "notes": [
+        {
+            "version": "0.7.1",
+            "date": "2026-12-14",
+            "items": [
+                "Upgrade notice (sites with WooCommerce updated from 0.6.x or 0.7.0): the translated variable products that have no variations yet (0.6.x translations, duplicated without them) get them by themselves: the first admin requests (or WP-CLI) after the update resync those products in small batches, as Settings → Advanced → Resync products does. Nothing runs on front-end views.",
+                "The upgrade from 0.6.x and the update from 0.7.0 create the missing variations of translated variable products without the Resync products button (it is busy meanwhile, so the two never run together).",
+                "After a WPML import, the stock of the imported WooCommerce products is aligned to the smallest of each group, missing variations are created and reviews recounted, in the background (see the migration guide).",
+                "The plugin's row on Plugins shows View details once (it was shown twice when an update was known).",
+                "The details window's \"Last updated\" uses the release time, not midnight of its date.",
+                "The details window's FAQ and description, and the migration guides, say WooCommerce is supported (they still said it was not).",
+                "Tested up to WordPress 7.2."
+            ]
+        },
         {
             "version": "0.7.0",
             "date": "2026-12-14",
@@ -60,20 +73,6 @@
                 "\"Add a language\" also finds languages by their name in the admin language (\"Rusă\").",
                 "Developer tools: wp devorba duplicate <post-id> --lang=<code> [--status=…] and devorba_duplicate_term() (see Developer tools).",
                 "REST: routes check the capability before the parameters (an editor gets 403 from POST /strings/scan without source, not 400)."
-            ]
-        },
-        {
-            "version": "0.5.0",
-            "date": "2026-12-10",
-            "items": [
-                "New admin (see Admin): Overview, Strings and Settings screens built on the WordPress components and the devorba/v1 REST API; editors can translate strings (devorba/strings_capability); flags from flag-icons for every known language. The old PHP Settings and Strings pages and their admin-post.php actions (devorba_save_settings, devorba_strings_*) are removed; the settings, strings and .po files work as before, from the new screens. The Import from WPML screen has the same steps in the new style.",
-                "Requires WordPress 6.5 or newer.",
-                "The lists of the new admin (DataViews: filters, view options, paging) are translated in Romanian and Russian too: the texts of the bundled @wordpress/dataviews package are moved to the devorba text domain at build time and are part of the plugin's catalog.",
-                "Release zip: bash bin/package.sh builds the admin app and writes dist/devorbawp-<version>.zip with only the files the plugin needs at run time.",
-                "home_url() with no path in a non-default (prefixed) language now returns that language's home with a trailing slash (https://example.com/en/), as WPML does; before it returned /en, which redirects. In the default language without a prefix, home_url() is unchanged (no slash added).",
-                "New setting Adjust links to the current language (adjust_ids), imported from WPML's \"Adjust IDs for multilingual functionality\" (auto_adjust_ids), off on sites that never imported: on the site (not in the admin or REST), get_permalink()/get_term_link() of an element in another language give its published translation in the current language, and ACF url/link values and links inside wysiwyg/textarea values follow, as with WPML and ACFML. The switcher, hreflang, URL translation, core sitemaps and the import verification keep each element's own URL. Unlike WPML, nothing is adjusted in cron, WP-CLI or XML-RPC (code reacting to a save gets the element's own URL), and comments posted through wp-comments-post.php follow the commented post's language. Unlike ACFML, field values are converted only with this setting on and only on front-end pages (ACFML converts url/link values always, in the admin too, and converts wysiwyg but not textarea).",
-                "A menu with no translation in the current language (one menu shared by every language) is translated item by item on the front end, as WPML does: links to translatable posts point at the translation (its ID, title and permalink; a custom label is replaced), and are dropped when there is no translation or the visitor cannot read it. Custom links and term links are unchanged; menus that have a translation still switch whole. In a non-default language, items pointing at posts with no language record (untagged, so default-language) are dropped too, and the children of a dropped item move up a level, as in WPML. Turn it off with the devorba/translate_menu_items filter.",
-                "The WPML-compatible switcher follows the imported slot options (vertical list, current language hidden, native/translated names, flags) and WPML's language names; front-end comment queries and hreflang/switcher links on date, author and post type archives follow WPML's per-language rules; no hreflang on paged listings."
             ]
         }
     ]

@@ -2,7 +2,7 @@
 /**
  * The cart follows the current language (spec §5.10): items show as the product or variation of
  * the current language, lines that are the same product in different languages merge, prices do
- * not change, an item without a translation stays as it was added. The cart is rebuilt only when
+ * not change, an item without a translation becomes the original. The cart is rebuilt only when
  * its language (kept in the WooCommerce session) differs from the current one.
  */
 
@@ -135,6 +135,63 @@ function test_woo_cart_missing_translation_keeps_item() {
 	}
 }
 
+/**
+ * ro + ru, no en: an item added on /ru/ shows on /en/ as the original (ro) product, not in
+ * Russian, and merges with a line of the original.
+ */
+function test_woo_cart_missing_translation_falls_back_to_original() {
+	devorba_test_langs();
+	$ro = devorba_woo_simple( 'Farfurie', 'ro' );
+	$ru = (int) devorba_duplicate_post( $ro, 'ru' );
+	wp_update_post( array( 'ID' => $ru, 'post_status' => 'publish', 'post_title' => 'Тарелка' ) );
+	try {
+		devorba_test_cart_start( home_url_raw( '/ru/' ) );
+		WC()->cart->add_to_cart( $ru, 2 );
+		devorba_test_cart_load( home_url_raw( '/en/' ) );
+		$line = devorba_test_cart_line();
+		devorba_assert_eq( $line['product_id'] ?? null, $ro, 'en without a translation: the original (ro) product' );
+		devorba_assert_eq( isset( $line['data'] ) ? $line['data']->get_name() : null, 'Farfurie', 'en without a translation: the original name' );
+		devorba_assert_eq( $line['quantity'] ?? null, 2, 'the same quantity' );
+		devorba_assert_eq( $line['key'] ?? null, WC()->cart->generate_cart_id( $ro ), 'the line key is the original one' );
+		WC()->cart->add_to_cart( $ro, 1 );
+		devorba_assert_eq( devorba_test_cart_line()['quantity'] ?? null, 3, 'adding the original again adds to the same line' );
+		WC()->cart->calculate_totals();
+		devorba_assert_eq( (float) WC()->cart->get_subtotal(), 30.0, 'the subtotal covers the 3 items' );
+
+		devorba_test_cart_load( home_url_raw( '/ru/' ) );
+		devorba_assert_eq( devorba_test_cart_line()['product_id'] ?? null, $ru, 'back on ru: the ru product' );
+	} finally {
+		devorba_test_cart_end();
+	}
+}
+
+/**
+ * ro + en variable product, no ru: the en variation added on /en/ shows on /ru/ as the ro
+ * variation, with the ro term.
+ */
+function test_woo_cart_missing_variation_translation_falls_back_to_original() {
+	devorba_test_langs();
+	devorba_test_woo_sizes();
+	$ro = devorba_test_woo_sized_product();
+	$en = (int) devorba_duplicate_post( $ro, 'en' );
+	wp_update_post( array( 'ID' => $en, 'post_status' => 'publish', 'post_title' => 'T-shirt' ) );
+	$mare  = devorba_test_woo_variation_by( $ro, 'mare' );
+	$large = (int) Variations::translated_variation( $mare, 'en' );
+	devorba_assert( $large > 0, 'Mare has an en translation' );
+	try {
+		devorba_test_cart_start( home_url_raw( '/en/' ) );
+		WC()->cart->add_to_cart( $en, 1, $large, array( 'attribute_pa_marime' => 'large' ) );
+		devorba_test_cart_load( home_url_raw( '/ru/' ) );
+		$line = devorba_test_cart_line();
+		devorba_assert_eq( $line['product_id'] ?? null, $ro, 'ru without a translation: the ro parent' );
+		devorba_assert_eq( $line['variation_id'] ?? null, $mare, 'ru without a translation: the ro variation' );
+		devorba_assert( ( $line['variation']['attribute_pa_marime'] ?? null ) === 'mare', 'ru: the attribute is the ro term' );
+		devorba_assert_eq( $line['key'] ?? null, WC()->cart->generate_cart_id( $ro, $mare, array( 'attribute_pa_marime' => 'mare' ) ), 'ru: the line key is the ro one' );
+	} finally {
+		devorba_test_cart_end();
+	}
+}
+
 function test_woo_cart_totals_unchanged() {
 	list( $ro ) = devorba_woo_trio( devorba_woo_simple( 'Cana', 'ro', array( 'regular_price' => '17.50' ) ) );
 	$plate = devorba_woo_simple( 'Farfurie', 'ro', array( 'regular_price' => '4' ) );
@@ -214,6 +271,33 @@ function test_woo_cart_store_api_follows_header() {
 		devorba_assert_eq( $data['items'][0]['name'] ?? null, 'Mug', 'the ro item is rendered with its en name' );
 		devorba_assert_eq( $data['items'][0]['id'] ?? null, $en, 'the ro item is the en product' );
 		devorba_assert_eq( Context::current(), 'en', 'the request stays en' );
+		devorba_assert_eq( WC()->cart->get_total( 'edit' ), $total, 'the total is unchanged' );
+	} finally {
+		devorba_test_cart_end();
+	}
+}
+
+function test_woo_cart_store_api_falls_back_to_original() {
+	devorba_test_langs();
+	$ro = devorba_woo_simple( 'Farfurie', 'ro' );
+	$ru = (int) devorba_duplicate_post( $ro, 'ru' );
+	wp_update_post( array( 'ID' => $ru, 'post_status' => 'publish', 'post_title' => 'Тарелка' ) );
+	try {
+		devorba_test_cart_start( home_url_raw( '/ru/' ) );
+		WC()->cart->add_to_cart( $ru, 1 );
+		WC()->cart->calculate_totals();
+		$total = WC()->cart->get_total( 'edit' );
+
+		$_SERVER['HTTP_X_DEVORBA_LANG'] = 'en';
+		devorba_test_request( home_url_raw( '/wp-json/wc/store/v1/cart' ) );
+		global $wp_actions;
+		unset( $wp_actions['woocommerce_load_cart_from_session'] );
+		WC()->cart->set_cart_contents( array() );
+		$response = rest_ensure_response( rest_do_request( new \WP_REST_Request( 'GET', '/wc/store/v1/cart' ) ) );
+		devorba_assert_eq( $response->get_status(), 200, 'the cart answers 200' );
+		$data = $response->get_data();
+		devorba_assert_eq( $data['items'][0]['id'] ?? null, $ro, 'en without a translation: the original product' );
+		devorba_assert_eq( $data['items'][0]['name'] ?? null, 'Farfurie', 'en without a translation: the original name' );
 		devorba_assert_eq( WC()->cart->get_total( 'edit' ), $total, 'the total is unchanged' );
 	} finally {
 		devorba_test_cart_end();

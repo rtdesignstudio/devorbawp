@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: DeVorbaWP\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/RTranslate\n"
-"POT-Creation-Date: 2026-12-14T13:21:56+00:00\n"
+"POT-Creation-Date: 2026-12-14T14:07:27+00:00\n"
 "PO-Revision-Date: 2026-12-09 08:04+0000\n"
 "Last-Translator: RT.md\n"
 "Language-Team: ro_RO\n"
@@ -532,7 +532,7 @@ msgstr "Texte"
 msgid "Overview"
 msgstr "Prezentare"
 
-#: includes/admin/class-app.php:75 includes/admin/class-plugin-row.php:62
+#: includes/admin/class-app.php:75 includes/admin/class-plugin-row.php:67
 #: includes/import/class-progress.php:26 src/admin/screens/settings.js:368
 msgid "Settings"
 msgstr "Setări"
@@ -1268,7 +1268,7 @@ msgstr ""
 "celui atribuit. Meniurile importate din WPML sunt deja legate; altfel "
 "creează copia legată cu %s și editează-i elementele."
 
-#: includes/admin/class-plugin-row.php:206
+#: includes/admin/class-plugin-row.php:214
 msgid ""
 "Pages, posts, custom post types, categories, tags and custom taxonomies, "
 "menus and widgets."
@@ -1276,11 +1276,11 @@ msgstr ""
 "Pagini, articole, tipuri de conținut personalizate, categorii, etichete și "
 "taxonomii personalizate, meniuri și widgeturi."
 
-#: includes/admin/class-plugin-row.php:207
+#: includes/admin/class-plugin-row.php:215
 msgid "ACF / SCF fields and options pages, Contact Form 7 forms."
 msgstr "Câmpuri și pagini de opțiuni ACF / SCF, formulare Contact Form 7."
 
-#: includes/admin/class-plugin-row.php:208
+#: includes/admin/class-plugin-row.php:216
 msgid ""
 "WooCommerce products and variations, categories, tags and attributes, the "
 "shop pages, cart, checkout and order emails."
@@ -1288,7 +1288,7 @@ msgstr ""
 "Produsele și variațiile WooCommerce, categoriile, etichetele și atributele, "
 "paginile magazinului, coșul, checkout-ul și emailurile comenzilor."
 
-#: includes/admin/class-plugin-row.php:209
+#: includes/admin/class-plugin-row.php:217
 msgid ""
 "Theme, plugin and WordPress strings, on the Strings screen, with .po export "
 "and import."
@@ -1296,7 +1296,7 @@ msgstr ""
 "Textele temei, ale pluginurilor și ale WordPress, pe ecranul Texte, cu "
 "export și import .po."
 
-#: includes/admin/class-plugin-row.php:210
+#: includes/admin/class-plugin-row.php:218
 msgid ""
 "Language URLs (/en/), translated slugs, hreflang tags and a language "
 "switcher: block, menu item, shortcode or PHP."
@@ -1304,7 +1304,7 @@ msgstr ""
 "URL-uri pe limbi (/en/), slugi traduși, etichete hreflang și un selector de "
 "limbă: bloc, element de meniu, shortcode sau PHP."
 
-#: includes/admin/class-plugin-row.php:211
+#: includes/admin/class-plugin-row.php:219
 msgid ""
 "Import of sites translated with WPML: languages, settings, translations and "
 "strings, with the same URLs."
@@ -1312,7 +1312,7 @@ msgstr ""
 "Importul site-urilor traduse cu WPML: limbi, setări, traduceri și texte, cu "
 "aceleași URL-uri."
 
-#: includes/admin/class-plugin-row.php:213
+#: includes/admin/class-plugin-row.php:221
 msgid ""
 "DeVorbaWP makes a WordPress site multilingual. Each page, post, category and "
 "menu gets a version in every language, linked to the others, and visitors "
@@ -1322,11 +1322,11 @@ msgstr ""
 "categorie și meniu are o versiune în fiecare limbă, legată de celelalte, iar "
 "vizitatorii trec de la una la alta cu un selector de limbă."
 
-#: includes/admin/class-plugin-row.php:214
+#: includes/admin/class-plugin-row.php:222
 msgid "What it translates:"
 msgstr "Ce traduce:"
 
-#: includes/admin/class-plugin-row.php:216
+#: includes/admin/class-plugin-row.php:224
 msgid ""
 "The admin is in English, Romanian and Russian. Free software, GPL-2.0-or-"
 "later, made by RT.md."
@@ -1334,7 +1334,7 @@ msgstr ""
 "Administrarea e în engleză, română și rusă. Software liber, GPL-2.0-or-"
 "later, făcut de RT.md."
 
-#: includes/admin/class-plugin-row.php:221
+#: includes/admin/class-plugin-row.php:229
 msgid ""
 "In Plugins → Add Plugin → Upload Plugin, upload the devorbawp zip, then "
 "activate DeVorbaWP."
@@ -1342,7 +1342,7 @@ msgstr ""
 "În Module → Adaugă modul → Încarcă modulul, încarcă arhiva zip devorbawp, "
 "apoi activează DeVorbaWP."
 
-#: includes/admin/class-plugin-row.php:222
+#: includes/admin/class-plugin-row.php:230
 msgid ""
 "Open DeVorbaWP → Settings → Languages, add the languages of the site and "
 "choose the default one."
@@ -1350,7 +1350,7 @@ msgstr ""
 "Deschide DeVorbaWP → Setări → Limbi, adaugă limbile site-ului și alege limba "
 "implicită."
 
-#: includes/admin/class-plugin-row.php:223
+#: includes/admin/class-plugin-row.php:231
 msgid ""
 "Translate content from the lists and the editor, and texts of the theme and "
 "plugins in DeVorbaWP → Strings."
@@ -1358,7 +1358,7 @@ msgstr ""
 "Traduci conținutul din liste și din editor, iar textele temei și ale "
 "pluginurilor în DeVorbaWP → Texte."
 
-#: includes/admin/class-plugin-row.php:224
+#: includes/admin/class-plugin-row.php:232
 msgid ""
 "Coming from WPML: back up the site, deactivate WPML, activate DeVorbaWP and "
 "follow DeVorbaWP → Import from WPML (or wp devorba import-wpml). The "
@@ -1369,11 +1369,11 @@ msgstr ""
 "devorba import-wpml). Ghidul de migrare din dosarul docs al pluginului "
 "explică fiecare pas."
 
-#: includes/admin/class-plugin-row.php:232
+#: includes/admin/class-plugin-row.php:240
 msgid "Does it need WPML?"
 msgstr "Are nevoie de WPML?"
 
-#: includes/admin/class-plugin-row.php:233
+#: includes/admin/class-plugin-row.php:241
 msgid ""
 "No. DeVorbaWP works on its own and does not run while WPML is active. WPML's "
 "data is only needed to import a site already translated with it."
@@ -1381,11 +1381,11 @@ msgstr ""
 "Nu. DeVorbaWP funcționează singur și nu pornește cât timp WPML e activ. "
 "Datele WPML îți trebuie doar ca să imporți un site deja tradus cu el."
 
-#: includes/admin/class-plugin-row.php:236
+#: includes/admin/class-plugin-row.php:244
 msgid "Can it import a site from WPML?"
 msgstr "Poate importa un site din WPML?"
 
-#: includes/admin/class-plugin-row.php:237
+#: includes/admin/class-plugin-row.php:245
 msgid ""
 "Yes: languages and settings, translated slugs, the translations of posts, "
 "pages, terms, menus and Contact Form 7 forms, ACF field modes and translated "
@@ -1397,11 +1397,11 @@ msgstr ""
 "ACF și textele traduse. URL-urile rămân aceleași, iar datele WPML rămân "
 "neatinse până le ștergi tu, într-un pas separat."
 
-#: includes/admin/class-plugin-row.php:240
+#: includes/admin/class-plugin-row.php:248
 msgid "Does it translate WooCommerce?"
 msgstr "Traduce WooCommerce?"
 
-#: includes/admin/class-plugin-row.php:241
+#: includes/admin/class-plugin-row.php:249
 msgid ""
 "Yes, WooCommerce 8.9 or newer: translated products and variations with stock "
 "shared by every language, the shop pages per language, the cart and checkout "
@@ -1415,11 +1415,11 @@ msgstr ""
 "emailurile lor, și textele din setările WooCommerce în ecranul Texte. Mai "
 "multe valute nu sunt incluse."
 
-#: includes/admin/class-plugin-row.php:244
+#: includes/admin/class-plugin-row.php:252
 msgid "Can editors translate?"
 msgstr "Pot traduce editorii?"
 
-#: includes/admin/class-plugin-row.php:245
+#: includes/admin/class-plugin-row.php:253
 msgid ""
 "Yes. Editors translate the content they can edit and the strings on the "
 "Strings screen; the settings and the import stay with administrators."
@@ -1644,12 +1644,12 @@ msgid "Fill empty option fields from the default language"
 msgstr "Completează câmpurile de opțiuni goale din limba implicită"
 
 #: includes/admin/class-upgrade-notices.php:78
-#: includes/integrations/woocommerce/class-upgrade.php:836
+#: includes/integrations/woocommerce/class-upgrade.php:870
 msgid "Got it, hide this notice"
 msgstr "Am înțeles, ascunde acest aviz"
 
 #: includes/admin/class-upgrade-notices.php:88
-#: includes/integrations/woocommerce/class-upgrade.php:847
+#: includes/integrations/woocommerce/class-upgrade.php:881
 msgid "Sorry, you are not allowed to do that."
 msgstr "Nu ai voie să faci asta."
 
@@ -2792,65 +2792,65 @@ msgid "User meta"
 msgstr "Meta de utilizatori"
 
 #. translators: %s: step name.
-#: includes/import/class-engine.php:109
+#: includes/import/class-engine.php:110
 #, php-format
 msgid "The import step %s is not available."
 msgstr "Pasul de import %s nu este disponibil."
 
-#: includes/import/class-engine.php:159
+#: includes/import/class-engine.php:160
 msgid "This site was already migrated. Reset the import first."
 msgstr "Acest site a fost deja migrat. Resetează mai întâi importul."
 
-#: includes/import/class-engine.php:163
+#: includes/import/class-engine.php:164
 msgid "An import is already in progress. Resume it or cancel it first."
 msgstr "Un import e deja în desfășurare. Reia-l sau anulează-l mai întâi."
 
-#: includes/import/class-engine.php:183 includes/import/class-engine.php:423
+#: includes/import/class-engine.php:184 includes/import/class-engine.php:427
 msgid "A reset needs an explicit confirmation."
 msgstr "O resetare are nevoie de o confirmare explicită."
 
-#: includes/import/class-engine.php:189 includes/import/class-engine.php:429
+#: includes/import/class-engine.php:190 includes/import/class-engine.php:433
 msgid "An import is in progress. Cancel it instead."
 msgstr "Un import e în desfășurare. Anulează-l în schimb."
 
-#: includes/import/class-engine.php:233
+#: includes/import/class-engine.php:234
 msgid "Import started."
 msgstr "Import pornit."
 
-#: includes/import/class-engine.php:252
+#: includes/import/class-engine.php:253
 msgid "No import is in progress."
 msgstr "Niciun import nu e în desfășurare."
 
 #. translators: 1: step name, 2: error message.
-#: includes/import/class-engine.php:271 includes/import/class-engine.php:273
+#: includes/import/class-engine.php:272 includes/import/class-engine.php:274
 #, php-format
 msgid "Step %1$s failed: %2$s"
 msgstr "Pasul %1$s a eșuat: %2$s"
 
 #. translators: %s: step name.
-#: includes/import/class-engine.php:290
+#: includes/import/class-engine.php:291
 #, php-format
 msgid "Step %s complete."
 msgstr "Pasul %s s-a încheiat."
 
-#: includes/import/class-engine.php:294
+#: includes/import/class-engine.php:295
 msgid "Import finished."
 msgstr "Import încheiat."
 
 #. translators: %s: error message.
-#: includes/import/class-engine.php:305 includes/import/class-engine.php:307
+#: includes/import/class-engine.php:306 includes/import/class-engine.php:308
 #, php-format
 msgid "Finishing the import failed: %s"
 msgstr "Finalizarea importului a eșuat: %s"
 
-#: includes/import/class-engine.php:345
+#: includes/import/class-engine.php:346
 msgid ""
 "The import is finished and cannot be cancelled. Use a reset to import again."
 msgstr ""
 "Importul s-a încheiat și nu mai poate fi anulat. Folosește o resetare ca să "
 "imporți din nou."
 
-#: includes/import/class-engine.php:469
+#: includes/import/class-engine.php:473
 msgid ""
 "The import lock was lost (it expired). Nothing more was changed; run the "
 "operation again."
@@ -2858,7 +2858,7 @@ msgstr ""
 "Lock-ul importului s-a pierdut (a expirat). Nu s-a mai schimbat nimic; "
 "rulează din nou operațiunea."
 
-#: includes/import/class-engine.php:579
+#: includes/import/class-engine.php:583
 msgid "Another import batch is running. Try again in a moment."
 msgstr "Un alt lot de import rulează. Încearcă din nou peste un moment."
 
@@ -3165,13 +3165,13 @@ msgstr "Pe site, câmpurile goale arată valoarea din %s."
 msgid "Switch to:"
 msgstr "Treci la:"
 
-#: includes/integrations/woocommerce/class-admin.php:235
-#: includes/integrations/woocommerce/class-admin.php:282
+#: includes/integrations/woocommerce/class-admin.php:237
+#: includes/integrations/woocommerce/class-admin.php:284
 msgid "Edited in the original product."
 msgstr "Se editează în produsul original."
 
-#: includes/integrations/woocommerce/class-admin.php:236
-#: includes/integrations/woocommerce/class-admin.php:283
+#: includes/integrations/woocommerce/class-admin.php:238
+#: includes/integrations/woocommerce/class-admin.php:285
 msgid "Open the original"
 msgstr "Deschide originalul"
 
@@ -3236,17 +3236,17 @@ msgid "Appearance → Customize → WooCommerce → Store Notice"
 msgstr "Aspect → Personalizează → WooCommerce → Notificare magazin"
 
 #. translators: %d: number of products not listed.
-#: includes/integrations/woocommerce/class-upgrade.php:804
+#: includes/integrations/woocommerce/class-upgrade.php:838
 #, php-format
 msgid "and %d more"
 msgstr "și încă %d"
 
-#: includes/integrations/woocommerce/class-upgrade.php:822
+#: includes/integrations/woocommerce/class-upgrade.php:856
 msgid "DeVorbaWP aligned the stock of your translated products."
 msgstr "DeVorbaWP a aliniat stocul produselor tale traduse."
 
 #. translators: %d: number of products and variations.
-#: includes/integrations/woocommerce/class-upgrade.php:826
+#: includes/integrations/woocommerce/class-upgrade.php:860
 #, php-format
 msgid ""
 "The stock of %d product or variation was different in its translations. Each "
@@ -3275,7 +3275,7 @@ msgstr[2] ""
 "valorile vechi sunt păstrate în câmpul personalizat "
 "_devorba_stock_before_align."
 
-#: includes/integrations/woocommerce/class-upgrade.php:833
+#: includes/integrations/woocommerce/class-upgrade.php:867
 msgid ""
 "Some translated products have variations that match no variation of the "
 "original product. They were left as they are, with a stock of their own: "

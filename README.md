@@ -188,15 +188,16 @@ Loaded when WooCommerce (8.9 or newer, order tables/HPOS or posts) is active; wi
 - **Stock:** a product and its translations always hold the same stock. An order, a cancellation or a refund applies the same atomic change to every translation (two orders in two languages at the same time both count); a stock set in the admin or through REST is written to every translation. Stock status and total sales follow.
 - **Reviews:** a product page lists the reviews of every language of the group, and the average rating and count are the group's.
 - **Shop pages:** the Shop, Cart, Checkout, My account and Terms pages answer with their translation in the current language (the default-language page when there is none; the Overview lists the missing ones). The translated Shop page is the product archive of its language (`/en/shop/`, with paging and filters).
-- **Cart and checkout:** the cart shows each item as the product or variation of the current language (lines that become the same product merge; prices are shared, so totals do not change). The Cart and Checkout blocks send the page language to the Store API (`X-DeVorba-Lang`); the classic cart, checkout and mini-cart (`wc-ajax`) use the language of the page too.
+- **Cart and checkout:** the cart shows each item as the product or variation of the current language, or of the original when it has no translation in that language (lines that become the same product merge; prices are shared, so totals do not change). The Cart and Checkout blocks send the page language to the Store API (`X-DeVorba-Lang`); the classic cart, checkout and mini-cart (`wc-ajax`) use the language of the page too.
 - **Orders:** an order keeps the language it was placed in (`_devorba_language`, shown as a flag in the order list and editable in the order screen; orders made in the admin or through REST get the default language). The thank-you page and the customer emails are in that language, also when they are sent later from the admin (completed order, note, invoice, refund); account emails use the user's language, admin emails the recipient's profile language or the default language.
 - **Settings texts:** payment and shipping method titles, descriptions and instructions, email subjects, headings and texts, the store notice, the privacy and terms texts and the price suffix are translated on the Strings screen, source "WooCommerce → Settings".
-- **Admin:** on a translated product, the copied fields (price, stock, SKU…) are read-only with a link to the original. `wp devorba duplicate` duplicates products with their variations. Settings → Advanced has **Resync products** (saves every original again, so its translations get the copied fields, the variations and the lookup rows).
+- **Admin:** on a translated product, the copied fields (price, stock, SKU…, the product type and the Virtual / Downloadable boxes) are locked, greyed out, with a link to the original. `wp devorba duplicate` duplicates products with their variations. Settings → Advanced has **Resync products** (saves every original again, so its translations get the copied fields, the variations and the lookup rows).
 
 ### Limitations
 
 - A cart keeps the language it was last shown in; an item added before its translation was published picks up the translation on the next language change, not at once.
 - Emails in a language need that language's translations installed: WordPress's (WordPress switches only to installed languages) and WooCommerce's. Without them the email texts stay in the site language; the product names and the translated settings texts are still in the order language. Settings → Languages offers to install them.
+- The admin "New order" email shows the shipping and payment method titles in the customer's language: they are saved on the order at checkout, as with WooCommerce Multilingual.
 - Stock written straight to the database (bypassing WooCommerce) is not propagated, as with WooCommerce Multilingual.
 - Prices are the same in every language (no multi-currency).
 - The URL bases `product/`, `product-category/` and `product-tag/` are the same in every language; the Shop page has its translated slug.
@@ -269,6 +270,13 @@ The first command saves the URLs of the live site from its sitemap; the import t
 Read the full guide before migrating a live site: [English](docs/migration-guide.md), [Română](docs/migration-guide.ro.md). It covers the checks, the report, themes that test for WPML internals, what is not migrated and how to go back to WPML.
 
 ## Changelog
+
+### 0.7.2 (2026-12-14, fixes from the 0.7.1 pilot)
+
+- The cart shows an item that has no translation in the current language as the original product or variation (it stayed in the language it was added in), in the classic cart and the Cart and Checkout blocks.
+- On a translated product, the locked fields (the product type, Virtual / Downloadable, prices, stock…) look disabled, greyed out like WordPress's disabled fields; they are still saved from the original.
+- The details window's "Last updated" is the exact release time, bundled in the release zip; without a known time it is left out instead of showing midnight of the release date.
+- The WooCommerce limitations mention that the admin "New order" email shows the shipping and payment method titles in the customer's language.
 
 ### 0.7.1 (2026-12-14, fixes from the 0.7.0 update pilot)
 

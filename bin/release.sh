@@ -308,8 +308,11 @@ $stable  = load_state( $state, "stable" );
 $issued  = next_issued( array( $beta, $stable ) );
 $revoked = revoked_union( array( $beta, $stable ) );
 
-if ( "release" === $op ) { // release ... <changelog> <strict> <version> <zip> <zip.sig> <package url> <req wp> <req php> <tested wp>
+if ( "release" === $op ) { // release ... <changelog> <strict> <version> <zip> <zip.sig> <package url> <req wp> <req php> <tested wp> <released>
 	$version = $a[7];
+	// The release time stamped in the zip (release.json); never after issued.
+	if ( ! isset( $a[14] ) || ! preg_match( "/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/", $a[14] ) ) { fail( "invalid release time " . ( isset( $a[14] ) ? $a[14] : "(none)" ) ); }
+	$released = min( (int) strtotime( $a[14] ), $issued );
 	if ( in_array( $version, $revoked, true ) ) { fail( $version . " is revoked; release a new version number." ); }
 	foreach ( array( "beta" => $beta, "stable" => $stable ) as $ch => $m ) {
 		if ( $m && version_compare( $version, $m["version"], "<=" ) ) { fail( $version . " is not newer than " . $m["version"] . " in the " . $ch . " manifest." ); }
@@ -324,7 +327,7 @@ if ( "release" === $op ) { // release ... <changelog> <strict> <version> <zip> <
 		"requires_wp"  => $a[11],
 		"requires_php" => $a[12],
 		"tested_wp"    => $a[13],
-		"released"     => gmdate( "Y-m-d\TH:i:s\Z", $issued ),
+		"released"     => gmdate( "Y-m-d\TH:i:s\Z", $released ),
 		"revoked"      => $revoked,
 		"notes"        => notes( $root, $a[5], $version, "1" === $a[6] ),
 	);
@@ -423,9 +426,13 @@ if [ "$CMD" = "release" ]; then
 		echo "Tests passed."
 	fi
 
-	# The release zip (bin/package.sh: only the run-time files, one devorbawp/ folder), as the asset.
-	bash bin/package.sh
+	# The release zip (bin/package.sh: only the run-time files, one devorbawp/ folder), as the asset,
+	# stamped with the release time (release.json, read by the details window); the manifest gets
+	# the same time.
+	RELEASED="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+	DEVORBA_RELEASED="$RELEASED" bash bin/package.sh
 	[ -f "dist/$SLUG-$HEADER_VERSION.zip" ] || die "bin/package.sh did not write dist/$SLUG-$HEADER_VERSION.zip"
+	[ "$(unzip -p "dist/$SLUG-$HEADER_VERSION.zip" devorbawp/release.json 2>/dev/null)" = "{\"version\":\"$HEADER_VERSION\",\"released\":\"$RELEASED\"}" ] || die "the release zip has no release.json stamp for $HEADER_VERSION at $RELEASED"
 	bash bin/check-zip.sh "dist/$SLUG-$HEADER_VERSION.zip" || die "the release zip failed its check (bin/check-zip.sh)"
 	rm -f "dist/$ASSET" "dist/$ASSET.sig"
 	cp "dist/$SLUG-$HEADER_VERSION.zip" "dist/$ASSET"
@@ -448,7 +455,7 @@ case "$CMD" in
 		mtool release "$STATE" "$UPLOAD" "$MANIFEST_KEY" "$CHANGELOG" "$STRICT_DATE" "$VERSION" \
 			"dist/$ASSET" "dist/$ASSET.sig" \
 			"$PACKAGE_BASE/v$VERSION/$ASSET" \
-			"$REQUIRES_WP" "$REQUIRES_PHP" "$TESTED_WP"
+			"$REQUIRES_WP" "$REQUIRES_PHP" "$TESTED_WP" "$RELEASED"
 		mtool verify "$UPLOAD" "$MANIFEST_PUB" "$SIGN_PUB" "dist/$ASSET" beta ;;
 	promote)
 		mtool promote "$STATE" "$UPLOAD" "$MANIFEST_KEY" "$VERSION"

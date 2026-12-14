@@ -512,3 +512,45 @@ test( 'the product lookup table is rewritten on this WooCommerce version (public
 	expect( result.changed ).toBe( 7 );
 	expect( result.restored ).toBe( result.price );
 } );
+
+test( 'translated product editor: the locked type and Virtual / Downloadable look disabled and are still posted', async ( {
+	page,
+	loginAs,
+	allowConsoleError,
+}, testInfo ) => {
+	// Chrome's notice about the unload handlers of the classic editor (WordPress core).
+	allowConsoleError( /Permissions policy violation: unload is not allowed/ );
+	const id = wpJson(
+		testInfo,
+		`$ro = get_page_by_path( 'cana', OBJECT, 'product' );
+		echo wp_json_encode( \\DeVorba\\Core\\Translations::translation( 'post_product', $ro->ID, 'en' ) );`
+	);
+	await loginAs( page, 'admin' );
+	await page.goto( `/wp-admin/post.php?post=${ id }&action=edit` );
+	for ( const selector of [
+		'select[name="product-type"]',
+		'input[name="_virtual"]',
+		'input[name="_downloadable"]',
+		'input[name="_regular_price"]',
+	] ) {
+		const field = page.locator( `#woocommerce-product-data ${ selector }` );
+		await expect( field ).toHaveAttribute( 'aria-disabled', 'true' );
+		// Not disabled: WooCommerce's save still gets the value.
+		await expect( field ).not.toHaveAttribute( 'disabled', /.*/ );
+		const style = await field.evaluate( ( el ) => {
+			const css = window.getComputedStyle( el );
+			return { cursor: css.cursor, color: css.color };
+		} );
+		expect( style.cursor ).toBe( 'not-allowed' );
+		expect( style.color ).toBe( 'rgba(44, 51, 56, 0.5)' );
+	}
+	const label = page.locator( '#woocommerce-product-data label[for="_virtual"]' );
+	expect(
+		await label.evaluate( ( el ) => window.getComputedStyle( el ).color )
+	).toBe( 'rgba(44, 51, 56, 0.5)' );
+	// A click does not change the box.
+	const virtual = page.locator( '#woocommerce-product-data input[name="_virtual"]' );
+	const before = await virtual.isChecked();
+	await virtual.click( { force: true } );
+	expect( await virtual.isChecked() ).toBe( before );
+} );

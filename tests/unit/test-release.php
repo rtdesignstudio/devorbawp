@@ -229,6 +229,25 @@ devorba_assert( false !== strpos( (string) file_get_contents( DEVORBA_TEST_ROOT 
 devorba_assert( false === strpos( (string) file_get_contents( DEVORBA_TEST_ROOT . '/bin/release.sh' ), '--tags' ), 'release: pushes only main and its own tag' );
 devorba_assert( false !== strpos( (string) file_get_contents( DEVORBA_TEST_ROOT . '/.gitignore' ), "*.key" ), '.gitignore: key files are never committed' );
 
+// bin/release-stamp.sh: the release time bundled in the zip (release.json, read by
+// DeVorba\Admin\PluginRow::bundled_release() for the details window without an offer).
+$rel_stamp_dir = $rel_tmp . '/stamp';
+mkdir( $rel_stamp_dir );
+list( $code, $out ) = devorba_rel_run( 'bash bin/release-stamp.sh ' . escapeshellarg( $rel_stamp_dir ) . ' 9.1.0 2026-12-14T13:42:11Z' );
+devorba_assert_eq( $code, 0, 'release-stamp: written' );
+devorba_assert_eq( json_decode( (string) @file_get_contents( $rel_stamp_dir . '/release.json' ), true ), array( 'version' => '9.1.0', 'released' => '2026-12-14T13:42:11Z' ), 'release-stamp: version and exact UTC time' );
+foreach ( array( '9.1.0 2026-12-14', '9.1.0 2026-12-14T13:42:11+02:00', '9.1 2026-12-14T13:42:11Z', '9.1.0' ) as $rel_args ) {
+	list( $code, $out ) = devorba_rel_run( 'bash bin/release-stamp.sh ' . escapeshellarg( $rel_stamp_dir ) . ' ' . $rel_args );
+	devorba_assert( 0 !== $code, 'release-stamp: refused: ' . $rel_args );
+}
+$rel_package = (string) file_get_contents( DEVORBA_TEST_ROOT . '/bin/package.sh' );
+devorba_assert( false !== strpos( $rel_package, 'bash bin/release-stamp.sh "$STAGE/devorbawp" "$VERSION" "$DEVORBA_RELEASED"' ), 'package: stamps the zip when DEVORBA_RELEASED is set' );
+$rel_script = (string) file_get_contents( DEVORBA_TEST_ROOT . '/bin/release.sh' );
+devorba_assert( false !== strpos( $rel_script, 'DEVORBA_RELEASED="$RELEASED" bash bin/package.sh' ), 'release: the zip gets the release time' );
+devorba_assert( false !== strpos( $rel_script, 'unzip -p "dist/$SLUG-$HEADER_VERSION.zip" devorbawp/release.json' ), 'release: the stamp in the zip is checked' );
+devorba_assert( false !== strpos( $rel_script, '"$REQUIRES_WP" "$REQUIRES_PHP" "$TESTED_WP" "$RELEASED"' ), 'release: the manifest has the same release time' );
+devorba_assert( false !== strpos( (string) file_get_contents( DEVORBA_TEST_ROOT . '/.gitignore' ), '/release.json' ), '.gitignore: the stamp is never committed' );
+
 // Uninstall: the updater's network state goes, the anti-rollback counter stays (on purpose).
 $rel_un = (string) file_get_contents( DEVORBA_TEST_ROOT . '/uninstall.php' );
 devorba_assert( false !== strpos( $rel_un, "delete_site_option( 'devorba_update_state' )" ) && false !== strpos( $rel_un, '{$wpdb->sitemeta}' ) && false !== strpos( $rel_un, '_site_transient_devorba_update_manifest' ), 'uninstall: multisite update state and cache removed' );

@@ -104,6 +104,51 @@ function test_woo_translated_product_type_locked() {
 	devorba_assert( false === strpos( devorba_test_woo_input( $html, '_virtual' ), 'data-devorba-locked' ), 'ro: virtual is editable' );
 }
 
+/**
+ * The locked fields look disabled (greyed, cursor not-allowed, aria-disabled) like WordPress's
+ * disabled fields, but have no disabled attribute: the form still posts them.
+ */
+function test_woo_locked_fields_look_disabled() {
+	devorba_test_langs();
+	devorba_admin_user( 'administrator' );
+	$ro = devorba_woo_simple( 'Cana gri', 'ro', array( 'sku' => 'ZZ-GREY' ) );
+	list( , $en ) = devorba_woo_trio( $ro );
+
+	$html   = devorba_test_woo_full_box( $en );
+	$fields = array(
+		'product-type'   => preg_match( '/<select[^>]*\bname="product-type"[^>]*>/', $html, $m ) ? $m[0] : '',
+		'_virtual'       => devorba_test_woo_input( $html, '_virtual' ),
+		'_downloadable'  => devorba_test_woo_input( $html, '_downloadable' ),
+		'_regular_price' => devorba_test_woo_input( $html, '_regular_price' ),
+	);
+	foreach ( $fields as $name => $tag ) {
+		devorba_assert( '' !== $tag, "en: {$name} is printed" );
+		devorba_assert( false !== strpos( $tag, 'aria-disabled="true"' ), "en: {$name} is aria-disabled" );
+		devorba_assert( ! preg_match( '/\sdisabled(=|\s|>)/', $tag ), "en: {$name} has no disabled attribute (still posted)" );
+	}
+
+	$css = \DeVorba\Integrations\Woocommerce\Admin::locked_css();
+	foreach ( array( 'select[data-devorba-locked]', 'input[type=checkbox][data-devorba-locked]', 'input[data-devorba-locked]', 'textarea[data-devorba-locked]' ) as $selector ) {
+		devorba_assert( false !== strpos( $css, $selector ), "the style covers {$selector}" );
+	}
+	devorba_assert( false !== strpos( $css, 'cursor:not-allowed' ), 'cursor not-allowed' );
+	devorba_assert( false !== strpos( $css, 'rgba(44,51,56,.5)' ), 'greyed text, as WordPress\'s disabled fields' );
+	devorba_assert( false !== strpos( $css, 'rgba(220,220,222,.75)' ), 'greyed border, as WordPress\'s disabled fields' );
+	devorba_assert( false !== strpos( $css, 'label:has(' ), 'the label of a locked box is greyed too' );
+
+	// The editor of the translation prints the style.
+	set_current_screen( 'product' );
+	$GLOBALS['post'] = get_post( $en );
+	$_GET['post']    = $en;
+	try {
+		\DeVorba\Integrations\Woocommerce\Admin::enqueue( 'post.php' );
+		$after = (array) wp_styles()->get_data( 'devorba-woo-admin-product', 'after' );
+		devorba_assert( in_array( $css, $after, true ), 'the editor of the translation prints the style' );
+	} finally {
+		unset( $_GET['post'] );
+	}
+}
+
 function test_woo_translated_product_type_follows_original_on_save() {
 	devorba_test_langs();
 	devorba_admin_user( 'administrator' );

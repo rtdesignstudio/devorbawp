@@ -157,7 +157,13 @@ function test_plugins_api_builds_the_details_without_network() {
 	devorba_assert_eq( $info->requires, '6.5', 'requires' );
 	devorba_assert_eq( $info->requires_php, '7.4', 'requires_php' );
 	devorba_assert_eq( $info->tested, PluginRow::tested( get_bloginfo( 'version' ) ), 'tested' );
-	devorba_assert( (bool) preg_match( '/^\d{4}-\d{2}-\d{2}$/', $info->last_updated ), 'last_updated is the release date' );
+	// A checkout has no release stamp (release.json is written into the release zip only): only the
+	// changelog date is known, so the window shows no "Last updated" rather than a wrong time.
+	if ( is_readable( DEVORBA_PATH . PluginRow::RELEASE_FILE ) ) {
+		devorba_assert( (bool) preg_match( '/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2} GMT$/', (string) ( $info->last_updated ?? '' ) ), 'last_updated is the release time' );
+	} else {
+		devorba_assert( ! isset( $info->last_updated ), 'no release time: no last_updated' );
+	}
 	devorba_assert_eq( $info->homepage, 'https://devorba.rt.md/', 'homepage' );
 	devorba_assert( false !== strpos( $info->author, 'https://rt.md' ) && false !== strpos( $info->author, 'RT.md' ), 'author links RT.md' );
 	devorba_assert_eq( $info->external, true, 'external' );
@@ -232,5 +238,66 @@ function test_plugin_header_description_translated() {
 		$translated = translate( $data['Description'], $domain ); // phpcs:ignore WordPress.WP.I18n
 		unload_textdomain( $domain );
 		devorba_assert( $translated !== $data['Description'] && '' !== $translated, "$locale translates the header Description" );
+	}
+}
+
+function devorba_plugin_row_stamp( string $json ): string {
+	$file = get_temp_dir() . 'devorba-release-' . wp_generate_password( 8, false ) . '.json';
+	file_put_contents( $file, $json );
+	return $file;
+}
+
+function test_plugin_row_bundled_release_time() {
+	$ok = devorba_plugin_row_stamp( '{"version":"1.2.3","released":"2026-12-14T13:42:11Z"}' );
+	try {
+		devorba_assert_eq( PluginRow::bundled_release( $ok, '1.2.3' ), '2026-12-14 13:42:11 GMT', 'the release time of the stamp, in GMT' );
+		devorba_assert_eq( strtotime( PluginRow::bundled_release( $ok, '1.2.3' ) ), gmmktime( 13, 42, 11, 12, 14, 2026 ), 'core reads the exact time' );
+		devorba_assert_eq( PluginRow::bundled_release( $ok, '1.2.4' ), '', 'a stamp of another version is ignored' );
+	} finally {
+		unlink( $ok );
+	}
+	foreach ( array( '{"version":"1.2.3","released":"2026-12-14"}', '{"version":"1.2.3"}', 'junk', '["1.2.3"]', '{"version":"1.2.3","released":"tomorrow"}' ) as $json ) {
+		$file = devorba_plugin_row_stamp( $json );
+		try {
+			devorba_assert_eq( PluginRow::bundled_release( $file, '1.2.3' ), '', 'no usable time: ' . $json );
+		} finally {
+			unlink( $file );
+		}
+	}
+	devorba_assert_eq( PluginRow::bundled_release( '/nonexistent/release.json', '1.2.3' ), '', 'no stamp' );
+}
+
+function test_plugin_row_window_omits_a_date_without_time() {
+	$base = array( 'version' => '1.2.3', 'changelog' => array(), 'requires' => '6.5', 'requires_php' => '7.4', 'tested' => PluginRow::TESTED );
+	$info = PluginRow::info( $base + array( 'released' => '2026-12-14' ) );
+	devorba_assert( ! isset( $info->last_updated ), 'a date alone (midnight UTC): no last_updated' );
+	$info = PluginRow::info( $base + array( 'released' => '' ) );
+	devorba_assert( ! isset( $info->last_updated ), 'no date: no last_updated' );
+	$info = PluginRow::info( $base + array( 'released' => '2026-12-14 13:42:11 GMT' ) );
+	devorba_assert_eq( $info->last_updated ?? null, '2026-12-14 13:42:11 GMT', 'a date and time: last_updated' );
+}
+
+function test_plugin_row_details_without_offer_use_the_bundled_time() {
+	$file = DEVORBA_PATH . PluginRow::RELEASE_FILE;
+	if ( file_exists( $file ) ) {
+		devorba_assert( false, 'release.json must not be in the checkout (it is written into the release zip)' );
+		return;
+	}
+	$block = static function () {
+		return new WP_Error( 'blocked', 'no network in this test' );
+	};
+	delete_site_transient( \DeVorba\Updater::cache_key() );
+	add_filter( 'pre_http_request', $block, 1, 3 );
+	try {
+		devorba_assert( ! isset( PluginRow::info( PluginRow::details() )->last_updated ), 'no stamp: no last_updated' );
+		file_put_contents( $file, wp_json_encode( array( 'version' => DEVORBA_VERSION, 'released' => '2026-12-14T13:42:11Z' ) ) );
+		$details = PluginRow::details();
+		devorba_assert_eq( $details['released'], '2026-12-14 13:42:11 GMT', 'no offer: the bundled release time' );
+		devorba_assert_eq( PluginRow::info( $details )->last_updated ?? null, '2026-12-14 13:42:11 GMT', 'the window shows it' );
+	} finally {
+		remove_filter( 'pre_http_request', $block, 1 );
+		if ( file_exists( $file ) ) {
+			unlink( $file );
+		}
 	}
 }

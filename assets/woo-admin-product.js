@@ -2,7 +2,8 @@
  * Editor of a translated WooCommerce product (DeVorba\Integrations\Woocommerce\Admin): the fields
  * copied from the original are edited there only.
  * - The checkboxes and selects marked data-devorba-locked (readonly does not apply to them) keep
- *   their value.
+ *   their value. Locked fields look disabled (aria-disabled, greyed) but are never disabled, so
+ *   the form still posts them.
  * - The variations, loaded later, get the same marks and the note linking the original.
  * window.devorbaWooLocked: { keys: meta keys edited in the original, note: HTML of the note }.
  */
@@ -24,10 +25,10 @@
 			if ( ! key || config.keys.indexOf( key ) < 0 || 'hidden' === this.type ) {
 				return;
 			}
+			// Never disabled: the form must still post the value.
 			this.setAttribute( 'data-devorba-locked', '1' );
-			if ( 'SELECT' === this.tagName || 'checkbox' === this.type || 'radio' === this.type ) {
-				this.setAttribute( 'aria-readonly', 'true' );
-			} else {
+			this.setAttribute( 'aria-disabled', 'true' );
+			if ( 'SELECT' !== this.tagName && 'checkbox' !== this.type && 'radio' !== this.type ) {
 				this.readOnly = true;
 			}
 		} );

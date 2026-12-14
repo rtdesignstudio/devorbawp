@@ -2,7 +2,8 @@
 # Release zip of the plugin: builds the admin app with the locked dependencies, then zips only what
 # the plugin needs at run time into dist/devorbawp-<version>.zip (one devorbawp/ folder inside, as
 # WordPress installs it). Left out: src/, node_modules/, tests/, tools/, bin/ (development
-# scripts), .dev/, internal docs and the build and test configuration.
+# scripts), .dev/, internal docs and the build and test configuration. With DEVORBA_RELEASED
+# (YYYY-MM-DDTHH:MM:SSZ, set by bin/release.sh) the zip also gets release.json (bin/release-stamp.sh).
 # Usage: bash bin/package.sh
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -42,6 +43,11 @@ for path in "${INCLUDE[@]}"; do
 	[ -e "$path" ] || { echo "Missing $path." >&2; exit 1; }
 	rsync -a --relative --exclude='.DS_Store' "./$path" "$STAGE/devorbawp/"
 done
+
+# Release time (bin/release.sh sets DEVORBA_RELEASED): bundled as release.json for the details window.
+if [ -n "${DEVORBA_RELEASED:-}" ]; then
+	bash bin/release-stamp.sh "$STAGE/devorbawp" "$VERSION" "$DEVORBA_RELEASED"
+fi
 
 mkdir -p dist
 ZIP="$ROOT/dist/devorbawp-${VERSION}.zip"
