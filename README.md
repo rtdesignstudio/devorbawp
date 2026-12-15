@@ -273,6 +273,10 @@ Read the full guide before migrating a live site: [English](docs/migration-guide
 
 ## Changelog
 
+### 0.7.5 (2026-12-15, fix from the 0.7.4 pilot)
+
+- The cart no longer loses an item added while the cart page is open in another language when the cart holds a product without a translation in that language (shown as the original product). A page that changes the stored session in any way (the shipping rates of its language, for example) now keeps the cart saved by another request meanwhile.
+
 ### 0.7.4 (2026-12-15, fix from the 0.7.3 pilot)
 
 - The cart no longer loses an item added while the cart or checkout page is open in another language than the cart's (seen on the pilot when both requests overlapped). A page that only shows the cart saves its translated copy only if no other request changed the cart meanwhile; otherwise the cart saved by the other request is kept.

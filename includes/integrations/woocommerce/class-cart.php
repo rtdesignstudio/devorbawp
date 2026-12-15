@@ -181,19 +181,24 @@ class Cart {
 			return;
 		}
 		$lang = self::language();
-		if ( null === $lang || WC()->session->get( self::SESSION_KEY ) === $lang ) {
+		if ( null === $lang ) {
 			return;
 		}
-		if ( array() === array_filter( (array) $cart->get_cart_contents() ) ) {
+		$empty = array() === array_filter( (array) $cart->get_cart_contents() );
+		if ( ! $empty && WC()->session instanceof \WC_Session_Handler ) {
+			// What was loaded (the object cache of this request): a view that changes the session
+			// (the cart mapped, the shipping rates of this language...) leaves the cart as stored.
+			self::$snapshot = (array) WC()->session->get_session_data();
+		}
+		if ( WC()->session->get( self::SESSION_KEY ) === $lang ) {
+			return;
+		}
+		if ( $empty ) {
 			// Nothing to map: an item of this language added now keeps the cart in it.
 			self::$pending = $lang;
 			return;
 		}
 		self::$needed = $lang;
-		if ( WC()->session instanceof \WC_Session_Handler ) {
-			// What was loaded (the object cache of this request): a view leaves the rest as stored.
-			self::$snapshot = (array) WC()->session->get_session_data();
-		}
 		if ( self::names_cart_lines() ) {
 			self::ensure_localized();
 		}
@@ -360,10 +365,10 @@ class Cart {
 			}
 			return;
 		}
-		if ( ! self::$mapped || ! self::$pending_changed ) {
-			return;
-		}
 		if ( null === self::$snapshot ) {
+			if ( ! self::$mapped || ! self::$pending_changed ) {
+				return;
+			}
 			// No snapshot (the Store API Cart-Token session, a custom handler): as in 0.7.3, the
 			// language goes with a mapped cart WooCommerce saved, so later pages do not map again.
 			if ( null !== self::$pending && self::session_holds_the_cart() ) {
@@ -374,6 +379,9 @@ class Cart {
 			self::$pending_changed = false;
 			return;
 		}
+		if ( ! self::session_changed( self::$snapshot ) ) {
+			return; // WooCommerce will not save the session: nothing to read or merge.
+		}
 		$stored = self::stored_session_data();
 		if ( null === $stored ) {
 			return; // No session (nothing is saved): the request goes on as it is.
@@ -382,7 +390,7 @@ class Cart {
 		// WooCommerce saved the mapped cart in this request (totals calculated); a page that only
 		// showed it (the classic mini cart) leaves the session cart, so not its language either.
 		$cart_saved = self::session_holds_the_cart();
-		if ( $cart_unchanged && $cart_saved && null !== self::$pending && array() !== array_filter( (array) WC()->cart->get_cart_contents() ) ) {
+		if ( $cart_unchanged && $cart_saved && self::$mapped && null !== self::$pending && array() !== array_filter( (array) WC()->cart->get_cart_contents() ) ) {
 			// Nobody changed the cart meanwhile: the mapped cart is saved, as by a change.
 			WC()->session->set( self::SESSION_KEY, self::$pending );
 			self::update_persistent_cart( WC()->cart );
@@ -390,6 +398,34 @@ class Cart {
 		self::$snapshot        = null;
 		self::$pending         = null;
 		self::$pending_changed = false;
+	}
+
+	/**
+	 * Whether this request changed the session it loaded (then WooCommerce saves it): a loaded
+	 * key with another value now, or a key WooCommerce keeps for the cart that was not there
+	 * (e.g. the shipping rates of the packages, which carry the page language). In memory: no
+	 * query; the stored session is read only when this is true.
+	 *
+	 * @param array $loaded Raw session data as loaded.
+	 */
+	private static function session_changed( array $loaded ): bool {
+		$session = WC()->session;
+		foreach ( $loaded as $key => $raw ) {
+			if ( maybe_serialize( $session->get( (string) $key ) ) !== $raw ) {
+				return true;
+			}
+		}
+		$keys = array_merge( self::CART_SESSION_KEYS, array( 'chosen_shipping_methods', 'shipping_method_counts', 'previous_shipping_methods', 'customer', 'wc_notices', 'chosen_payment_method' ) );
+		$packages = function_exists( 'WC' ) && WC()->shipping() ? count( (array) WC()->shipping()->get_packages() ) : 0;
+		for ( $i = 0; $i < max( 1, $packages ); $i++ ) {
+			$keys[] = 'shipping_for_package_' . $i;
+		}
+		foreach ( $keys as $key ) {
+			if ( ! array_key_exists( $key, $loaded ) && null !== $session->get( $key ) ) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	/**

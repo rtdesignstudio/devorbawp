@@ -526,6 +526,78 @@ function devorba_test_cart_request_end(): void {
  * The page maps the cart and WooCommerce saves the mapped copy (calculate_totals -> set_session):
  * a pure view wrote the session. It must leave the cart added meanwhile, in any language.
  */
+/**
+ * Pilot 0.7.4: a cart holding an item without a translation in some languages (ru + ro wipers,
+ * no en) stored in en (as the ro original); the ro cart page maps nothing (the line is already
+ * the ro product), yet WooCommerce saves the session: the shipping packages carry the page
+ * language (Texts::tag_packages), so the rates cached in the session are worked out again for
+ * ro. An add made meanwhile was lost (5/5, ro <-> en), the saved cart kept it. Any view that
+ * changes the session must keep the cart stored meanwhile.
+ */
+function test_woo_cart_view_that_maps_nothing_does_not_undo_a_concurrent_add() {
+	devorba_test_langs();
+	$ro = devorba_woo_simple( 'Ștergătoare', 'ro', array( 'regular_price' => '389' ) );
+	$ru = (int) devorba_duplicate_post( $ro, 'ru' );
+	wp_update_post( array( 'ID' => $ru, 'post_status' => 'publish', 'post_title' => 'Дворники' ) );
+	update_option( 'woocommerce_ship_to_countries', '' );
+	update_option( 'woocommerce_specific_allowed_countries', array( 'GB' ) );
+	update_option( 'woocommerce_allowed_countries', 'specific' );
+	update_option( 'woocommerce_default_country', 'GB' );
+	$zone = new \WC_Shipping_Zone();
+	$zone->set_zone_name( 'GB' );
+	$zone->add_location( 'GB', 'country' );
+	$zone->save();
+	$zone->add_shipping_method( 'free_shipping' );
+	\WC_Cache_Helper::get_transient_version( 'shipping', true );
+
+	$user    = (int) wp_insert_user( array( 'user_login' => 'devorba_cart_ship', 'user_pass' => wp_generate_password(), 'role' => 'customer' ) );
+	$session = WC()->session;
+	$ship    = get_option( 'woocommerce_ship_to_countries' );
+	wp_set_current_user( $user );
+	try {
+		// The ru wipers added on /ru/, then the en cart page (the cart stored in en, as the ro line).
+		WC()->session = devorba_test_cart_user_session();
+		devorba_test_cart_start( home_url_raw( '/ru/' ) );
+		WC()->customer->set_shipping_country( 'GB' );
+		WC()->cart->add_to_cart( $ru, 1 );
+		WC()->cart->calculate_totals();
+		devorba_test_cart_request_end();
+		WC()->session->save_data();
+		devorba_test_cart_user_request( home_url_raw( '/en/cart/' ) );
+		WC()->cart->calculate_totals();
+		devorba_test_cart_request_end();
+		WC()->session->save_data();
+		$stored = devorba_test_cart_user_session();
+		devorba_assert_eq( array( (int) ( current( (array) $stored->get( 'cart' ) )['product_id'] ?? 0 ), $stored->get( Cart::SESSION_KEY ) ), array( $ro, 'en' ), 'stored in en, as the ro wipers' );
+		devorba_assert( null !== $stored->get( 'shipping_for_package_0' ), 'the en rates are in the session' );
+
+		// The ro cart page (slow) ...
+		devorba_test_cart_user_request( home_url_raw( '/cos/' ) );
+		WC()->cart->calculate_totals();
+		devorba_assert_eq( (int) ( devorba_test_cart_line()['product_id'] ?? 0 ), $ro, 'the ro page shows the same ro line' );
+		$view = WC()->session;
+
+		// ... while another request adds the wipers again (quantity 2) and saves.
+		$other = devorba_test_cart_user_session();
+		$cart  = (array) $other->get( 'cart' );
+		$key   = key( $cart );
+		$cart[ $key ]['quantity'] = 2;
+		$other->set( 'cart', $cart );
+		$other->save_data();
+
+		WC()->session = $view;
+		devorba_test_cart_request_end();
+		$view->save_data();
+		$line = current( (array) devorba_test_cart_user_session()->get( 'cart' ) );
+		devorba_assert_eq( (int) ( $line['quantity'] ?? 0 ), 2, 'the session cart keeps the quantity added meanwhile' );
+	} finally {
+		update_option( 'woocommerce_ship_to_countries', $ship );
+		devorba_test_cart_end();
+		WC()->session = $session;
+		wp_set_current_user( 0 );
+	}
+}
+
 function test_woo_cart_page_in_another_language_does_not_undo_a_concurrent_add() {
 	foreach ( array( '/en/cart/', '/cos/' ) as $path ) {
 		devorba_test_cart_race( home_url_raw( $path ), true );
