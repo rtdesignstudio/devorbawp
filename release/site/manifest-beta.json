@@ -2,18 +2,27 @@
     "format": 1,
     "slug": "devorbawp",
     "channel": "beta",
-    "version": "0.7.2",
-    "package": "https://github.com/rtdesignstudio/devorbawp/releases/download/v0.7.2/devorbawp.zip",
-    "sha256": "1359879ec8a6f21c3d50ce6eaeb3f99bc7ca84b0f1908ce3f280484127b2a6e4",
-    "signature": "2WcYmhJO1YX2osLdaWoYDIPCTGuBeieVvFWErw2XXRNRk5ljYJqoDwxQXyNTThZo8gcne7SUY+D/OkaI3DDxDg==",
+    "version": "0.7.3",
+    "package": "https://github.com/rtdesignstudio/devorbawp/releases/download/v0.7.3/devorbawp.zip",
+    "sha256": "99f67e7dfbf1e30238909422ec21dd160692817e367c1505941d6b79e1516277",
+    "signature": "aVECGuaURbUAPtwJXGdOrt0Dz80xlA5nUM5HTPSA5fETg30CWazlncxpULu5PsRvTU3+y132jU2Q+P+/UwYjAQ==",
     "requires_wp": "6.5",
     "requires_php": "7.4",
     "tested_wp": "7.2",
-    "released": "2026-12-14T14:19:22Z",
-    "issued": "2026-12-14T14:19:42Z",
-    "expires": "2027-02-12T14:19:42Z",
+    "released": "2026-12-14T15:46:01Z",
+    "issued": "2026-12-14T15:46:22Z",
+    "expires": "2027-02-12T15:46:22Z",
     "revoked": [],
     "notes": [
+        {
+            "version": "0.7.3",
+            "date": "2026-12-14",
+            "items": [
+                "The cart no longer loses an item added while another request was reading it in another language (seen once on the pilot: a variation added from an admin page was missing from the /en/ cart, without a message). Showing the cart in the current language now changes it only in memory; the cart, its language and a customer's saved cart are written only when WooCommerce saves the cart itself (the cart and checkout pages, the Store API, an item added, removed or changed). Admin screens, the heartbeat and requests such as /favicon.ico no longer rewrite the cart, so their copy, saved at the end of the request, can no longer undo a change made meanwhile.",
+                "The cart is mapped to the page language only when a page uses it (totals, the mini cart, the cart checks, an item added, a line removed or changed), once per request; product and category pages that do not show it run no extra queries. Admin screens, the heartbeat and 404 pages never map it.",
+                "New wp devorba check-updates: checks for an update now, without the 6-hour manifest cache, so wp plugin update devorbawp sees a version released minutes ago."
+            ]
+        },
         {
             "version": "0.7.2",
             "date": "2026-12-14",
@@ -55,14 +64,6 @@
                 "Check for updates on the plugin's row says at once whether DeVorbaWP is up to date, an update is available, or why the check could not be made.",
                 "View details shows the version, requirements and changelog of the signed manifest when one is available.",
                 "Release tools for maintainers: bin/keygen.sh, bin/release.sh (beta, promote, revoke, re-sign, dry run) and bin/build-site.sh (the pages of devorba.rt.md)."
-            ]
-        },
-        {
-            "version": "0.5.2",
-            "date": "2026-12-11",
-            "items": [
-                "The plugin's row on Plugins has a Settings link (administrators) and View details, which opens WordPress's plugin information window with a description, installation steps, FAQ and this changelog. The window is built from the plugin's own files (this README's changelog); nothing is fetched, and WordPress.org is never asked about the devorbawp slug.",
-                "New plugin description and Plugin URI (https://devorba.rt.md/), translated in Romanian and Russian."
             ]
         }
     ]

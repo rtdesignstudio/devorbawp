@@ -273,6 +273,10 @@ Read the full guide before migrating a live site: [English](docs/migration-guide
 
 ## Changelog
 
+### 0.7.4 (2026-12-15, fix from the 0.7.3 pilot)
+
+- The cart no longer loses an item added while the cart or checkout page is open in another language than the cart's (seen on the pilot when both requests overlapped). A page that only shows the cart saves its translated copy only if no other request changed the cart meanwhile; otherwise the cart saved by the other request is kept.
+
 ### 0.7.3 (2026-12-14, fixes from the 0.7.2 pilot)
 
 - The cart no longer loses an item added while another request was reading it in another language (seen once on the pilot: a variation added from an admin page was missing from the /en/ cart, without a message). Showing the cart in the current language now changes it only in memory; the cart, its language and a customer's saved cart are written only when WooCommerce saves the cart itself (the cart and checkout pages, the Store API, an item added, removed or changed). Admin screens, the heartbeat and requests such as `/favicon.ico` no longer rewrite the cart, so their copy, saved at the end of the request, can no longer undo a change made meanwhile.
