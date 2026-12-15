@@ -34,8 +34,22 @@ function devorba_test_skip_plugin_catalog( $override, $domain = '' ) {
 add_filter( 'override_load_textdomain', 'devorba_test_skip_plugin_catalog', 1, 2 );
 unload_textdomain( 'devorba', true );
 
+// The WooCommerce integration (off by default) must be on at boot for the WooCommerce tests:
+// bin/test.sh turns it on before running them.
+if ( ! \DeVorba\Integrations\Woocommerce\Toggle::enabled() || 0 === \DeVorba\Integrations\Woocommerce\Module::$inits ) {
+	devorba_test_enable_woo();
+	fwrite( STDERR, "The WooCommerce integration was off when the test site booted; it is on now. Run the tests again (bin/test.sh turns it on first).\n" );
+	exit( 1 );
+}
+
+// Optional filter (bin/test.sh --filter X): only the test files whose name contains X.
+$devorba_filter = isset( $args[0] ) ? (string) $args[0] : '';
+
 global $wpdb;
 foreach ( glob( __DIR__ . '/test-*.php' ) as $file ) {
+	if ( '' !== $devorba_filter && false === strpos( basename( $file ), $devorba_filter ) ) {
+		continue;
+	}
 	$before = get_defined_functions()['user'];
 	require_once $file;
 	$new = array_diff( get_defined_functions()['user'], $before );

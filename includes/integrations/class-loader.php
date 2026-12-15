@@ -1,6 +1,7 @@
 <?php
 /**
- * Loads the integrations whose plugin is active (ACF/SCF, Contact Form 7, WooCommerce).
+ * Loads the integrations whose plugin is active (ACF/SCF, Contact Form 7, and WooCommerce when its
+ * switch is on).
  *
  * @package DeVorba
  */
@@ -10,6 +11,14 @@ namespace DeVorba\Integrations;
 defined( 'ABSPATH' ) || exit;
 
 class Loader {
+
+	/**
+	 * @internal Test seam: whether the WooCommerce class exists (true/false), null to look. Read only
+	 * under the test runner (DEVORBA_TESTING); there is no filter.
+	 *
+	 * @var bool|null
+	 */
+	public static $woocommerce_override = null;
 
 	public static function init(): void {
 		add_action( 'plugins_loaded', array( __CLASS__, 'run' ), 20 );
@@ -41,7 +50,9 @@ class Loader {
 	}
 
 	/**
-	 * Which supported plugins are active. ACF Pro and SCF share the acf_* API.
+	 * Which supported integrations are to load. ACF Pro and SCF share the acf_* API. WooCommerce
+	 * also needs its switch on (Settings → Integrations, off by default): off, the site runs as
+	 * one without WooCommerce support (no module, no config, no query).
 	 *
 	 * @return array<string,bool>
 	 */
@@ -49,8 +60,15 @@ class Loader {
 		return array(
 			'acf'         => function_exists( 'acf_get_field' ),
 			'cf7'         => defined( 'WPCF7_VERSION' ),
-			'woocommerce' => class_exists( 'WooCommerce' ),
+			'woocommerce' => self::woocommerce_class_exists() && Woocommerce\Toggle::enabled(),
 		);
+	}
+
+	public static function woocommerce_class_exists(): bool {
+		if ( null !== self::$woocommerce_override && defined( 'DEVORBA_TESTING' ) && DEVORBA_TESTING ) {
+			return (bool) self::$woocommerce_override;
+		}
+		return class_exists( 'WooCommerce' );
 	}
 
 	/**

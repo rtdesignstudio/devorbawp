@@ -124,6 +124,11 @@ class Settings {
 			'widget_languages' => array(),
 			'strings_autoregister'         => 0,
 			'strings_autoregister_domains' => array(),
+			// Integrations turned on by hand (0.8.0): off, none of their code runs, even when their
+			// plugin is active (Integrations\Loader::detect()). Only the keys listed here exist.
+			'integrations'                 => array(
+				'woocommerce' => 0,
+			),
 		);
 	}
 
@@ -341,6 +346,14 @@ class Settings {
 			}
 		}
 
+		if ( isset( $in['integrations'] ) && is_array( $in['integrations'] ) ) {
+			foreach ( $d['integrations'] as $integration => $default_value ) {
+				if ( array_key_exists( $integration, $in['integrations'] ) ) {
+					$out['integrations'][ $integration ] = empty( $in['integrations'][ $integration ] ) ? 0 : 1;
+				}
+			}
+		}
+
 		return $out;
 	}
 
@@ -506,14 +519,16 @@ class Settings {
 	}
 
 	/**
-	 * Settings that shape the rewrite rules and generated links.
+	 * Settings that shape the rewrite rules and generated links (integrations: the WooCommerce one
+	 * gives the Shop, Cart and Checkout pages their per-language routes).
 	 */
-	const ROUTING_KEYS = array( 'languages', 'default_language', 'url', 'slugs', 'post_types', 'taxonomies' );
+	const ROUTING_KEYS = array( 'languages', 'default_language', 'url', 'slugs', 'post_types', 'taxonomies', 'integrations' );
 
 	/**
 	 * Sanitize and persist (autoloaded). Returns what was stored.
 	 *
-	 * Flushes the rewrite rules when routing settings change and re-establishes
+	 * Flushes the rewrite rules when routing settings change (drops them when an integration switch
+	 * changes, for the next request to rebuild) and re-establishes
 	 * the current language for the running request.
 	 */
 	public static function update( array $in ): array {
@@ -521,10 +536,16 @@ class Settings {
 		$clean = self::sanitize( $in );
 		update_option( self::OPTION, $clean, true );
 		self::flush_cache();
-		foreach ( self::ROUTING_KEYS as $key ) {
-			if ( $old[ $key ] !== $clean[ $key ] ) {
-				Router::flush();
-				break;
+		if ( $old['integrations'] !== $clean['integrations'] ) {
+			// An integration is loaded (or not) at boot: rules rebuilt now would miss its routes (or
+			// keep them). Dropped instead, so the next request builds them with the right code.
+			delete_option( 'rewrite_rules' );
+		} else {
+			foreach ( self::ROUTING_KEYS as $key ) {
+				if ( $old[ $key ] !== $clean[ $key ] ) {
+					Router::flush();
+					break;
+				}
 			}
 		}
 		Context::reset();

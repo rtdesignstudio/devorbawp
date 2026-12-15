@@ -50,6 +50,8 @@ class SettingsCatalog {
 			'content'   => array( 'post_types', 'taxonomies', 'slugs' ),
 			'fields'    => array( 'fields' ),
 			'sync'      => $sync,
+			// Shown only when WooCommerce is active (App::config()); the key is saved either way.
+			'integrations' => array( 'integrations.woocommerce' ),
 			'switcher'  => array( 'switcher_layout', 'switcher_dropdown_open', 'switcher_flags', 'switcher_names', 'switcher_current', 'switcher_skip_missing', 'compat_switcher_template', 'compat_switcher_current', 'compat_switcher_names', 'compat_switcher_flags', 'compat_skip_missing' ),
 			'advanced'  => array( 'hreflang', 'adjust_ids', 'compat_wpml', 'acf_options_fallback', 'sync.delete', 'strings_autoregister', 'strings_autoregister_domains' ),
 		);
@@ -91,6 +93,11 @@ class SettingsCatalog {
 						'media_duplicate' => array_key_exists( 'media_duplicate', $in ) ? self::flag( $in['media_duplicate'] ) : $settings['media_duplicate'],
 					)
 				);
+			case 'integrations':
+				if ( isset( $in['integrations'] ) && is_array( $in['integrations'] ) && array_key_exists( 'woocommerce', $in['integrations'] ) ) {
+					$settings['integrations']['woocommerce'] = self::flag( $in['integrations']['woocommerce'] );
+				}
+				return $settings;
 			case 'switcher':
 				return self::apply_switcher( $settings, $in );
 			case 'advanced':
@@ -341,7 +348,19 @@ class SettingsCatalog {
 		 * @param array $objects [ 'post_types' => name => WP_Post_Type, 'taxonomies' => name => WP_Taxonomy ].
 		 */
 		$filtered = apply_filters( 'devorba/content_objects', $objects );
-		return is_array( $filtered ) && isset( $filtered['post_types'], $filtered['taxonomies'] ) ? $filtered : $objects;
+		$objects  = is_array( $filtered ) && isset( $filtered['post_types'], $filtered['taxonomies'] ) ? $filtered : $objects;
+		// The shop types are not offered while the WooCommerce switch is off: a Content save then
+		// leaves their stored flags as they are.
+		if ( \DeVorba\Integrations\Woocommerce\Toggle::shop_off() ) {
+			foreach ( array( 'post_types', 'taxonomies' ) as $group ) {
+				foreach ( array_keys( $objects[ $group ] ) as $name ) {
+					if ( \DeVorba\Integrations\Woocommerce\Toggle::shop_type_off( $group, (string) $name ) ) {
+						unset( $objects[ $group ][ $name ] );
+					}
+				}
+			}
+		}
+		return $objects;
 	}
 
 	/**
@@ -666,7 +685,8 @@ class SettingsCatalog {
 				$lists[ $group ][] = $entry;
 			}
 		}
-		$fields = self::field_entries( self::meta_keys() );
+		$fields      = self::field_entries( self::meta_keys() );
+		$woocommerce = \DeVorba\Integrations\Loader::woocommerce_class_exists() && \DeVorba\Integrations\Woocommerce\Toggle::enabled();
 		return array(
 			// Where the switcher goes in a menu: Appearance > Menus (classic) or the navigation block.
 			'theme'      => array(
@@ -677,10 +697,13 @@ class SettingsCatalog {
 			'languages'  => $languages,
 			'postTypes'  => $lists['post_types'],
 			'taxonomies' => $lists['taxonomies'],
-			// Settings → Advanced shows "Resync products" (DeVorba\Integrations\Woocommerce\Upgrade).
-			'woocommerce' => class_exists( 'WooCommerce' ),
+			// Settings → Advanced shows "Resync products" (DeVorba\Integrations\Woocommerce\Upgrade),
+			// whose route is registered by the module: only while the integration switch is on.
+			'woocommerce' => $woocommerce,
 			// A resync stopped before the end: the button offers to continue it.
-			'woocommerceResume' => class_exists( 'WooCommerce' ) && \DeVorba\Integrations\Woocommerce\Upgrade::resync_unfinished(),
+			'woocommerceResume' => $woocommerce && \DeVorba\Integrations\Woocommerce\Upgrade::resync_unfinished(),
+			// WooCommerce active, switch off: Content shows a note instead of the shop types.
+			'shopOff'    => \DeVorba\Integrations\Woocommerce\Toggle::shop_off(),
 			'fields'     => array(
 				'keys'      => $fields,
 				'truncated' => self::keys_truncated(),

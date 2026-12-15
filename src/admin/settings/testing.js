@@ -145,6 +145,7 @@ export function settingsResponse( overrides = {} ) {
 			widget_languages: [],
 			strings_autoregister: 0,
 			strings_autoregister_domains: [],
+			integrations: { woocommerce: 0 },
 			...overrides,
 		},
 		schema: {
@@ -168,6 +169,7 @@ export function settingsResponse( overrides = {} ) {
 				'sync.taxonomies',
 				'media_duplicate',
 			],
+			integrations: [ 'integrations.woocommerce' ],
 			switcher: [
 				'switcher_layout',
 				'switcher_dropdown_open',

@@ -53,6 +53,9 @@ if [ -n "$PLUGIN_SOURCE" ] && [ -d "$PLUGIN_SOURCE/../languages/plugins" ]; then
 fi
 wp wc hpos status --path="$WP_PATH" 2>/dev/null | grep -qiE 'HPOS enabled\??: *yes' || wp wc hpos enable --path="$WP_PATH"
 wp wc tool run install_pages --user=admin --path="$WP_PATH" >/dev/null
+# The shop translation (off by default since 0.8.0): the WooCommerce tests need the module loaded
+# at boot (bin/test.sh turns it on again before every run).
+wp devorba integration woocommerce on --path="$WP_PATH" >/dev/null
 
 # Empty WPML tables (real schemas) for the import tests, which insert rows inside their
 # transaction (CREATE TABLE would commit it, so the tables must exist beforehand).

@@ -75,6 +75,10 @@ function devorba_default_language(): string {
  * then the XML config; unlisted types are not translatable.
  */
 function devorba_is_translatable_post_type( string $pt ): bool {
+	// The shop types while the WooCommerce switch is off (WooCommerce active): never, whatever is stored.
+	if ( \DeVorba\Integrations\Woocommerce\Toggle::shop_type_off( 'post_types', $pt ) ) {
+		return false;
+	}
 	$result = Settings::translatable( 'post_types', $pt );
 	return (bool) apply_filters( 'devorba/is_translatable_post_type', $result, $pt );
 }
@@ -83,6 +87,9 @@ function devorba_is_translatable_post_type( string $pt ): bool {
  * Whether a taxonomy is translatable (see devorba_is_translatable_post_type()).
  */
 function devorba_is_translatable_taxonomy( string $tax ): bool {
+	if ( \DeVorba\Integrations\Woocommerce\Toggle::shop_type_off( 'taxonomies', $tax ) ) {
+		return false;
+	}
 	$result = Settings::translatable( 'taxonomies', $tax );
 	return (bool) apply_filters( 'devorba/is_translatable_taxonomy', $result, $tax );
 }

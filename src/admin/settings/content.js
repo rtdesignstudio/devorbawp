@@ -217,7 +217,15 @@ function followSays( leader ) {
  * @param {Object}   props.catalog  Catalog.
  * @param {Object}   props.known    catalogLanguages().
  */
-function TypeRow( { group, object, draft, setDraft, settings, catalog, known } ) {
+function TypeRow( {
+	group,
+	object,
+	draft,
+	setDraft,
+	settings,
+	catalog,
+	known,
+} ) {
 	const map = draft[ group.key ];
 	const isExplicit = explicit( map, object.name );
 	const leader = followed( object, catalog );
@@ -464,8 +472,10 @@ function Edit( { draft, setDraft, settings, catalog } ) {
 				'Pages, posts and the types added by the theme or plugins.',
 				'devorba'
 			),
-			rows: rowsOf( catalog, ( object, group ) =>
-				'post_types' === group.key && ! knownGroup( object )
+			rows: rowsOf(
+				catalog,
+				( object, group ) =>
+					'post_types' === group.key && ! knownGroup( object )
 			),
 		},
 		{
@@ -475,8 +485,10 @@ function Edit( { draft, setDraft, settings, catalog } ) {
 				'Categories, tags and the other ways of grouping content.',
 				'devorba'
 			),
-			rows: rowsOf( catalog, ( object, group ) =>
-				'taxonomies' === group.key && ! knownGroup( object )
+			rows: rowsOf(
+				catalog,
+				( object, group ) =>
+					'taxonomies' === group.key && ! knownGroup( object )
 			),
 		},
 		{
@@ -500,6 +512,14 @@ function Edit( { draft, setDraft, settings, catalog } ) {
 					'devorba'
 				) }
 			</p>
+			{ catalog.shopOff && (
+				<p className="devorba-content__note devorba-content__shop-off">
+					{ __(
+						'Shop content is translated when WooCommerce translation is on (Settings → Integrations).',
+						'devorba'
+					) }
+				</p>
+			) }
 			{ sections.map( ( section ) => (
 				<section
 					key={ section.id }

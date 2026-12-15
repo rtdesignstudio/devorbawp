@@ -47,6 +47,30 @@ class Reader {
 	}
 
 	/**
+	 * Set by drop_stored(): this request does not write the cache again.
+	 *
+	 * @var bool
+	 */
+	private static $no_store = false;
+
+	/**
+	 * Drop the stored cache for the next request, and keep this request from storing it again
+	 * (the WooCommerce switch changed: this request's config files are those of the old state).
+	 * The memo of this request stays.
+	 */
+	public static function drop_stored(): void {
+		self::$no_store = true;
+		delete_option( self::OPTION );
+	}
+
+	/**
+	 * A new request (tests): the cache may be stored again.
+	 */
+	public static function reset_request(): void {
+		self::$no_store = false;
+	}
+
+	/**
 	 * Drop the stored cache and the per-request memo.
 	 */
 	public static function flush(): void {
@@ -236,15 +260,17 @@ class Reader {
 			$xml  = file_get_contents( $file );
 			$data = self::merge( $data, self::parse( false === $xml ? '' : $xml ) );
 		}
-		update_option(
-			self::OPTION,
-			array(
-				'key'     => $key,
-				'version' => DEVORBA_VERSION,
-				'data'    => $data,
-			),
-			true
-		);
+		if ( ! self::$no_store ) {
+			update_option(
+				self::OPTION,
+				array(
+					'key'     => $key,
+					'version' => DEVORBA_VERSION,
+					'data'    => $data,
+				),
+				true
+			);
+		}
 		/**
 		 * The config cache was rebuilt (first load, plugin update, theme or plugin switch, a
 		 * config file changed). Listeners pick up new declarations, e.g. new admin texts.

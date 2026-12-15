@@ -230,6 +230,8 @@ function test_woo_upgrade_second_language_backfills() {
 	$id = devorba_woo_simple( 'Zz o limba', 'ro' );
 	Translations::remove( 'post_product', $id );
 	devorba_test_langs( array( 'ro', 'en' ) );
+	// Only queued inside the option hook (write only); the next run does it.
+	Upgrade::run();
 	$row = Translations::row( 'post_product', $id );
 	devorba_assert_eq( null === $row ? null : $row['lang'], 'ro', 'one language → two: the product got the default language' );
 }

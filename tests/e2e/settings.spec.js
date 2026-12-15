@@ -200,3 +200,80 @@ test( 'admin saves every settings section and reloads with the same values', asy
 		await check( await openSection( page, id, title ) );
 	}
 } );
+
+/**
+ * Saving Settings → Integrations reloads the page on the same section (the other sections follow the
+ * switch), with no "Leave site?" dialog. The switch is put back on at the end (woo.spec.js needs it).
+ */
+test( 'saving the WooCommerce switch reloads Integrations without a leave dialog', async ( {
+	page,
+	loginAs,
+} ) => {
+	await loginAs( page, 'admin' );
+	await page.goto(
+		'/wp-admin/admin.php?page=devorba-settings&section=integrations'
+	);
+	const nav = page.getByRole( 'navigation', { name: 'Settings sections' } );
+	await expect( nav ).toBeVisible();
+	test.skip(
+		0 ===
+			( await nav.getByRole( 'link', { name: /Integrations/ } ).count() ),
+		'WooCommerce is not active on this site'
+	);
+	const dialogs = [];
+	page.on( 'dialog', ( dialog ) => {
+		dialogs.push( dialog.type() );
+		dialog.dismiss();
+	} );
+	const toggle = page.getByRole( 'checkbox', {
+		name: 'Translate the WooCommerce shop',
+	} );
+
+	const flip = async ( on ) => {
+		await ( on ? toggle.check() : toggle.click() );
+		if ( ! on ) {
+			// Shop items are translated on this site: turning off asks first.
+			const confirm = page.getByRole( 'dialog' );
+			await confirm.waitFor( { timeout: 5000 } ).then(
+				() =>
+					confirm.getByRole( 'button', { name: 'Turn off' } ).click(),
+				() => {} // No translated shop item: no question.
+			);
+		}
+		await expect( toggle ).toBeChecked( { checked: on } );
+		const loaded = page.waitForEvent( 'load' );
+		await page.getByRole( 'button', { name: 'Save changes' } ).click();
+		await loaded;
+		await expect( page ).toHaveURL( /[?&]section=integrations(&|$)/ );
+		await expect(
+			page.getByRole( 'checkbox', {
+				name: 'Translate the WooCommerce shop',
+			} )
+		).toBeChecked( { checked: on } );
+		await expect(
+			page.getByRole( 'button', { name: 'Save changes' } )
+		).toBeDisabled();
+	};
+
+	await expect( toggle ).toBeChecked();
+	try {
+		await flip( false );
+		// Off: Content shows the note instead of the shop types.
+		await page.goto(
+			'/wp-admin/admin.php?page=devorba-settings&section=content'
+		);
+		await expect(
+			page.getByText(
+				'Shop content is translated when WooCommerce translation is on (Settings → Integrations).'
+			)
+		).toBeVisible();
+		await page.goto(
+			'/wp-admin/admin.php?page=devorba-settings&section=integrations'
+		);
+	} finally {
+		if ( ! ( await toggle.isChecked() ) ) {
+			await flip( true );
+		}
+	}
+	expect( dialogs, 'no browser dialog (Leave site?)' ).toEqual( [] );
+} );

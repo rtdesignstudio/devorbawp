@@ -27,6 +27,22 @@ class Installer {
 	}
 
 	/**
+	 * Decisions taken BEFORE install() (which stores the new schema version), from the schema
+	 * version stored before ($from; 0 on a new install). The schema-7 decision writes the
+	 * WooCommerce switch: written after the version bump, a concurrent request would see schema 7,
+	 * skip maybe_install(), boot with the switch off, cache the config without WooCommerce and run
+	 * maybe_upgrade() (rewrite rules without the shop routes) before this request turned it on.
+	 * The translations table exists at schema 6, so the decision can read it here.
+	 */
+	public static function decide( int $from ): void {
+		if ( $from > 0 && $from < 7 ) {
+			// Schema 7 (0.8, WooCommerce switch, off by default): a site updated with translated
+			// shop items keeps its shop translated. Decided once.
+			Integrations\Woocommerce\Toggle::decide_for_existing_site();
+		}
+	}
+
+	/**
 	 * Data migrations after install() from the schema version stored before it ($from; 0 on a new
 	 * install). Shared by activation and the upgrade on load, so an update done by deactivating
 	 * and activating the plugin migrates too.

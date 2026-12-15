@@ -171,6 +171,16 @@ fundal (la următoarele pagini din admin, în cron sau WP-CLI, niciodată pe pag
   originalului;
 - recalculează cifrele recenziilor pentru fiecare grup.
 
+Din 0.8.0, traducerea magazinului are un comutator (**DeVorbaWP → Setări → Integrări**, „Tradu
+magazinul WooCommerce”; `wp devorba integration woocommerce on|off|status`), oprit implicit. Când
+importul găsește produse traduse (WooCommerce Multilingual), pornește comutatorul imediat ce
+traducerile sunt importate: verificarea ia și magazinul în eșantion, iar lucrul de mai sus intră
+în coadă. Dacă anulezi importul, comutatorul se oprește la loc. Fără produse traduse, comutatorul
+rămâne oprit: pornește-l tu dacă vrei magazinul tradus (administratorii văd o ofertă în admin).
+Oprit, nu se șterge nimic, dar magazinul arată produsele din toate limbile amestecate, iar
+vânzările și modificările nu se sincronizează între limbi; la repornire, stocul se aliniază la cel
+mai mic din fiecare grup și produsele se resincronizează.
+
 **Resincronizează produsele** (Setări → Avansat) e acolo dacă vrei să copiezi deodată câmpurile
 comune ale fiecărui original pe traducerile lui. Limba comenzilor existente (meta-ul de comandă
 al WooCommerce Multilingual) nu se importă: comenzile acelea folosesc limba implicită. Mai multe

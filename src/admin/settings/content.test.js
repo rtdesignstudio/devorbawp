@@ -328,13 +328,16 @@ describe( 'Content section', () => {
 		await renderSettings( 'content' );
 
 		const woo = screen.getByRole( 'region', { name: 'WooCommerce' } );
-		[ /^Products/, /^Product categories/, /^Product tags/, /^Mărime/ ].forEach(
-			( name ) => {
-				expect(
-					within( woo ).getByRole( 'checkbox', { name } )
-				).toBeInTheDocument();
-			}
-		);
+		[
+			/^Products/,
+			/^Product categories/,
+			/^Product tags/,
+			/^Mărime/,
+		].forEach( ( name ) => {
+			expect(
+				within( woo ).getByRole( 'checkbox', { name } )
+			).toBeInTheDocument();
+		} );
 		const types = screen.getByRole( 'region', { name: 'Content types' } );
 		expect(
 			within( types ).queryByRole( 'checkbox', { name: /^Products/ } )
@@ -355,7 +358,9 @@ describe( 'Content section', () => {
 	it( 'content: without WooCommerce types there is no WooCommerce group', async () => {
 		mockApi();
 		await renderSettings( 'content' );
-		expect( screen.queryByRole( 'region', { name: 'WooCommerce' } ) ).toBeNull();
+		expect(
+			screen.queryByRole( 'region', { name: 'WooCommerce' } )
+		).toBeNull();
 	} );
 
 	it( 'content: the slug hint is the URL base, not the type name', async () => {
@@ -393,7 +398,9 @@ describe( 'Content section', () => {
 				name: 'Override the configuration for Products',
 			} )
 		);
-		fireEvent.click( screen.getByRole( 'checkbox', { name: /^Products/ } ) );
+		fireEvent.click(
+			screen.getByRole( 'checkbox', { name: /^Products/ } )
+		);
 		expect( size ).not.toBeChecked();
 
 		// Its own choice.
@@ -411,5 +418,25 @@ describe( 'Content section', () => {
 		const request = await save( fireEvent );
 		expect( request.data.post_types.product ).toBe( 0 );
 		expect( request.data.taxonomies ).toEqual( { pa_marime: 1 } );
+	} );
+
+	it( 'content: with the shop switch off, a note replaces the shop types', async () => {
+		const response = settingsResponse();
+		response.catalog.shopOff = true;
+		mockApi( response );
+		await renderSettings( 'content' );
+		expect(
+			screen.getByText(
+				'Shop content is translated when WooCommerce translation is on (Settings → Integrations).'
+			)
+		).toBeInTheDocument();
+	} );
+
+	it( 'content: no shop note while the switch is on', async () => {
+		mockApi();
+		await renderSettings( 'content' );
+		expect(
+			screen.queryByText( /Shop content is translated when/ )
+		).toBeNull();
 	} );
 } );

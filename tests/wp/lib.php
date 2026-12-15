@@ -99,6 +99,7 @@ function devorba_test_reset_request(): void {
 	\DeVorba\Strings\Sources::forget_request_cache();
 	\DeVorba\Core\Context::reset();
 	\DeVorba\Strings\Gettext::reset();
+	\DeVorba\Config\Reader::reset_request();
 }
 
 /**
@@ -186,4 +187,13 @@ function devorba_switcher_by_code( array $items ): array {
 		$out[ $item['code'] ] = $item;
 	}
 	return $out;
+}
+
+/**
+ * Turn the WooCommerce integration on (off by default since 0.8.0). bin/test.sh turns it on in the
+ * test database before the run, so the site boots with the module loaded; tests call this when
+ * they need it on again after changing the settings.
+ */
+function devorba_test_enable_woo(): void {
+	\DeVorba\Integrations\Woocommerce\Toggle::set( true );
 }

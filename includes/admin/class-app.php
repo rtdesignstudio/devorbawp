@@ -18,6 +18,8 @@ use DeVorba\Compat\Wpml\SwitcherLegacy;
 use DeVorba\Core\Links;
 use DeVorba\Core\Settings;
 use DeVorba\Core\Switcher;
+use DeVorba\Integrations\Loader;
+use DeVorba\Integrations\Woocommerce\Toggle;
 use DeVorba\Plugin;
 
 defined( 'ABSPATH' ) || exit;
@@ -207,6 +209,22 @@ class App {
 			'languages'     => $languages,
 			'flagBase'      => DEVORBA_URL . 'assets/flags/',
 			'adminUrl'      => admin_url(),
+			'woocommerce'   => self::woocommerce( $screen ),
+		);
+	}
+
+	/**
+	 * WooCommerce for the Integrations section of the settings screen: whether it is active, and
+	 * the translated shop items the warning counts when the switch is turned off (one query, on
+	 * that screen only, with WooCommerce active).
+	 *
+	 * @return array{active: bool, translated: int}
+	 */
+	private static function woocommerce( string $screen ): array {
+		$active = Loader::woocommerce_class_exists();
+		return array(
+			'active'     => $active,
+			'translated' => $active && 'settings' === $screen ? Toggle::translated_count() : 0,
 		);
 	}
 }

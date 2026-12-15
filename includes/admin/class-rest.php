@@ -175,6 +175,7 @@ class Rest {
 					'fields'                       => $object,
 					'sync'                         => $object,
 					'media_duplicate'              => $flag,
+					'integrations'                 => $object,
 					'compat_switcher_template'     => $string,
 					'compat_switcher_current'      => $flag,
 					'compat_switcher_names'        => $string,

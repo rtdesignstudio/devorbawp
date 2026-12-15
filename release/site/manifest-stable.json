@@ -2,18 +2,51 @@
     "format": 1,
     "slug": "devorbawp",
     "channel": "stable",
-    "version": "0.7.1",
-    "package": "https://github.com/rtdesignstudio/devorbawp/releases/download/v0.7.1/devorbawp.zip",
-    "sha256": "5cd8c031abb96111246a0970156ad6fa5cce943439ddf14a02d02ddf198c0df3",
-    "signature": "fu7rc7AhEsr52xbfxPRwgC4VyDxoLdRT2k781ZXAqNZazM+mMde+AOLlSEg6bxGkYbJyHm+Umay5Ukk7niVoBA==",
+    "version": "0.7.5",
+    "package": "https://github.com/rtdesignstudio/devorbawp/releases/download/v0.7.5/devorbawp.zip",
+    "sha256": "c3e9fdbdb1edf1b10355c937b3817f3787d50f10e194f2693bbb78b16458eebf",
+    "signature": "APDVi4OuO/xt+3+zUzYrIhJE5/GVGxPeySK+XeDUep3WIz56wTwjfbdblAykd3fj48JTvVDcOWavbgVwuP4eDQ==",
     "requires_wp": "6.5",
     "requires_php": "7.4",
     "tested_wp": "7.2",
-    "released": "2026-12-14T13:42:11Z",
-    "issued": "2026-12-14T13:47:13Z",
-    "expires": "2027-02-12T13:47:13Z",
+    "released": "2026-12-15T09:20:30Z",
+    "issued": "2026-12-15T09:36:27Z",
+    "expires": "2027-02-13T09:36:27Z",
     "revoked": [],
     "notes": [
+        {
+            "version": "0.7.5",
+            "date": "2026-12-15",
+            "items": [
+                "The cart no longer loses an item added while the cart page is open in another language when the cart holds a product without a translation in that language (shown as the original product). A page that changes the stored session in any way (the shipping rates of its language, for example) now keeps the cart saved by another request meanwhile."
+            ]
+        },
+        {
+            "version": "0.7.4",
+            "date": "2026-12-15",
+            "items": [
+                "The cart no longer loses an item added while the cart or checkout page is open in another language than the cart's (seen on the pilot when both requests overlapped). A page that only shows the cart saves its translated copy only if no other request changed the cart meanwhile; otherwise the cart saved by the other request is kept."
+            ]
+        },
+        {
+            "version": "0.7.3",
+            "date": "2026-12-14",
+            "items": [
+                "The cart no longer loses an item added while another request was reading it in another language (seen once on the pilot: a variation added from an admin page was missing from the /en/ cart, without a message). Showing the cart in the current language now changes it only in memory; the cart, its language and a customer's saved cart are written only when WooCommerce saves the cart itself (the cart and checkout pages, the Store API, an item added, removed or changed). Admin screens, the heartbeat and requests such as /favicon.ico no longer rewrite the cart, so their copy, saved at the end of the request, can no longer undo a change made meanwhile.",
+                "The cart is mapped to the page language only when a page uses it (totals, the mini cart, the cart checks, an item added, a line removed or changed), once per request; product and category pages that do not show it run no extra queries. Admin screens, the heartbeat and 404 pages never map it.",
+                "New wp devorba check-updates: checks for an update now, without the 6-hour manifest cache, so wp plugin update devorbawp sees a version released minutes ago."
+            ]
+        },
+        {
+            "version": "0.7.2",
+            "date": "2026-12-14",
+            "items": [
+                "The cart shows an item that has no translation in the current language as the original product or variation (it stayed in the language it was added in), in the classic cart and the Cart and Checkout blocks.",
+                "On a translated product, the locked fields (the product type, Virtual / Downloadable, prices, stock…) look disabled, greyed out like WordPress's disabled fields; they are still saved from the original.",
+                "The details window's \"Last updated\" is the exact release time, bundled in the release zip; without a known time it is left out instead of showing midnight of the release date.",
+                "The WooCommerce limitations mention that the admin \"New order\" email shows the shipping and payment method titles in the customer's language."
+            ]
+        },
         {
             "version": "0.7.1",
             "date": "2026-12-14",
@@ -25,54 +58,6 @@
                 "The details window's \"Last updated\" uses the release time, not midnight of its date.",
                 "The details window's FAQ and description, and the migration guides, say WooCommerce is supported (they still said it was not).",
                 "Tested up to WordPress 7.2."
-            ]
-        },
-        {
-            "version": "0.7.0",
-            "date": "2026-12-14",
-            "items": [
-                "Upgrade notice (sites with WooCommerce and translations made with 0.6.x): the database schema goes to version 6. After the update, the first admin requests (or WP-CLI) finish the upgrade in small batches: existing products, categories, tags, variations and attribute terms get the default language; the attribute names are registered as strings; variations made by hand on a translation are linked to the original variation with the same attributes; the stock of each product and its translations is set once to the smallest stock of the group (each translation sold from its own counter until now, and the smallest is the only value that never oversells), with the old values kept in the _devorba_stock_before_align meta and an admin notice listing the products changed; the review figures are recounted per group. The shared fields, SKUs, missing variations and price lookups of the translations are fixed at the next save of each original product, or all at once with Settings → Advanced → Resync products. Without WooCommerce nothing changes.",
-                "WooCommerce, like WooCommerce Multilingual (see WooCommerce): translated products, categories, tags and global attributes with their variations; shared fields copied from the original; SKU shared within a translation group; stock shared through atomic changes; reviews and ratings of the whole group; the shop pages, the cart (classic and blocks, Store API) and the checkout in the page language; orders that keep their language, with the thank-you page and the emails in it; coupons restricted to products or categories that apply to their translations; the WooCommerce settings texts on the Strings screen; admin guards, a resync tool and HPOS support.",
-                "Sync no longer refreshes every translation after a change of a field that is never copied (stock, sales and rating counters, the editor lock), so an order does not resave the translations.",
-                "A duplicated page keeps the template stored on the original, not the one a theme or plugin shows (WooCommerce's product catalog template of the Shop page made the translation impossible to save)."
-            ]
-        },
-        {
-            "version": "0.6.0",
-            "date": "2026-12-11",
-            "items": [
-                "Updates from devorba.rt.md. WordPress offers new DeVorbaWP versions on its update screens, from Ed25519-signed manifests on devorba.rt.md and zips on GitHub Releases, each zip checked (sha256 and signature) before it is installed; anti-rollback, 60-day expiry and withdrawn versions as in BiscuitWP. DEVORBA_UPDATE_CHANNEL (beta) and DEVORBA_UPDATE_BASE (staging). See Updates.",
-                "Check for updates on the plugin's row says at once whether DeVorbaWP is up to date, an update is available, or why the check could not be made.",
-                "View details shows the version, requirements and changelog of the signed manifest when one is available.",
-                "Release tools for maintainers: bin/keygen.sh, bin/release.sh (beta, promote, revoke, re-sign, dry run) and bin/build-site.sh (the pages of devorba.rt.md)."
-            ]
-        },
-        {
-            "version": "0.5.2",
-            "date": "2026-12-11",
-            "items": [
-                "The plugin's row on Plugins has a Settings link (administrators) and View details, which opens WordPress's plugin information window with a description, installation steps, FAQ and this changelog. The window is built from the plugin's own files (this README's changelog); nothing is fetched, and WordPress.org is never asked about the devorbawp slug.",
-                "New plugin description and Plugin URI (https://devorba.rt.md/), translated in Romanian and Russian."
-            ]
-        },
-        {
-            "version": "0.5.1",
-            "date": "2026-12-11",
-            "items": [
-                "Upgrade notice: on sites upgraded from 0.5.0 that already store ACF/SCF option values per language, the new options fallback stays off, so their pages do not change; a one-time notice on DeVorbaWP → Settings and the options pages explains it, and Settings → Advanced → \"Fill empty option fields from the default language\" turns it on. New installs, and sites without per-language option values, have it on; with it off, fields that had \"Fall back to the default language\" ticked in 0.5.0 still fall back. Sites imported from WPML get the fallback on (Settings → Advanced turns it off). Existing installs also keep their media setting.",
-                "Dates. With Synchronization → Publish date on, a duplicated translation gets the original's date, and a translation whose date is still unset takes the original's date when it is first published (classic and block editor), so posts are ordered the same in every language. A date set by hand while publishing wins.",
-                "Slugs. A translation's slug follows its translated title (sanitize_title(), unique per language; Cyrillic titles give percent-encoded slugs, as WordPress makes them) until it is published, and at its first publish. A published translation with its own slug, and a slug set by hand, are never replaced.",
-                "Media (new installs). Translations share the same media item by default (media_duplicate is off); sites with settings saved before 0.5.1 keep their copies on, and the WPML import follows WPML Media's \"duplicate media\" setting. Settings → Synchronization explains both choices.",
-                "Terms. A term created while it is assigned to a post (wp_set_post_tags(), wp_set_object_terms() by name, tags_input) gets the post's language, also from WP-CLI and cron. The Overview links missing terms to the term list filtered to what has no translation.",
-                "ACF/SCF options. In another language, an options field without a value of its own shows the default language's value on the site (read only, never written); Settings → Advanced turns it off for the site, the field setting \"Leave empty in other languages\" for one field. The options page says so. See the upgrade notice above.",
-                "Contact Form 7. A duplicated form gets Contact Form 7's default messages in its own language (from CF7's language pack); edited messages stay to be translated.",
-                "WordPress translations. Settings → Languages offers to install the WordPress, plugin and theme translations of a language whose WordPress translation is missing, and reports what was installed and what WordPress.org has no translation for.",
-                "Menus. Appearance → Menus lists the pages and posts of the admin language only, and explains how menus are translated.",
-                "Strings. Strings their own plugin or theme translates (its translation file for the language) count as translated, with the file's text as a hint. The scanner skips dist/ and build/ folders that hold a copy of the plugin or theme. Strings found only in admin code are \"admin only\": left out of the untranslated numbers, with a \"Used in\" filter and row actions to mark strings either way (schema 5). A plugin's strings are listed under the plugin when its code uses a text domain other than its header's (domains found by scanning it, and the main file names of its folder).",
-                "Settings → Content says what each switch does (\"Translated\" / \"Not translated\", or whether it agrees with the configuration file) and offers \"Follow the configuration\" only when that would change something.",
-                "\"Add a language\" also finds languages by their name in the admin language (\"Rusă\").",
-                "Developer tools: wp devorba duplicate <post-id> --lang=<code> [--status=…] and devorba_duplicate_term() (see Developer tools).",
-                "REST: routes check the capability before the parameters (an editor gets 403 from POST /strings/scan without source, not 400)."
             ]
         }
     ]

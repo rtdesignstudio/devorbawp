@@ -85,10 +85,10 @@ function test_schema_v2_upgrade_from_v1() {
 		}
 	}
 	devorba_assert( (bool) $unique, 'unique key on key_hash' );
-	devorba_assert_eq( DEVORBA_DB_VERSION, 6, 'db version constant is 6' );
+	devorba_assert_eq( DEVORBA_DB_VERSION, 7, 'db version constant is 7' );
 	update_option( 'devorba_db_version', 1 );
 	\DeVorba\Installer::install();
-	devorba_assert_eq( (int) get_option( 'devorba_db_version' ), 6, 'install upgrades the stored version to 6' );
+	devorba_assert_eq( (int) get_option( 'devorba_db_version' ), 7, 'install upgrades the stored version to 7' );
 	$columns = $wpdb->get_col( "SHOW COLUMNS FROM {$wpdb->prefix}devorba_strings" ); // phpcs:ignore WordPress.DB
 	devorba_assert( in_array( 'auto_admin', $columns, true ) && in_array( 'scope', $columns, true ), 'schema 5: the admin-only columns' );
 }

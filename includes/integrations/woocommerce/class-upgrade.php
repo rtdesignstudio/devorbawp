@@ -17,7 +17,10 @@
  * - once (option ALIGNED, R4): the stock of every translation group is set to the smallest stock
  *   of the group, the old values kept in _devorba_stock_before_align (never overwritten), and
  *   the admin notice lists the products changed;
- * - the review figures of every group are recounted (R14).
+ * - the review figures of every group are recounted (R14);
+ * - (the WooCommerce switch turned on again after a time off, Toggle::on_enabled()) the old-site
+ *   work above, stock alignment included, then every original with translations resynced, as
+ *   Resync products does (edits made while off did not reach the translations).
  * The work is done within a time budget per request; a task stays queued, with its cursor
  * (STATE), until it is finished, and the next admin request continues it.
  * The same queue runs when WooCommerce is activated and when the site goes from one active
@@ -46,7 +49,7 @@ class Upgrade {
 	const ALIGNED = 'devorba_woo_stock_aligned';
 
 	/**
-	 * Queued work: list of task names (backfill, labels, link, variations, align, reviews); empty
+	 * Queued work: list of task names (backfill, labels, link, variations, align, reviews, resync); empty
 	 * when none.
 	 */
 	const PENDING = 'devorba_woo_upgrade_pending';
@@ -135,20 +138,25 @@ class Upgrade {
 	/**
 	 * Every task, in the order run() does them.
 	 */
-	const ORDER = array( 'backfill', 'labels', 'link', 'variations', 'align', 'reviews' );
+	const ORDER = array( 'backfill', 'labels', 'link', 'variations', 'align', 'reviews', 'resync' );
 
 	/**
 	 * Installer::migrate(): queue the WooCommerce part of the migration from schema $from (0 on a
 	 * new install) and run it now when possible.
 	 */
 	public static function migrate( int $from ): void {
-		$tasks = array( 'backfill', 'labels' );
-		if ( 0 === $from ) {
+		if ( 0 === $from && ! get_option( self::ALIGNED ) ) {
 			// No translation of 0.6.x to align.
-			if ( ! get_option( self::ALIGNED ) ) {
-				update_option( self::ALIGNED, DEVORBA_VERSION, false );
-			}
-		} elseif ( $from < 6 ) {
+			update_option( self::ALIGNED, DEVORBA_VERSION, false );
+		}
+		// From schema 6 (0.7.x) the work of 0.7 is done, or waits for the switch. With the switch
+		// off nothing is queued (not even an empty queue): Toggle::on_enabled() queues the work,
+		// the old-site part included while the stock was never aligned.
+		if ( $from >= 6 || ! Toggle::enabled() ) {
+			return;
+		}
+		$tasks = array( 'backfill', 'labels' );
+		if ( $from > 0 ) {
 			$tasks = array_merge( $tasks, self::OLD_SITE_TASKS );
 		}
 		// Without WooCommerce: on_activated_plugin() queues the work when it is turned on.
@@ -162,14 +170,24 @@ class Upgrade {
 	 *
 	 * @param string[] $tasks
 	 */
-	private static function queue( array $tasks ): void {
+	public static function queue( array $tasks ): void {
+		self::enqueue( $tasks );
+		if ( self::ready() ) {
+			self::run();
+		}
+	}
+
+	/**
+	 * Add $tasks to the queue and nothing else (no run): for callers inside an option hook, where
+	 * maybe_run() picks the queue up on the next admin, cron or WP-CLI request.
+	 *
+	 * @param string[] $tasks
+	 */
+	public static function enqueue( array $tasks ): void {
 		$pending = get_option( self::PENDING, array() );
 		$pending = array_values( array_unique( array_merge( is_array( $pending ) ? $pending : array(), $tasks ) ) );
 		// Autoloaded and kept (empty) once done: the check of every admin request costs no query.
 		update_option( self::PENDING, $pending, true );
-		if ( self::ready() ) {
-			self::run();
-		}
 	}
 
 	/**
@@ -181,11 +199,19 @@ class Upgrade {
 	}
 
 	/**
-	 * wp_loaded: run the queued work in the admin, cron or WP-CLI, never on a front-end view.
+	 * wp_loaded: run the queued work in the admin, cron or WP-CLI, never on a front-end view, and
+	 * not while a WPML import is running (it turns the switch on after its translations step). The
+	 * import flag is read from the autoloaded options, as Admin\ImportNotices does: no query, also
+	 * when the flag is absent (get_option() would query for a missing option until the
+	 * notoptions cache knows it).
 	 */
 	public static function maybe_run(): void {
 		$cli = defined( 'WP_CLI' ) && WP_CLI;
 		if ( ! ( is_admin() || wp_doing_cron() || $cli ) || ! self::ready() ) {
+			return;
+		}
+		$all = wp_load_alloptions();
+		if ( isset( $all[ \DeVorba\Import\Engine::ACTIVE ] ) ) {
 			return;
 		}
 		if ( get_option( self::PENDING ) ) {
@@ -311,6 +337,18 @@ class Upgrade {
 				return $done;
 			case 'reviews':
 				return ! Module::active() || self::steps( 'reviews', array( __CLASS__, 'review_groups' ), array( __CLASS__, 'recount_group' ), $deadline );
+			case 'resync':
+				// Every original with translations saved again (as Resync products does), after the
+				// switch was off (Toggle::on_enabled()). Never at the same time as a resync.
+				$token = self::lock( max( 0.0, $deadline - microtime( true ) ) + self::LOCK_MARGIN, self::RESYNC_LOCK );
+				if ( null === $token ) {
+					return false;
+				}
+				try {
+					return self::steps( 'resync', array( __CLASS__, 'resync_originals' ), array( __CLASS__, 'resync_product' ), $deadline );
+				} finally {
+					self::unlock( $token, self::RESYNC_LOCK );
+				}
 		}
 		return true;
 	}
@@ -376,7 +414,8 @@ class Upgrade {
 	 * @param mixed $plugin Plugin file.
 	 */
 	public static function on_activated_plugin( $plugin ): void {
-		if ( 'woocommerce/woocommerce.php' !== $plugin ) {
+		// Switch off: nothing to do; turning it on queues the work (Toggle::on_enabled()).
+		if ( 'woocommerce/woocommerce.php' !== $plugin || ! Toggle::enabled() ) {
 			return;
 		}
 		$tasks = array( 'backfill', 'labels' );
@@ -395,7 +434,9 @@ class Upgrade {
 	 */
 	public static function after_update( string $previous ): void {
 		// Also with WooCommerce off: maybe_run() waits until it is active and ready.
-		if ( '' === $previous || version_compare( $previous, '0.7.0', '<' ) || version_compare( $previous, '0.7.1', '>=' ) ) {
+		// Switch off (decided before this, in Installer::decide()): the site has no translated
+		// products, so no translation misses its variations.
+		if ( '' === $previous || version_compare( $previous, '0.7.0', '<' ) || version_compare( $previous, '0.7.1', '>=' ) || ! Toggle::enabled() ) {
 			return;
 		}
 		$pending = get_option( self::PENDING, array() );
@@ -403,6 +444,17 @@ class Upgrade {
 		if ( ! in_array( 'variations', $pending, true ) ) {
 			$pending[] = 'variations';
 			update_option( self::PENDING, $pending, true );
+		}
+	}
+
+	/**
+	 * Drop the cursors of the item-by-item tasks (old-site work and resync), so their next run
+	 * starts from the first item.
+	 */
+	public static function reset_cursors(): void {
+		$state = get_option( self::STATE, array() );
+		if ( is_array( $state ) && $state ) {
+			update_option( self::STATE, array_diff_key( $state, array_flip( array_merge( self::OLD_SITE_TASKS, array( 'resync' ) ) ) ), false );
 		}
 	}
 
@@ -416,11 +468,10 @@ class Upgrade {
 	 */
 	public static function after_import(): void {
 		delete_option( self::ALIGNED );
-		$state = get_option( self::STATE, array() );
-		if ( is_array( $state ) && $state ) {
-			update_option( self::STATE, array_diff_key( $state, array_flip( self::OLD_SITE_TASKS ) ), false );
-		}
-		if ( ! class_exists( 'WooCommerce' ) ) {
+		self::reset_cursors();
+		// Without WooCommerce or with the switch off: activating it, or turning the switch on,
+		// queues the work (the marker is reset, so the old-site part comes with it).
+		if ( ! class_exists( 'WooCommerce' ) || ! Toggle::enabled() ) {
 			return;
 		}
 		$pending = get_option( self::PENDING, array() );
@@ -439,8 +490,10 @@ class Upgrade {
 		$count = static function ( $value ): int {
 			return is_array( $value ) && isset( $value['languages'] ) ? count( (array) $value['languages'] ) : 0;
 		};
-		if ( $count( $old ) < 2 && $count( $new ) >= 2 && class_exists( 'WooCommerce' ) ) {
-			self::queue( array( 'backfill', 'labels' ) );
+		$on = is_array( $new ) && ! empty( $new['integrations']['woocommerce'] );
+		if ( $on && $count( $old ) < 2 && $count( $new ) >= 2 && class_exists( 'WooCommerce' ) ) {
+			// Write only: this runs inside an option hook; maybe_run() starts the queue later.
+			self::enqueue( array( 'backfill', 'labels' ) );
 		}
 	}
 
@@ -702,6 +755,19 @@ class Upgrade {
 	private static function resync_where(): string {
 		$table = Installer::table();
 		return "t.element_type = 'post_product' AND t.source_lang IS NULL AND t.element_id > %d AND EXISTS (SELECT 1 FROM {$table} o WHERE o.group_id = t.group_id AND o.element_type = 'post_product' AND o.element_id <> t.element_id)";
+	}
+
+	/**
+	 * Originals with translations after $after (ids ascending): the items of the resync task.
+	 *
+	 * @return int[]
+	 */
+	public static function resync_originals( int $after, int $limit ): array {
+		global $wpdb;
+		$table = Installer::table();
+		$where = self::resync_where();
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared
+		return array_map( 'intval', (array) $wpdb->get_col( $wpdb->prepare( "SELECT t.element_id FROM {$table} t WHERE {$where} ORDER BY t.element_id LIMIT %d", $after, $limit ) ) );
 	}
 
 	/**

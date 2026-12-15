@@ -167,6 +167,16 @@ background (on the next admin pages, in cron or WP-CLI, never on visitors' pages
   the original's;
 - it recounts the review figures of each group.
 
+Shop translation is a switch since 0.8.0 (**DeVorbaWP → Settings → Integrations**, "Translate the
+WooCommerce shop"; `wp devorba integration woocommerce on|off|status`), off by default. When the
+import finds translated products (WooCommerce Multilingual), it turns the switch on as soon as the
+translations are imported, so the verification step samples the shop too and the work above is
+queued; cancelling the import turns it off again. Without translated products the switch stays
+off: turn it on yourself if you want the shop translated (administrators see an offer to do so).
+Turned off, nothing is deleted, but the shop lists the products of every language together and
+sales and edits are not synced between languages; turning it back on aligns the stock to the
+smallest of each group and resyncs the products.
+
 **Resync products** (Settings → Advanced) is there if you want to copy the shared fields of every
 original to its translations at once. The language of existing orders (WooCommerce
 Multilingual's order meta) is not imported: those orders use the default language. Multi-currency

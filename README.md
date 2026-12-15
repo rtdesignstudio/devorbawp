@@ -178,7 +178,24 @@ While the compatibility layer is on, `icl_register_string()`, `icl_t()`, `icl_tr
 
 ## WooCommerce
 
-Loaded when WooCommerce (8.9 or newer, order tables/HPOS or posts) is active; with one active language it changes nothing. It works like WooCommerce Multilingual: each translation of a product is a WooCommerce product of its own, the fields that do not depend on the language are copied from the original, and the stock is shared.
+Loaded when WooCommerce (8.9 or newer, order tables/HPOS or posts) is active **and** shop translation is turned on; with one active language it changes nothing. It works like WooCommerce Multilingual: each translation of a product is a WooCommerce product of its own, the fields that do not depend on the language are copied from the original, and the stock is shared.
+
+### Turning shop translation on and off
+
+Shop translation is a switch, off by default: not every site with WooCommerce wants its shop in several languages, and a shop in one language should cost nothing. It is under **DeVorbaWP → Settings → Integrations** ("Translate the WooCommerce shop"; the section shows only while WooCommerce is active), and in WP-CLI:
+
+```
+wp devorba integration woocommerce status
+wp devorba integration woocommerce on
+wp devorba integration woocommerce off --yes
+```
+
+- **Off:** nothing of the integration runs, as on a site without WooCommerce: no module, no WooCommerce config file, no background work, no extra query on the front end (the only cost is one query on admin screens, for administrators, to check whether the offer below was dismissed). The shop types (products, variations, product categories, tags and brands, the `pa_*` attributes) are not translatable and are not offered in Settings → Content; the shop is in one language.
+- **The offer:** while the switch is off, administrators see a notice in the admin, "DeVorbaWP found WooCommerce. Turn on shop translation?", with **Turn on** and **Not now**. "Not now" hides it for good (the switch stays in the settings); so does turning the switch off.
+- **Turned on** (from the settings, the notice, the CLI or an import): the products, categories and attributes made while it was off get the default language, and the work of an older site is queued (stock alignment, variations, reviews), in small batches on the next admin requests or WP-CLI, as when WooCommerce is activated. The shop routes (`/en/shop/`) work from the next request.
+- **Turned off:** nothing is deleted. Translations and their links stay and come back when it is turned on again. Meanwhile the shop lists the products of every language together, and sales and edits are not synced between languages (a sale changes only the stock of the product sold; an edit to an original does not reach its translations). Turning it back on aligns each product's stock to the smallest of its translations (the old values kept in `_devorba_stock_before_align`, an admin notice listing the products changed) and resyncs the products from their originals, in the background. The settings (and the CLI, without `--yes`) ask for confirmation and say how many shop items are translated.
+- **WooCommerce inactive with the switch on:** the Integrations section is hidden (it shows only while WooCommerce is active). To turn the switch off then, use `wp devorba integration woocommerce off`.
+- **Automatically on:** a site updated from 0.7.x or older that has at least one translated shop item (product, variation, category, tag, brand or attribute term) or a translated WooCommerce page (Shop, Cart, Checkout, My account) keeps its shop translated: the update turns the switch on, even if WooCommerce is inactive at that moment. A WPML import that brings translated products (WooCommerce Multilingual) turns it on too, as soon as the translations are imported. Otherwise the switch stays off and the offer is shown.
 
 ### What is translated and what is shared
 
@@ -272,6 +289,15 @@ The first command saves the URLs of the live site from its sitemap; the import t
 Read the full guide before migrating a live site: [English](docs/migration-guide.md), [Română](docs/migration-guide.ro.md). It covers the checks, the report, themes that test for WPML internals, what is not migrated and how to go back to WPML.
 
 ## Changelog
+
+### 0.8.0 (2026-12-15, WooCommerce switch)
+
+**Upgrade notice (sites with WooCommerce):** shop translation is now a switch, off by default (see [Turning shop translation on and off](#turning-shop-translation-on-and-off)). A site with translated shop items keeps it on after the update, so nothing changes for it; on any other site the integration stays off until an administrator turns it on.
+
+- **WooCommerce switch:** Settings → Integrations → "Translate the WooCommerce shop", shown while WooCommerce is active. Off, the integration does not load at all (no module, no config, no background work, no front-end query) and the shop types are not translatable; turning it off deletes nothing and asks for confirmation when shop items are translated. While it is off, sales and edits are not synced between languages; turning it back on aligns the stock to the smallest of each group and resyncs the products. Turning it on queues the shop migration (default language of the shop items, attribute labels, and the stock, variation and review work of an older site), as activating WooCommerce does.
+- **The offer:** while the switch is off, administrators see "DeVorbaWP found WooCommerce. Turn on shop translation?" with **Turn on** and **Not now** ("Not now" hides it for good).
+- **Automatically on** for a site updated from 0.7.x or older with translated shop items or WooCommerce pages (also when WooCommerce is inactive during the update), and for a WPML import that brings translated products; cancelling that import turns it off again.
+- **WP-CLI:** `wp devorba integration woocommerce on|off|status` (`off` asks for `--yes` when shop items are translated).
 
 ### 0.7.5 (2026-12-15, fix from the 0.7.4 pilot)
 

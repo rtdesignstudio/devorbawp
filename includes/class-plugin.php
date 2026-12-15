@@ -61,6 +61,7 @@ class Plugin {
 			wp_die( esc_html( self::conflict_message() ), '', array( 'back_link' => true ) );
 		}
 		$from = (int) get_option( 'devorba_db_version', 0 );
+		Installer::decide( $from );
 		Installer::install();
 		Installer::migrate( $from );
 		self::keep_previous_defaults();
@@ -155,6 +156,7 @@ class Plugin {
 		if ( $from >= DEVORBA_DB_VERSION ) {
 			return;
 		}
+		Installer::decide( $from );
 		Installer::install();
 		Installer::migrate( $from );
 		self::$register_strings = true;
@@ -244,6 +246,7 @@ class Plugin {
 		Cli\StringsCommand::register();
 		Cli\DuplicateCommand::register();
 		Cli\CheckUpdatesCommand::register();
+		Cli\IntegrationCommand::register();
 		Cli\ImportCommand::register();
 		Import\Steps\SettingsStep::register();
 		Import\Steps\TranslationsStep::register();
@@ -280,6 +283,9 @@ class Plugin {
 		Admin\TermForm::init();
 		Admin\NavMenus::init();
 		Admin\UpgradeNotices::init();
+		if ( is_admin() ) {
+			Integrations\Woocommerce\Toggle::init_admin();
+		}
 		Admin\App::init();
 		Admin\PluginRow::init_settings_link();
 		Admin\ImportPage::init();

@@ -26,17 +26,39 @@ import languages from '../settings/languages';
 import content from '../settings/content';
 import fields from '../settings/fields';
 import sync from '../settings/sync';
+import integrations from '../settings/integrations';
 import switcher from '../settings/switcher';
 import advanced from '../settings/advanced';
 import LanguagePacks from '../settings/language-packs';
 import { sameValue } from '../settings/utils';
+import { reloadPage } from '../settings/reload';
 
 /**
  * The sections, in menu order. Each one: { id, title(), description(), init( settings, catalog )
- * => draft, payload( draft, settings, catalog ) => POST data, Edit }. The draft is what the
- * section edits; the section is "changed" when it differs from init() of the saved settings.
+ * => draft, payload( draft, settings, catalog ) => POST data, Edit, available()?, reloadAfterSave? }. The draft is
+ * what the section edits; the section is "changed" when it differs from init() of the saved
+ * settings. A section whose available() is false is left out (Integrations without WooCommerce).
  */
-const SECTIONS = [ languages, content, fields, sync, switcher, advanced ];
+const ALL_SECTIONS = [
+	languages,
+	content,
+	fields,
+	sync,
+	integrations,
+	switcher,
+	advanced,
+];
+
+/**
+ * The sections this site shows.
+ *
+ * @return {Object[]} Sections.
+ */
+function availableSections() {
+	return ALL_SECTIONS.filter(
+		( section ) => ! section.available || section.available()
+	);
+}
 
 const PAGE = 'devorba-settings';
 
@@ -47,7 +69,8 @@ const PAGE = 'devorba-settings';
  */
 function sectionFromUrl() {
 	const id = new URLSearchParams( window.location.search ).get( 'section' );
-	return SECTIONS.find( ( section ) => section.id === id ) || SECTIONS[ 0 ];
+	const sections = availableSections();
+	return sections.find( ( section ) => section.id === id ) || sections[ 0 ];
 }
 
 /**
@@ -75,7 +98,7 @@ function SectionNav( { current, onSelect } ) {
 			aria-label={ __( 'Settings sections', 'devorba' ) }
 		>
 			<ul className="devorba-panel__body devorba-nav-list">
-				{ SECTIONS.map( ( section ) => {
+				{ availableSections().map( ( section ) => {
 					const isCurrent = section.id === current;
 					return (
 						<li key={ section.id }>
@@ -148,6 +171,9 @@ export default function Settings() {
 	const [ edit, setEdit ] = useState( { base: null, value: null } );
 	const [ saving, setSaving ] = useState( false );
 	const [ leaving, setLeaving ] = useState( null );
+	// A save of a section with reloadAfterSave: reload once the saved settings are in (no
+	// unsaved changes, so the leave warning is gone).
+	const [ reloadPending, setReloadPending ] = useState( false );
 	const { createSuccessNotice, createErrorNotice } =
 		useDispatch( noticesStore );
 	const namespace = getConfig().restNamespace || 'devorba/v1';
@@ -199,8 +225,15 @@ export default function Settings() {
 		return () => window.removeEventListener( 'beforeunload', warn );
 	}, [ changed ] );
 
+	useEffect( () => {
+		if ( reloadPending && ! changed ) {
+			// The URL keeps ?section=, so the same section opens again.
+			reloadPage();
+		}
+	}, [ reloadPending, changed ] );
+
 	const open = ( id ) => {
-		const next = SECTIONS.find( ( item ) => item.id === id );
+		const next = availableSections().find( ( item ) => item.id === id );
 		setLeaving( null );
 		setEdit( { base: null, value: null } );
 		setSection( next );
@@ -234,6 +267,11 @@ export default function Settings() {
 						? response.languagePacks
 						: previous.languagePacks,
 				} ) );
+				if ( section.reloadAfterSave ) {
+					// No snackbar: the page reloads right away.
+					setReloadPending( true );
+					return;
+				}
 				createSuccessNotice( __( 'Settings saved.', 'devorba' ), {
 					type: 'snackbar',
 				} );
@@ -273,7 +311,9 @@ export default function Settings() {
 		);
 	} else {
 		const Edit = section.Edit;
-		const leavingSection = SECTIONS.find( ( item ) => item.id === leaving );
+		const leavingSection = availableSections().find(
+			( item ) => item.id === leaving
+		);
 		body = (
 			<div className="devorba-settings">
 				<SectionNav current={ section.id } onSelect={ select } />

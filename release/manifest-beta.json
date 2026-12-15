@@ -2,18 +2,25 @@
     "format": 1,
     "slug": "devorbawp",
     "channel": "beta",
-    "version": "0.7.4",
-    "package": "https://github.com/rtdesignstudio/devorbawp/releases/download/v0.7.4/devorbawp.zip",
-    "sha256": "a80b74596f7cfa689aa8f8373efe2c07a48146ee1a42e7e30086f3522b603b36",
-    "signature": "6wikDFSpfdktsJNCqR6GOajXyYyjIUMTnGX9lJgWBm+xtWZelkkz5YUYA2pVPi7+6gB8qjbnNsWebEC9Q/MWAQ==",
+    "version": "0.7.5",
+    "package": "https://github.com/rtdesignstudio/devorbawp/releases/download/v0.7.5/devorbawp.zip",
+    "sha256": "c3e9fdbdb1edf1b10355c937b3817f3787d50f10e194f2693bbb78b16458eebf",
+    "signature": "APDVi4OuO/xt+3+zUzYrIhJE5/GVGxPeySK+XeDUep3WIz56wTwjfbdblAykd3fj48JTvVDcOWavbgVwuP4eDQ==",
     "requires_wp": "6.5",
     "requires_php": "7.4",
     "tested_wp": "7.2",
-    "released": "2026-12-15T08:32:55Z",
-    "issued": "2026-12-15T08:33:18Z",
-    "expires": "2027-02-13T08:33:18Z",
+    "released": "2026-12-15T09:20:30Z",
+    "issued": "2026-12-15T09:20:49Z",
+    "expires": "2027-02-13T09:20:49Z",
     "revoked": [],
     "notes": [
+        {
+            "version": "0.7.5",
+            "date": "2026-12-15",
+            "items": [
+                "The cart no longer loses an item added while the cart page is open in another language when the cart holds a product without a translation in that language (shown as the original product). A page that changes the stored session in any way (the shipping rates of its language, for example) now keeps the cart saved by another request meanwhile."
+            ]
+        },
         {
             "version": "0.7.4",
             "date": "2026-12-15",
@@ -51,16 +58,6 @@
                 "The details window's \"Last updated\" uses the release time, not midnight of its date.",
                 "The details window's FAQ and description, and the migration guides, say WooCommerce is supported (they still said it was not).",
                 "Tested up to WordPress 7.2."
-            ]
-        },
-        {
-            "version": "0.7.0",
-            "date": "2026-12-14",
-            "items": [
-                "Upgrade notice (sites with WooCommerce and translations made with 0.6.x): the database schema goes to version 6. After the update, the first admin requests (or WP-CLI) finish the upgrade in small batches: existing products, categories, tags, variations and attribute terms get the default language; the attribute names are registered as strings; variations made by hand on a translation are linked to the original variation with the same attributes; the stock of each product and its translations is set once to the smallest stock of the group (each translation sold from its own counter until now, and the smallest is the only value that never oversells), with the old values kept in the _devorba_stock_before_align meta and an admin notice listing the products changed; the review figures are recounted per group. The shared fields, SKUs, missing variations and price lookups of the translations are fixed at the next save of each original product, or all at once with Settings → Advanced → Resync products. Without WooCommerce nothing changes.",
-                "WooCommerce, like WooCommerce Multilingual (see WooCommerce): translated products, categories, tags and global attributes with their variations; shared fields copied from the original; SKU shared within a translation group; stock shared through atomic changes; reviews and ratings of the whole group; the shop pages, the cart (classic and blocks, Store API) and the checkout in the page language; orders that keep their language, with the thank-you page and the emails in it; coupons restricted to products or categories that apply to their translations; the WooCommerce settings texts on the Strings screen; admin guards, a resync tool and HPOS support.",
-                "Sync no longer refreshes every translation after a change of a field that is never copied (stock, sales and rating counters, the editor lock), so an order does not resave the translations.",
-                "A duplicated page keeps the template stored on the original, not the one a theme or plugin shows (WooCommerce's product catalog template of the Shop page made the translation impossible to save)."
             ]
         }
     ]

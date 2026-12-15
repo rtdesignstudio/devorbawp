@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: DeVorbaWP\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/RTranslate\n"
-"POT-Creation-Date: 2026-12-14T14:57:08+00:00\n"
+"POT-Creation-Date: 2026-12-15T12:19:00+00:00\n"
 "PO-Revision-Date: 2026-12-09 08:04+0000\n"
 "Last-Translator: RT.md\n"
 "Language-Team: ru_RU\n"
@@ -274,7 +274,7 @@ msgstr[1] "%d элемента"
 msgstr[2] "%d элементов"
 
 #: build/admin/dataviews.js:19 src/admin/screens/strings.js:1346
-#: src/admin/strings/tools-menu.js:263
+#: src/admin/settings/integrations.js:107 src/admin/strings/tools-menu.js:263
 msgid "Cancel"
 msgstr "Отмена"
 
@@ -437,7 +437,7 @@ msgid "Select item"
 msgstr "Выбрать элемент"
 
 #. Plugin Name of the plugin
-#: devorbawp.php includes/admin/class-app.php:68
+#: devorbawp.php includes/admin/class-app.php:70
 msgid "DeVorbaWP"
 msgstr "DeVorbaWP"
 
@@ -473,7 +473,7 @@ msgid "All languages"
 msgstr "Все языки"
 
 #: includes/admin/class-admin.php:131 includes/admin/class-admin.php:147
-#: includes/admin/class-app.php:105 includes/admin/class-import-page.php:793
+#: includes/admin/class-app.php:107 includes/admin/class-import-page.php:793
 #: includes/admin/class-import-page.php:813
 #: includes/admin/class-term-form.php:109
 msgid "You are not allowed to do this."
@@ -506,8 +506,8 @@ msgstr "Перевод на этот язык уже существует."
 
 #: includes/admin/class-admin.php:237 includes/core/class-duplicator.php:85
 #: includes/core/class-duplicator.php:90 includes/core/class-duplicator.php:317
-#: includes/core/class-duplicator.php:322 includes/functions.php:189
-#: includes/functions.php:196
+#: includes/core/class-duplicator.php:322 includes/functions.php:196
+#: includes/functions.php:203
 msgid "This content cannot be translated."
 msgstr "Этот материал нельзя перевести."
 
@@ -520,24 +520,24 @@ msgstr "Язык не активен."
 msgid "The translation could not be created."
 msgstr "Не удалось создать перевод."
 
-#: includes/admin/class-app.php:69 includes/cli/class-import-command.php:591
+#: includes/admin/class-app.php:71 includes/cli/class-import-command.php:591
 #: includes/import/class-progress.php:29 src/admin/screens/overview.js:122
 #: src/admin/screens/strings.js:947 src/admin/screens/strings.js:1076
 #: src/admin/settings/advanced.js:323
 msgid "Strings"
 msgstr "Строки"
 
-#: includes/admin/class-app.php:73 src/admin/screens/overview.js:287
+#: includes/admin/class-app.php:75 src/admin/screens/overview.js:287
 msgid "Overview"
 msgstr "Обзор"
 
-#: includes/admin/class-app.php:75 includes/admin/class-plugin-row.php:67
-#: includes/import/class-progress.php:26 src/admin/screens/settings.js:368
+#: includes/admin/class-app.php:77 includes/admin/class-plugin-row.php:67
+#: includes/import/class-progress.php:26 src/admin/screens/settings.js:408
 msgid "Settings"
 msgstr "Настройки"
 
 #. translators: %s: shell command
-#: includes/admin/class-app.php:125
+#: includes/admin/class-app.php:127
 #, php-format
 msgid ""
 "The DeVorbaWP admin interface is not built. Run %s in the plugin folder."
@@ -1425,15 +1425,15 @@ msgstr ""
 "Да. Редакторы переводят содержимое, которое могут редактировать, и строки на "
 "экране «Строки»; настройки и импорт остаются за администраторами."
 
-#: includes/admin/class-rest.php:441
+#: includes/admin/class-rest.php:442
 msgid "There is no such settings section."
 msgstr "Такого раздела настроек нет."
 
-#: includes/admin/class-rest.php:456
+#: includes/admin/class-rest.php:457
 msgid "Nothing was saved. Select at least one language."
 msgstr "Ничего не сохранено. Выберите хотя бы один язык."
 
-#: includes/admin/class-rest.php:457
+#: includes/admin/class-rest.php:458
 msgid ""
 "Nothing was saved. To change the default language, confirm it: items without "
 "a language will be treated as being in the new default language."
@@ -1441,64 +1441,64 @@ msgstr ""
 "Ничего не сохранено. Чтобы сменить язык по умолчанию, подтвердите это: "
 "элементы без языка будут считаться написанными на новом языке по умолчанию."
 
-#: includes/admin/class-rest.php:458
+#: includes/admin/class-rest.php:459
 msgid ""
 "Nothing was saved. Two translated slugs in the same language are identical."
 msgstr "Ничего не сохранено. Два переведённых слага на одном языке совпадают."
 
-#: includes/admin/class-rest.php:459
+#: includes/admin/class-rest.php:460
 msgid "Nothing was saved. A value is not one of the allowed choices."
 msgstr "Ничего не сохранено. Значение не входит в число допустимых."
 
-#: includes/admin/class-rest.php:488
+#: includes/admin/class-rest.php:489
 msgid "Translations can only be installed for an active language."
 msgstr "Переводы можно установить только для активного языка."
 
-#: includes/admin/class-rest.php:553
+#: includes/admin/class-rest.php:554
 msgid "There is no such source of strings."
 msgstr "Такого источника строк нет."
 
-#: includes/admin/class-rest.php:682 includes/admin/class-rest.php:749
+#: includes/admin/class-rest.php:683 includes/admin/class-rest.php:750
 msgid "This language is not active."
 msgstr "Этот язык не активен."
 
-#: includes/admin/class-rest.php:743
+#: includes/admin/class-rest.php:744
 msgid "This string does not exist (any more)."
 msgstr "Эта строка не существует (больше)."
 
-#: includes/admin/class-rest.php:835
+#: includes/admin/class-rest.php:836
 msgid "This plugin is a single file outside a folder and cannot be scanned."
 msgstr "Этот плагин — один файл без папки, его нельзя сканировать."
 
-#: includes/admin/class-rest.php:840
+#: includes/admin/class-rest.php:841
 msgid "Only the active theme or an installed plugin can be scanned."
 msgstr "Сканировать можно только активную тему или установленный плагин."
 
-#: includes/admin/class-rest.php:845 src/admin/strings/tools-menu.js:334
+#: includes/admin/class-rest.php:846 src/admin/strings/tools-menu.js:334
 msgid "The scan failed."
 msgstr "Сканирование не удалось."
 
-#: includes/admin/class-rest.php:868 includes/admin/class-rest.php:942
+#: includes/admin/class-rest.php:869 includes/admin/class-rest.php:943
 msgid "Choose a domain with registered strings and an active language."
 msgstr "Выберите домен с зарегистрированными строками и активный язык."
 
-#: includes/admin/class-rest.php:937
+#: includes/admin/class-rest.php:938
 msgid "Choose a .po file to import."
 msgstr "Выберите файл .po для импорта."
 
-#: includes/admin/class-rest.php:938 src/admin/strings/tools-menu.js:168
+#: includes/admin/class-rest.php:939 src/admin/strings/tools-menu.js:168
 msgid "The file could not be uploaded."
 msgstr "Не удалось загрузить файл."
 
-#: includes/admin/class-rest.php:939 src/admin/strings/tools-menu.js:178
+#: includes/admin/class-rest.php:940 src/admin/strings/tools-menu.js:178
 msgid "The file is larger than 2 MB."
 msgstr "Файл больше 2 МБ."
 
-#: includes/admin/class-rest.php:940
+#: includes/admin/class-rest.php:941
 msgid "Only .po files can be imported."
 msgstr "Импортировать можно только файлы .po."
 
-#: includes/admin/class-rest.php:941
+#: includes/admin/class-rest.php:942
 msgid "The file is not a valid PO file."
 msgstr "Файл не является допустимым PO-файлом."
 
@@ -1642,12 +1642,13 @@ msgid "Fill empty option fields from the default language"
 msgstr "Заполнять пустые поля настроек из языка по умолчанию"
 
 #: includes/admin/class-upgrade-notices.php:78
-#: includes/integrations/woocommerce/class-upgrade.php:870
+#: includes/integrations/woocommerce/class-upgrade.php:936
 msgid "Got it, hide this notice"
 msgstr "Понятно, скрыть уведомление"
 
 #: includes/admin/class-upgrade-notices.php:88
-#: includes/integrations/woocommerce/class-upgrade.php:881
+#: includes/integrations/woocommerce/class-toggle.php:370
+#: includes/integrations/woocommerce/class-upgrade.php:947
 msgid "Sorry, you are not allowed to do that."
 msgstr "У вас нет прав на это действие."
 
@@ -1667,26 +1668,26 @@ msgstr ""
 msgid "Plugin could not be activated"
 msgstr "Не удалось активировать плагин"
 
-#: includes/class-updater.php:704
+#: includes/class-updater.php:705
 msgid "How updates are protected"
 msgstr "Как защищены обновления"
 
 #
-#: includes/class-updater.php:705
+#: includes/class-updater.php:706
 msgid "DeVorbaWP:"
 msgstr "DeVorbaWP:"
 
 #. translators: %s: installed plugin version
-#: includes/class-updater.php:712
+#: includes/class-updater.php:713
 #, php-format
 msgid "Version %s was withdrawn for safety reasons and must be updated."
 msgstr "Версия %s отозвана по соображениям безопасности, её нужно обновить."
 
-#: includes/class-updater.php:715
+#: includes/class-updater.php:716
 msgid "Update now"
 msgstr "Обновить сейчас"
 
-#: includes/class-updater.php:719
+#: includes/class-updater.php:720
 msgid ""
 "Updates cannot be verified right now. If this message stays for a few days, "
 "let us know."
@@ -1694,14 +1695,14 @@ msgstr ""
 "Сейчас обновления нельзя проверить. Если это сообщение не исчезнет за "
 "несколько дней, напишите нам."
 
-#: includes/class-updater.php:724
+#: includes/class-updater.php:725
 msgid ""
 "Updates cannot be verified on this server: the PHP sodium extension is "
 "missing."
 msgstr ""
 "На этом сервере обновления нельзя проверить: нет расширения PHP sodium."
 
-#: includes/class-updater.php:749
+#: includes/class-updater.php:750
 msgid ""
 "The update package does not match the signed manifest and was refused. Click "
 "“Check for updates” on the DeVorbaWP row and try again."
@@ -1709,23 +1710,23 @@ msgstr ""
 "Пакет обновления не соответствует подписанному манифесту и отклонён. Нажмите "
 "«Проверить обновления» в строке DeVorbaWP и попробуйте снова."
 
-#: includes/class-updater.php:758
+#: includes/class-updater.php:759
 msgid ""
 "The update package failed the check (sha256 or signature) and was deleted."
 msgstr "Пакет обновления не прошёл проверку (sha256 или подпись) и удалён."
 
 #
-#: includes/class-updater.php:776
+#: includes/class-updater.php:777
 msgid "The update package could not be downloaded."
 msgstr "Не удалось скачать пакет обновления."
 
 #
-#: includes/class-updater.php:781
+#: includes/class-updater.php:782
 msgid "The update package is larger than allowed."
 msgstr "Пакет обновления больше допустимого размера."
 
 #. translators: 1: version in the package, 2: version of the signed manifest
-#: includes/class-updater.php:823
+#: includes/class-updater.php:824
 #, php-format
 msgid ""
 "The DeVorbaWP update was stopped: the package holds version %1$s, but the "
@@ -1734,7 +1735,7 @@ msgstr ""
 "Обновление DeVorbaWP остановлено: в пакете версия %1$s, а подписанный "
 "манифест предлагает %2$s. Установленный плагин не тронут."
 
-#: includes/class-updater.php:844
+#: includes/class-updater.php:845
 msgid ""
 "The DeVorbaWP update was stopped: the folder of the package could not be "
 "renamed to the folder of the installed plugin. The installed plugin was not "
@@ -1745,7 +1746,7 @@ msgstr ""
 "снова."
 
 #. translators: %s: version number of the update
-#: includes/cli/class-check-updates-command.php:96
+#: includes/cli/class-check-updates-command.php:143
 #, php-format
 msgid "DeVorbaWP %s is available. Install it with: wp plugin update devorbawp"
 msgstr ""
@@ -2023,6 +2024,66 @@ msgstr "непереведённые строки"
 msgid "links that are not posts or terms (comments, packages)"
 msgstr ""
 "связи, которые не являются записями или терминами (комментарии, пакеты)"
+
+#: includes/cli/class-integration-command.php:65
+msgid "WooCommerce is not active: the shop translation starts once it is."
+msgstr ""
+"WooCommerce не активен: перевод магазина заработает после его активации."
+
+#. translators: %s: the action given on the command line
+#: includes/cli/class-integration-command.php:84
+#, php-format
+msgid "Unknown action \"%s\". Use on, off or status."
+msgstr "Неизвестное действие «%s». Используйте on, off или status."
+
+#. translators: %d: number of translated shop groups
+#: includes/cli/class-integration-command.php:94
+#, php-format
+msgid ""
+"%d translated shop group exists. Turned off, the shop shows the products of "
+"every language together (nothing is deleted). Run again with --yes to turn "
+"it off."
+msgid_plural ""
+"%d translated shop groups exist. Turned off, the shop shows the products of "
+"every language together (nothing is deleted). Run again with --yes to turn "
+"it off."
+msgstr[0] ""
+"Есть %d переведённая группа магазина. Если отключить перевод, магазин "
+"покажет товары всех языков вместе (ничего не удаляется). Запустите команду "
+"снова с --yes, чтобы отключить его."
+msgstr[1] ""
+"Есть %d переведённые группы магазина. Если отключить перевод, магазин "
+"покажет товары всех языков вместе (ничего не удаляется). Запустите команду "
+"снова с --yes, чтобы отключить его."
+msgstr[2] ""
+"Есть %d переведённых групп магазина. Если отключить перевод, магазин покажет "
+"товары всех языков вместе (ничего не удаляется). Запустите команду снова с --"
+"yes, чтобы отключить его."
+
+#: includes/cli/class-integration-command.php:101
+#: src/admin/settings/integrations.js:122
+msgid ""
+"While it is off, sales and edits are not synced between languages. Turning "
+"it back on aligns each product’s stock to the smallest of its translations "
+"and resyncs the products."
+msgstr ""
+"Пока интеграция выключена, продажи и изменения не синхронизируются между "
+"языками. При повторном включении остаток каждого товара выравнивается по "
+"наименьшему среди его переводов, а товары синхронизируются заново."
+
+#. translators: %d: number of translated shop groups
+#: includes/cli/class-integration-command.php:110
+#, php-format
+msgid "WooCommerce shop translation: on. Translated shop groups: %d."
+msgstr ""
+"Перевод магазина WooCommerce: включён. Переведённых групп магазина: %d."
+
+#. translators: %d: number of translated shop groups
+#: includes/cli/class-integration-command.php:113
+#, php-format
+msgid "WooCommerce shop translation: off. Translated shop groups: %d."
+msgstr ""
+"Перевод магазина WooCommerce: выключен. Переведённых групп магазина: %d."
 
 #: includes/cli/class-strings-command.php:74
 msgid "No translatable strings found."
@@ -2809,52 +2870,52 @@ msgstr "Этот сайт уже перенесён. Сначала сбрось
 msgid "An import is already in progress. Resume it or cancel it first."
 msgstr "Импорт уже выполняется. Сначала продолжите или отмените его."
 
-#: includes/import/class-engine.php:184 includes/import/class-engine.php:427
+#: includes/import/class-engine.php:184 includes/import/class-engine.php:485
 msgid "A reset needs an explicit confirmation."
 msgstr "Для сброса нужно явное подтверждение."
 
-#: includes/import/class-engine.php:190 includes/import/class-engine.php:433
+#: includes/import/class-engine.php:190 includes/import/class-engine.php:491
 msgid "An import is in progress. Cancel it instead."
 msgstr "Импорт выполняется. Вместо этого отмените его."
 
-#: includes/import/class-engine.php:234
+#: includes/import/class-engine.php:238
 msgid "Import started."
 msgstr "Импорт запущен."
 
-#: includes/import/class-engine.php:253
+#: includes/import/class-engine.php:257
 msgid "No import is in progress."
 msgstr "Импорт не выполняется."
 
 #. translators: 1: step name, 2: error message.
-#: includes/import/class-engine.php:272 includes/import/class-engine.php:274
+#: includes/import/class-engine.php:276 includes/import/class-engine.php:278
 #, php-format
 msgid "Step %1$s failed: %2$s"
 msgstr "Шаг «%1$s» завершился с ошибкой: %2$s"
 
 #. translators: %s: step name.
-#: includes/import/class-engine.php:291
+#: includes/import/class-engine.php:297
 #, php-format
 msgid "Step %s complete."
 msgstr "Шаг «%s» завершён."
 
-#: includes/import/class-engine.php:295
+#: includes/import/class-engine.php:306
 msgid "Import finished."
 msgstr "Импорт завершён."
 
 #. translators: %s: error message.
-#: includes/import/class-engine.php:306 includes/import/class-engine.php:308
+#: includes/import/class-engine.php:317 includes/import/class-engine.php:319
 #, php-format
 msgid "Finishing the import failed: %s"
 msgstr "Не удалось завершить импорт: %s"
 
-#: includes/import/class-engine.php:346
+#: includes/import/class-engine.php:357
 msgid ""
 "The import is finished and cannot be cancelled. Use a reset to import again."
 msgstr ""
 "Импорт завершён, и его нельзя отменить. Чтобы импортировать снова, выполните "
 "сброс."
 
-#: includes/import/class-engine.php:473
+#: includes/import/class-engine.php:531
 msgid ""
 "The import lock was lost (it expired). Nothing more was changed; run the "
 "operation again."
@@ -2862,7 +2923,7 @@ msgstr ""
 "Блокировка импорта потеряна (истёк срок). Больше ничего не изменено; "
 "запустите операцию ещё раз."
 
-#: includes/import/class-engine.php:583
+#: includes/import/class-engine.php:641
 msgid "Another import batch is running. Try again in a moment."
 msgstr "Выполняется другой пакет импорта. Повторите попытку чуть позже."
 
@@ -3239,18 +3300,38 @@ msgstr "Основные"
 msgid "Appearance → Customize → WooCommerce → Store Notice"
 msgstr "Внешний вид → Настроить → WooCommerce → Уведомление магазина"
 
+#: includes/integrations/woocommerce/class-toggle.php:312
+msgid "DeVorbaWP found WooCommerce. Turn on shop translation?"
+msgstr "DeVorbaWP нашёл WooCommerce. Включить перевод магазина?"
+
+#: includes/integrations/woocommerce/class-toggle.php:313
+msgid "Turn on"
+msgstr "Включить"
+
+#: includes/integrations/woocommerce/class-toggle.php:314
+msgid "Not now"
+msgstr "Не сейчас"
+
+#: includes/integrations/woocommerce/class-toggle.php:315
+msgid "You can change this later in DeVorbaWP → Settings → Integrations."
+msgstr "Это можно изменить позже в DeVorbaWP → Настройки → Интеграции."
+
+#: includes/integrations/woocommerce/class-toggle.php:337
+msgid "Shop translation is on. DeVorbaWP prepares the shop in the background."
+msgstr "Перевод магазина включён. DeVorbaWP готовит магазин в фоновом режиме."
+
 #. translators: %d: number of products not listed.
-#: includes/integrations/woocommerce/class-upgrade.php:838
+#: includes/integrations/woocommerce/class-upgrade.php:904
 #, php-format
 msgid "and %d more"
 msgstr "и ещё %d"
 
-#: includes/integrations/woocommerce/class-upgrade.php:856
+#: includes/integrations/woocommerce/class-upgrade.php:922
 msgid "DeVorbaWP aligned the stock of your translated products."
 msgstr "DeVorbaWP выровнял запасы ваших переведённых товаров."
 
 #. translators: %d: number of products and variations.
-#: includes/integrations/woocommerce/class-upgrade.php:860
+#: includes/integrations/woocommerce/class-upgrade.php:926
 #, php-format
 msgid ""
 "The stock of %d product or variation was different in its translations. Each "
@@ -3278,7 +3359,7 @@ msgstr[2] ""
 "складе. Проверьте их и при необходимости исправьте вручную; старые значения "
 "сохранены в произвольном поле _devorba_stock_before_align."
 
-#: includes/integrations/woocommerce/class-upgrade.php:867
+#: includes/integrations/woocommerce/class-upgrade.php:933
 msgid ""
 "Some translated products have variations that match no variation of the "
 "original product. They were left as they are, with a stock of their own: "
@@ -3483,7 +3564,7 @@ msgstr "Перенесено из WPML %s."
 msgid "See the report"
 msgstr "Посмотреть отчёт"
 
-#: src/admin/screens/overview.js:258 src/admin/screens/settings.js:270
+#: src/admin/screens/overview.js:258 src/admin/screens/settings.js:308
 msgid "Loading…"
 msgstr "Загрузка…"
 
@@ -3496,52 +3577,52 @@ msgstr ""
 msgid "How far the translation of the site has come, and what is left to do."
 msgstr "Насколько продвинулся перевод сайта и что ещё осталось сделать."
 
-#: src/admin/screens/settings.js:75
+#: src/admin/screens/settings.js:98
 msgid "Settings sections"
 msgstr "Разделы настроек"
 
-#: src/admin/screens/settings.js:237
+#: src/admin/screens/settings.js:275
 msgid "Settings saved."
 msgstr "Настройки сохранены."
 
-#: src/admin/screens/settings.js:244
+#: src/admin/screens/settings.js:282
 msgid "The settings could not be saved. Check your connection and try again."
 msgstr ""
 "Не удалось сохранить настройки. Проверьте подключение и попробуйте снова."
 
-#: src/admin/screens/settings.js:259
+#: src/admin/screens/settings.js:297
 msgid "The settings could not be loaded. Reload the page to try again."
 msgstr ""
 "Не удалось загрузить настройки. Перезагрузите страницу, чтобы попробовать "
 "снова."
 
-#: src/admin/screens/settings.js:289
+#: src/admin/screens/settings.js:329
 msgid "You have unsaved changes."
 msgstr "У вас есть несохранённые изменения."
 
-#: src/admin/screens/settings.js:302
+#: src/admin/screens/settings.js:342
 msgid "Discard changes"
 msgstr "Отменить изменения"
 
-#: src/admin/screens/settings.js:310
+#: src/admin/screens/settings.js:350
 msgid "Save changes"
 msgstr "Сохранить изменения"
 
-#: src/admin/screens/settings.js:344
+#: src/admin/screens/settings.js:384
 msgid "Leave without saving"
 msgstr "Уйти без сохранения"
 
-#: src/admin/screens/settings.js:348
+#: src/admin/screens/settings.js:388
 msgid "Stay"
 msgstr "Остаться"
 
 #. translators: 1: a settings section, 2: another settings section.
-#: src/admin/screens/settings.js:353
+#: src/admin/screens/settings.js:393
 msgid "You have unsaved changes in %1$s. Open %2$s without saving them?"
 msgstr ""
 "В разделе «%1$s» есть несохранённые изменения. Открыть «%2$s» без сохранения?"
 
-#: src/admin/screens/settings.js:369
+#: src/admin/screens/settings.js:409
 msgid "Languages, translatable content and how the site switches between them."
 msgstr "Языки, переводимое содержимое и то, как сайт переключается между ними."
 
@@ -3937,7 +4018,7 @@ msgstr ""
 "Перемещение любой версии записи в корзину, её восстановление или "
 "окончательное удаление делает то же самое со всеми её переводами."
 
-#: src/admin/settings/advanced.js:308 src/admin/settings/content.js:484
+#: src/admin/settings/advanced.js:308 src/admin/settings/content.js:496
 msgid "WooCommerce"
 msgstr "WooCommerce"
 
@@ -3999,50 +4080,50 @@ msgstr ""
 msgid "It follows %s: translated when they are translated."
 msgstr "Следует за «%s»: переводится, когда переводятся они."
 
-#: src/admin/settings/content.js:272
+#: src/admin/settings/content.js:280
 msgid "It follows that file."
 msgstr "Следует этому файлу."
 
-#: src/admin/settings/content.js:276
+#: src/admin/settings/content.js:284
 msgid "This setting agrees with it."
 msgstr "Эта настройка с ним совпадает."
 
-#: src/admin/settings/content.js:277
+#: src/admin/settings/content.js:285
 msgid "This setting overrides it."
 msgstr "Эта настройка его переопределяет."
 
-#: src/admin/settings/content.js:280
+#: src/admin/settings/content.js:288
 msgid "Translated: each item can have a version in every language."
 msgstr "Переводится: у каждого элемента может быть версия на каждом языке."
 
-#: src/admin/settings/content.js:285
+#: src/admin/settings/content.js:293
 msgid "Not translated: its items are the same in every language."
 msgstr "Не переводится: его элементы одинаковы на всех языках."
 
 #. translators: %s: a post type or taxonomy name.
-#: src/admin/settings/content.js:332
+#: src/admin/settings/content.js:340
 msgid "Override the configuration for %s"
 msgstr "Переопределить конфигурацию для %s"
 
 #. translators: %s: a post type or taxonomy name.
-#: src/admin/settings/content.js:340
+#: src/admin/settings/content.js:348
 msgid "Follow the configuration for %s"
 msgstr "Следовать конфигурации для %s"
 
-#: src/admin/settings/content.js:356
+#: src/admin/settings/content.js:364
 msgid "Override the configuration"
 msgstr "Переопределить конфигурацию"
 
-#: src/admin/settings/content.js:357
+#: src/admin/settings/content.js:365
 msgid "Follow the configuration"
 msgstr "Следовать конфигурации"
 
-#: src/admin/settings/content.js:362
+#: src/admin/settings/content.js:370
 msgid "Translated URL slug"
 msgstr "Переведённый слаг в URL"
 
 #. translators: %s: a post type or taxonomy slug.
-#: src/admin/settings/content.js:366
+#: src/admin/settings/content.js:374
 msgid ""
 "The part of the address that names this type, “%s” in the default language. "
 "Leave it empty to keep the same slug."
@@ -4051,27 +4132,27 @@ msgstr ""
 "Оставьте пустым, чтобы сохранить тот же слаг."
 
 #. translators: 1: a post type or taxonomy name, 2: a language name.
-#: src/admin/settings/content.js:395
+#: src/admin/settings/content.js:403
 msgid "Slug of %1$s in %2$s"
 msgstr "Слаг для %1$s на языке «%2$s»"
 
-#: src/admin/settings/content.js:462
+#: src/admin/settings/content.js:470
 msgid "Content types"
 msgstr "Типы содержимого"
 
-#: src/admin/settings/content.js:463
+#: src/admin/settings/content.js:471
 msgid "Pages, posts and the types added by the theme or plugins."
 msgstr "Страницы, записи и типы, добавленные темой или плагинами."
 
-#: src/admin/settings/content.js:473
+#: src/admin/settings/content.js:483
 msgid "Taxonomies"
 msgstr "Таксономии"
 
-#: src/admin/settings/content.js:474
+#: src/admin/settings/content.js:484
 msgid "Categories, tags and the other ways of grouping content."
 msgstr "Рубрики, метки и другие способы группировки содержимого."
 
-#: src/admin/settings/content.js:485
+#: src/admin/settings/content.js:497
 msgid ""
 "Products, their categories, tags and attributes. Variations follow their "
 "product; shipping classes and coupons are the same in every language."
@@ -4079,7 +4160,7 @@ msgstr ""
 "Товары, их категории, метки и атрибуты. Вариации следуют за своим товаром; "
 "классы доставки и купоны одинаковы на всех языках."
 
-#: src/admin/settings/content.js:498
+#: src/admin/settings/content.js:510
 msgid ""
 "Turn on translation for what should have a version in each language. What is "
 "not translated is the same in every language."
@@ -4087,11 +4168,19 @@ msgstr ""
 "Включите перевод для того, что должно иметь версию на каждом языке. То, что "
 "не переводится, одинаково на всех языках."
 
-#: src/admin/settings/content.js:540
+#: src/admin/settings/content.js:517
+msgid ""
+"Shop content is translated when WooCommerce translation is on (Settings → "
+"Integrations)."
+msgstr ""
+"Содержимое магазина переводится, когда включён перевод WooCommerce "
+"(Настройки → Интеграции)."
+
+#: src/admin/settings/content.js:560
 msgid "Content"
 msgstr "Материалы"
 
-#: src/admin/settings/content.js:542
+#: src/admin/settings/content.js:562
 msgid ""
 "Which content types and taxonomies are translated, and their translated URL "
 "slugs."
@@ -4240,6 +4329,53 @@ msgid ""
 msgstr ""
 "Что переводы делают с произвольными полями и полями ACF: копируют, переводят "
 "или пропускают."
+
+#: src/admin/settings/integrations.js:80
+msgid "Translate the WooCommerce shop"
+msgstr "Переводить магазин WooCommerce"
+
+#: src/admin/settings/integrations.js:84
+msgid ""
+"Products, categories, attributes, cart, checkout and emails in every "
+"language. Off: the shop stays in one language and DeVorbaWP loads none of "
+"its shop code."
+msgstr ""
+"Товары, категории, атрибуты, корзина, оформление заказа и письма на каждом "
+"языке. Выключено: магазин остаётся на одном языке, и DeVorbaWP не загружает "
+"никакого кода для магазина."
+
+#: src/admin/settings/integrations.js:106
+msgid "Turn off"
+msgstr "Выключить"
+
+#. translators: %d: number of translated shop items (products, categories, attributes).
+#: src/admin/settings/integrations.js:112
+msgid ""
+"%d translated shop item will stay saved, but products of every language will "
+"show together in the shop until you turn this back on."
+msgid_plural ""
+"%d translated shop items will stay saved, but products of every language "
+"will show together in the shop until you turn this back on."
+msgstr[0] ""
+"%d переведённый элемент магазина останется сохранённым, но товары всех "
+"языков будут показываться в магазине вместе, пока вы не включите перевод "
+"снова."
+msgstr[1] ""
+"%d переведённых элемента магазина останутся сохранёнными, но товары всех "
+"языков будут показываться в магазине вместе, пока вы не включите перевод "
+"снова."
+msgstr[2] ""
+"%d переведённых элементов магазина останутся сохранёнными, но товары всех "
+"языков будут показываться в магазине вместе, пока вы не включите перевод "
+"снова."
+
+#: src/admin/settings/integrations.js:134
+msgid "Integrations"
+msgstr "Интеграции"
+
+#: src/admin/settings/integrations.js:136
+msgid "Translation of other plugins, such as a WooCommerce shop."
+msgstr "Перевод других плагинов, например магазина WooCommerce."
 
 #: src/admin/settings/language-packs.js:38
 msgid "The translations could not be installed. Try again later."

@@ -134,7 +134,7 @@ function test_settings_roundtrip_every_section_keeps_values() {
 	devorba_assert_eq( $r->get_status(), 200, 'GET /settings' );
 	$data = $r->get_data();
 	devorba_assert_eq( $data['settings'] ?? null, $before, 'GET returns Settings::get()' );
-	devorba_assert_eq( array_keys( $data['schema'] ?? array() ), array( 'languages', 'content', 'fields', 'sync', 'switcher', 'advanced' ), 'one schema entry per section' );
+	devorba_assert_eq( array_keys( $data['schema'] ?? array() ), array( 'languages', 'content', 'fields', 'sync', 'integrations', 'switcher', 'advanced' ), 'one schema entry per section' );
 	foreach ( array( 'languages', 'postTypes', 'taxonomies', 'fields' ) as $key ) {
 		devorba_assert( isset( $data['catalog'][ $key ] ), 'catalog has ' . $key );
 	}

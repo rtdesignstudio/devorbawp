@@ -2,11 +2,14 @@
 # WooCommerce speed check (spec §7): SQL queries and server time of the shop pages, before (a git
 # ref, e.g. the v0.6.0 tag) and after (this checkout), on the latest end-to-end site with
 # WooCommerce (bin/e2e-site.sh, content of tests/e2e/setup.php), object cache off.
-#   bin/woo-perf.sh [<ref>] [--runs N]
+#   bin/woo-perf.sh [<ref>] [--runs N] [--switch off]
 # Without <ref> it measures this checkout; with one it measures that ref (a git worktree in
 # .dev/perf-<ref>, created once) and this checkout, then prints both side by side. Each version
 # gets a freshly seeded site (the content is always made by this checkout's setup), with the
 # product types set translatable in the settings so the older version treats them the same.
+# This checkout runs with the WooCommerce switch on (0.8.0; bin/e2e-site.sh turns it on); with
+# --switch off it is measured with the switch off instead (label branch-off): the shop in one
+# language, as a site that never turned shop translation on.
 #
 # Pages, each in ro and en, requested once to warm up, then N times (5 by default):
 #   shop, category, simple product, variable product, cart and checkout (2 items in the cart),
@@ -22,10 +25,12 @@ cd "$(dirname "$0")/.."
 ROOT="$(pwd)"
 REF=""
 RUNS=5
+SWITCH=on
 while [ $# -gt 0 ]; do
 	case "$1" in
 		--runs) RUNS="$2"; shift 2 ;;
-		-*) echo "Usage: bin/woo-perf.sh [<ref>] [--runs N]" >&2; exit 1 ;;
+		--switch) SWITCH="$2"; shift 2 ;;
+		-*) echo "Usage: bin/woo-perf.sh [<ref>] [--runs N] [--switch off]" >&2; exit 1 ;;
 		*) REF="$1"; shift ;;
 	esac
 done
@@ -43,6 +48,8 @@ wpc() { "$PHP_BIN" "$(command -v wp)" --path="$WP_PATH" "$@"; }
 cleanup() {
 	[ -n "$SERVER_PID" ] && kill "$SERVER_PID" 2>/dev/null || true
 	rm -f "$MU"
+	# The switch on again (the end-to-end tests need it on).
+	[ "$SWITCH" = off ] && { wpc devorba integration woocommerce on >/dev/null 2>&1 || true; }
 	# The site always ends up on this checkout again.
 	if [ -L "$LINK" ] && [ "$(readlink "$LINK")" != "$ROOT" ]; then
 		rm "$LINK" && ln -s "$ROOT" "$LINK"
@@ -83,6 +90,8 @@ measure() {
 	' >/dev/null
 	if [ "$plugin" != "$ROOT" ]; then
 		rm "$LINK" && ln -s "$plugin" "$LINK"
+	elif [ "$SWITCH" = off ]; then
+		wpc devorba integration woocommerce off --yes >/dev/null
 	fi
 	cat > "$MU" <<'PHP'
 <?php
@@ -217,8 +226,10 @@ if [ -n "$REF" ]; then
 	measure "$REF" "$WORKTREE"
 	labels+=( "$REF" )
 fi
-measure branch "$ROOT"
-labels+=( branch )
+BRANCH=branch
+[ "$SWITCH" = off ] && BRANCH=branch-off
+measure "$BRANCH" "$ROOT"
+labels+=( "$BRANCH" )
 
 # The table (Markdown): queries and median server time per page, and the difference.
 "$PHP_BIN" -r '

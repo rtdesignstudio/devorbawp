@@ -208,6 +208,10 @@ class Engine {
 			array(
 				'exists'   => null !== $settings,
 				'settings' => $settings,
+				// The stock alignment marker: the import resets it (Upgrade::after_import()); a cancel
+				// that leaves the WooCommerce switch off puts it back.
+				'aligned'  => get_option( \DeVorba\Integrations\Woocommerce\Upgrade::ALIGNED, false ),
+				'was_off'  => get_option( \DeVorba\Integrations\Woocommerce\Toggle::WAS_OFF, false ),
 				'taken'    => time(),
 			),
 			false
@@ -281,6 +285,8 @@ class Engine {
 				$next[ $key ] = $state[ $key ];
 			}
 			$next['error'] = '';
+			// Engine-owned too: whether enable_shop() already ran (after the translations step).
+			$next['shop'] = ! empty( $state['shop'] );
 			if ( ! empty( $next['step_complete'] ) ) {
 				$index          = array_search( $step, self::STEPS, true );
 				$following      = false === $index ? null : ( self::STEPS[ $index + 1 ] ?? null );
@@ -289,6 +295,11 @@ class Engine {
 				$next['done']   = null === $following;
 				/* translators: %s: step name. */
 				$next = self::log( $next, sprintf( __( 'Step %s complete.', 'devorba' ), $step ) );
+			}
+			if ( 'translations' === $step && ! empty( $next['step_complete'] ) ) {
+				// The shop items are translatable from here on, so the verification samples them.
+				self::enable_shop();
+				$next['shop'] = true;
 			}
 			unset( $next['step_complete'] );
 			if ( $next['done'] ) {
@@ -347,13 +358,42 @@ class Engine {
 			}
 			$snapshot = get_option( self::SNAPSHOT, false );
 			if ( is_array( $snapshot ) ) {
+				// Restoring the settings may turn the WooCommerce switch off again (the import turned
+				// it on): not a "no" to the offer to turn it on.
+				$dismissed = get_option( \DeVorba\Integrations\Woocommerce\Toggle::DISMISSED, false );
 				if ( ! empty( $snapshot['exists'] ) ) {
 					update_option( Settings::OPTION, $snapshot['settings'] );
 				} else {
 					delete_option( Settings::OPTION );
 				}
+				if ( false === $dismissed ) {
+					delete_option( \DeVorba\Integrations\Woocommerce\Toggle::DISMISSED );
+				}
 				Settings::flush_cache();
-				Router::flush();
+				if ( ! \DeVorba\Integrations\Woocommerce\Toggle::enabled() ) {
+					// Back off: the shop work the import queued must not run when the switch is turned
+					// on later (on_enabled() queues it again), and the alignment marker is as before.
+					delete_option( \DeVorba\Integrations\Woocommerce\Upgrade::PENDING );
+					if ( array_key_exists( 'was_off', $snapshot ) ) {
+						// Turning the switch off again marked it for a resync: as before the import.
+						if ( false === $snapshot['was_off'] ) {
+							delete_option( \DeVorba\Integrations\Woocommerce\Toggle::WAS_OFF );
+						} else {
+							update_option( \DeVorba\Integrations\Woocommerce\Toggle::WAS_OFF, $snapshot['was_off'], false );
+						}
+					}
+					if ( array_key_exists( 'aligned', $snapshot ) ) {
+						if ( false === $snapshot['aligned'] ) {
+							delete_option( \DeVorba\Integrations\Woocommerce\Upgrade::ALIGNED );
+						} else {
+							update_option( \DeVorba\Integrations\Woocommerce\Upgrade::ALIGNED, $snapshot['aligned'], false );
+						}
+					}
+				}
+				// Dropped, not rebuilt here: the restored settings may turn the WooCommerce
+				// integration off (or on), and it is loaded (or not) at boot, so only the next request
+				// builds the rules with the right routes.
+				delete_option( 'rewrite_rules' );
 				Context::reset();
 			}
 			$this->empty_tables();
@@ -369,6 +409,21 @@ class Engine {
 	}
 
 	/**
+	 * WooCommerce: a site with translated products (WooCommerce Multilingual) keeps its shop
+	 * translated, so the switch is turned on (which queues the shop migration): align the stock of
+	 * the imported groups, create the missing variations of the translations and recount the
+	 * reviews, in the background (queued only; Upgrade::maybe_run() waits for the import to end).
+	 * after_import() first: it resets the alignment marker, so that turning the switch on queues the
+	 * old-site tasks too (also when WooCommerce is inactive now).
+	 */
+	private static function enable_shop(): void {
+		\DeVorba\Integrations\Woocommerce\Upgrade::after_import();
+		if ( \DeVorba\Integrations\Woocommerce\Toggle::translated_count() > 0 ) {
+			\DeVorba\Integrations\Woocommerce\Toggle::set( true );
+		}
+	}
+
+	/**
 	 * Finish the import (called with the done state, before it is saved): caches, rewrite
 	 * rules, maintenance off, report, the site strings (after the verification counted the
 	 * imported ones), then the migration marker, so that a failure before the end leaves the site
@@ -380,9 +435,12 @@ class Engine {
 		Maintenance::off();
 		update_option( self::REPORT, Verify::build_report( $state ), false );
 		self::register_site_strings();
-		// WooCommerce: align the stock of the imported groups, create the missing variations of
-		// the translations and recount the reviews, in the background (queued only).
-		\DeVorba\Integrations\Woocommerce\Upgrade::after_import();
+		// Done when the translations step finished; here only for an import whose translations
+		// step ended under an older version (no 'shop' flag). Not twice: after_import() would drop
+		// the alignment marker and the cursors of work already queued again.
+		if ( empty( $state['shop'] ) ) {
+			self::enable_shop();
+		}
 		update_option( Checks::MIGRATED_OPTION, time() );
 		delete_option( self::SNAPSHOT );
 		delete_option( self::ACTIVE );

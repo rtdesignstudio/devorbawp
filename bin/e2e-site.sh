@@ -145,6 +145,8 @@ if [ -n "$WC_SOURCE" ]; then
 	# "coming soon" otherwise).
 	wpc transient delete _wc_activation_redirect >/dev/null
 	wpc option update woocommerce_coming_soon no >/dev/null
+	# The shop translation (off by default since 0.8.0), so woo.spec.js runs on a translated shop.
+	wpc devorba integration woocommerce on >/dev/null
 	# WooCommerce's own notice on its first request after the install (its cron schedules are
 	# translated at plugins_loaded); anything else logged still fails the setup below.
 	LOG="$WP_PATH/wp-content/debug.log"
