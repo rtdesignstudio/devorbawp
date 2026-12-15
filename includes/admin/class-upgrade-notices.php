@@ -10,6 +10,7 @@
 
 namespace DeVorba\Admin;
 
+use DeVorba\Installer;
 use DeVorba\Plugin;
 
 defined( 'ABSPATH' ) || exit;
@@ -22,6 +23,108 @@ class UpgradeNotices {
 		add_action( 'admin_notices', array( __CLASS__, 'options_fallback' ) );
 		add_action( 'admin_post_' . self::DISMISS_ACTION, array( __CLASS__, 'dismiss_options_fallback' ) );
 		add_action( 'admin_notices', array( __CLASS__, 'rescan' ) );
+		add_action( 'admin_notices', array( __CLASS__, 'collation' ) );
+		add_action( 'admin_post_' . self::ALIGN_ACTION, array( __CLASS__, 'align_collation' ) );
+	}
+
+	const ALIGN_ACTION = 'devorba_align_collation';
+
+	/**
+	 * Who may see the collation notice and convert the table: on multisite the database is
+	 * shared, so only a super admin.
+	 */
+	public static function can_align(): bool {
+		return is_multisite() ? is_super_admin() : current_user_can( 'manage_options' );
+	}
+
+	/**
+	 * The stored collation check (Installer::collation_state()). Fine: probed again only when it
+	 * is older than Installer::COLLATION_TTL (or never ran), so an ordinary admin screen reads the
+	 * autoloaded state, with no query and no write.
+	 */
+	public static function collation_state(): array {
+		$state = Installer::collation_state();
+		if ( 'ok' !== $state['kind'] ) {
+			// While there is a problem, every screen probes the joins again (two queries that read
+			// no rows), so the notice goes as soon as it is fixed; the full check, and a write, only
+			// when the result changed.
+			return Installer::collation_problem() === $state['problem'] ? $state : Installer::check_collation();
+		}
+		if ( $state['checked'] > time() - Installer::COLLATION_TTL ) {
+			return $state;
+		}
+		return Installer::check_collation();
+	}
+
+	/**
+	 * Every admin screen, for administrators (super admins on multisite): the language joins
+	 * fail, so translated content is not found and its pages answer 404; or the last conversion
+	 * failed. A button (POST, nonce) converts the translations table when that fixes it.
+	 */
+	public static function collation(): void {
+		if ( ! self::can_align() ) {
+			return;
+		}
+		$state = self::collation_state();
+		if ( 'ok' === $state['kind'] && '' === $state['failed'] ) {
+			return;
+		}
+		global $wpdb;
+		echo '<div class="notice notice-error devorba-collation-notice"><p>';
+		if ( 'collation' === $state['kind'] ) {
+			echo '<strong>' . esc_html__( 'DeVorbaWP cannot find translated content: its database tables use another collation than the WordPress tables.', 'devorba' ) . '</strong> '
+				/* translators: %s: database error. */
+				. esc_html( sprintf( __( 'Translated pages may answer 404 until this is fixed. Database error: %s', 'devorba' ), $state['problem'] ) );
+		} elseif ( 'other' === $state['kind'] ) {
+			/* translators: %s: database error. */
+			echo esc_html( sprintf( __( 'A database check of DeVorbaWP failed: %s', 'devorba' ), $state['problem'] ) );
+		}
+		if ( '' !== $state['failed'] ) {
+			/* translators: %s: database error. */
+			echo ' ' . esc_html( sprintf( __( 'The conversion failed: %s', 'devorba' ), $state['failed'] ) );
+		}
+		echo '</p>';
+		if ( $state['core_split'] ) {
+			echo '<p>' . esc_html(
+				sprintf(
+					/* translators: 1: table name, 2: collation, 3: table name, 4: collation. */
+					__( '%1$s (%2$s) and %3$s (%4$s) use different collations: ask your host to convert the WordPress tables to one collation.', 'devorba' ),
+					$wpdb->posts,
+					$state['core'],
+					$wpdb->term_taxonomy,
+					$state['terms']
+				)
+			) . '</p>';
+		} elseif ( $state['fixable'] ) {
+			echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '"><p>'
+				. '<input type="hidden" name="action" value="' . esc_attr( self::ALIGN_ACTION ) . '" />';
+			wp_nonce_field( self::ALIGN_ACTION );
+			echo '<button type="submit" class="button button-primary">'
+				/* translators: %s: collation name. */
+				. esc_html( sprintf( __( 'Convert the DeVorbaWP tables to %s', 'devorba' ), $state['core'] ) )
+				. '</button></p></form>';
+		}
+		echo '</div>';
+	}
+
+	/**
+	 * admin-post (POST): convert the translations table, then go back. The result (or the
+	 * failure) is in the stored state the notice shows.
+	 *
+	 * @param bool $redirect Redirect back (false in tests).
+	 */
+	public static function align_collation( $redirect = true ): void {
+		if ( ! self::can_align() ) {
+			wp_die( esc_html__( 'Sorry, you are not allowed to do that.', 'devorba' ), 403 );
+		}
+		if ( false !== $redirect ) {
+			check_admin_referer( self::ALIGN_ACTION );
+		}
+		Installer::align_collation();
+		if ( false !== $redirect ) {
+			wp_safe_redirect( wp_get_referer() ? wp_get_referer() : admin_url( 'admin.php?page=devorba' ) );
+			exit;
+		}
 	}
 
 	/**

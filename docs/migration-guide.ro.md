@@ -26,6 +26,9 @@ Adevărul tehnic, ca să nu te sperii degeaba și nici să nu te liniștești pr
 - Un site simplu. Multisite e refuzat (atât importul, cât și ștergerea datelor WPML).
 - Cel puțin 128 MB de memorie PHP și cel puțin 20 de secunde de timp de execuție pe cerere
   (pentru importul din admin contează valorile serverului web).
+- Tabele DeVorbaWP care se pot compara cu tabelele WordPress (aceeași colaționare; vezi
+  [Probleme](#probleme-paginile-traduse-răspund-cu-404-colaționarea-bazei-de-date)). Importul
+  convertește singur tabelele DeVorbaWP când pornește; simularea (dry run) doar avertizează.
 
 Verificările dinainte de import testează tot ce e mai sus. Când una eșuează, importul nu
 pornește: nu se migrează niciodată pe jumătate.
@@ -113,8 +116,12 @@ SEO, Rank Math) sau `sitemap.xml`; indexurile de sitemap sunt urmate doar pe ace
 avertisment îți spune când lista poate fi parțială (s-a atins o limită sau un sitemap a eșuat).
 
 La verificare, URL-urile se compară după cale și query (schema, host-ul, slash-ul final și
-codificarea procentuală sunt ignorate), așa că o listă capturată pe site-ul live poate fi
-verificată pe o copie aflată la altă adresă.
+codificarea procentuală sunt ignorate; URL-urile cu caractere non-ASCII necodificate, de exemplu
+chirilice, merg și ele), așa că o listă capturată pe site-ul live poate fi verificată pe o copie
+aflată la altă adresă. Prima linie a fișierului (`# home: <url>`) numește adresa principală a
+site-ului capturat: folderul ei e înlocuit cu folderul site-ului verificat, așa că un site dintr-un
+subfolder (`/site-vechi/`) poate fi verificat pe o copie aflată în alt folder sau la rădăcină.
+Păstrează linia asta când editezi fișierul; fără ea, e recunoscut doar folderul site-ului curent.
 
 ## 4. Importul
 
@@ -236,10 +243,13 @@ progres și jurnalul, iar la final afișează raportul. Coduri de ieșire:
 - `2`: importul s-a încheiat, dar verificarea a găsit probleme: citește raportul.
 
 Un import întrerupt (terminal închis, o cădere) se reia rulând din nou aceeași comandă, fără
-`--reset`. Nimic nu se dublează: fiecare scriere e un upsert, iar poziția avansează doar după ce
+`--reset`. Dă din nou `--compare-urls` când reiei: lista e preluată cât timp verificarea n-a
+început (mai târziu, comanda o refuză cu un mesaj). Nimic nu se dublează: fiecare scriere e un upsert, iar poziția avansează doar după ce
 un lot reușește. Un lock împiedică rularea simultană a două loturi (inclusiv din admin și din
 CLI); expiră după cinci minute fără activitate. Ca să anulezi un import în desfășurare, folosește
-butonul **Anulează importul** din ecranul de admin.
+butonul **Anulează importul** din ecranul de admin. Un import anulat lasă site-ul nemigrat. Cât
+timp un lot ține lock-ul (sau timp de 5 minute după ce un lot s-a oprit brusc, de exemplu un
+proces omorât), anularea îți cere să încerci din nou în cel mult 5 minute.
 
 ### Din admin
 
@@ -304,7 +314,17 @@ găsit probleme.` (în engleză: `Verification: passed.` / `Verification: proble
   importul (o fac la fiecare cerere) apar ca texte în plus (informativ, nu pică verificarea).
 - **URL-urile care răspund cu 200:** până la 50 de elemente publicate alese aleatoriu pe fiecare
   limbă (articole, pagini, termeni) sunt cerute pe acest site. Fiecare trebuie să răspundă el
-  însuși cu 200; un URL canonic care redirecționează apare în listă cu codul lui.
+  însuși cu 200; un URL canonic care redirecționează apare în listă cu codul lui. O limbă care
+  are elemente publicate, dar din care nu iese niciun URL de verificat, e marcată ca neverificată
+  și pică verificarea.
+- **Erorile bazei de date din timpul verificării:** orice interogare a verificării care a eșuat,
+  cu mesajul bazei de date. Orice eroare pică verificarea (o interogare eșuată nu întoarce
+  rânduri, ceea ce nu trebuie să treacă drept „nimic de verificat”).
+- O listă de URL-uri dată, dar necomparată (sau comparată doar în parte), apare în raport și
+  pică verificarea. O listă sau o stare a importului pe care baza de date refuză să le salveze
+  oprește importul cu eroarea bazei de date, în loc să meargă mai departe fără ele.
+- **Erorile bazei de date venite din alt cod** (de exemplu, alt plugin) apar și ele, dar nu pică
+  verificarea.
 - Cu o listă de URL-uri de la `capture-urls`:
   - **Lipsă (404/410):** URL-uri ale site-ului vechi care nu mai există. Asta costă SEO: rezolvă-le
     pe fiecare (un slug, o legătură de traducere lipsă, o redirecționare);
@@ -314,8 +334,43 @@ găsit probleme.` (în engleză: `Verification: passed.` / `Verification: proble
   - **În sitemap acum, dar nu și în listă:** URL-uri noi. Informativ.
 - **Jurnalul:** ultimele operații.
 
-Verificarea trece când numerele legăturilor și ale textelor se potrivesc, fiecare URL din
-eșantion răspunde cu 200 și niciun URL din listă nu lipsește și nu răspunde cu alt cod.
+Verificarea trece când numerele legăturilor și ale textelor se potrivesc, nicio interogare a
+bazei de date n-a eșuat, fiecare limbă cu elemente publicate are un eșantion și fiecare URL din
+eșantion răspunde cu 200, iar lista de URL-uri (când e dată) a fost comparată toată, fără URL-uri
+lipsă sau cu alt cod.
+
+### Probleme: paginile traduse răspund cu 404 (colaționarea bazei de date)
+
+Pe un site vechi, tabelele WordPress pot folosi altă colaționare decât cea pe care WordPress o
+folosește azi pentru tabele noi (de exemplu `utf8mb4_unicode_ci`, în timp ce tabelele noi primesc
+`utf8mb4_unicode_520_ci`). Înainte de 0.8.2, DeVorbaWP își crea tabelele cu cea nouă, iar MySQL
+refuză să compare două colaționări ale aceluiași set de caractere: fiecare interogare de limbă
+eșua cu `Illegal mix of collations ... for operation '='`, nu se găsea nimic, iar articolele,
+paginile și termenii traduși răspundeau cu 404 (pe majoritatea paginilor, și în limba implicită).
+
+De la 0.8.2, DeVorbaWP își creează tabelele în colaționarea lui `wp_posts`. După actualizare,
+tabelul existent al traducerilor (singurul tabel DeVorbaWP unit cu tabelele WordPress) e convertit
+o dată la acea colaționare: de primul ecran de admin, de **orice comandă WP-CLI** (chiar și
+`wp option get home`) sau de WP-Cron, pe care actualizarea îl programează când a rulat într-o
+cerere a unui vizitator. O cerere a unui vizitator îl convertește ea însăși doar când interogările
+de limbă chiar eșuează acolo (ca un site al cărui cron nu rulează să nu rămână stricat). Conversia
+rulează sub un lock, așa că două cereri nu convertesc niciodată în același timp. Și importul îl convertește când pornește, după
+confirmare (simularea o arată ca avertisment). Dacă conversia nu rezolvă problema, de exemplu
+pentru că `wp_posts` și `wp_term_taxonomy` au chiar ele colaționări diferite sau pentru că
+utilizatorul bazei de date nu are voie să facă `ALTER`, importul e blocat, iar o notificare în
+admin arată eroarea bazei de date; notificarea are și un buton care convertește tabelul. Când
+tabelele WordPress diferă între ele, convertește-le la o singură colaționare (cere ajutorul
+furnizorului de găzduire), apoi rulează importul.
+
+Ca să vezi colaționările sau să convertești din WP-CLI:
+
+```
+wp devorba collation
+wp devorba collation --fix
+```
+
+După conversie, **golește cache-ul paginilor** (pluginul de cache, cache-ul serverului sau al
+CDN-ului): paginile puse în cache cât timp interogările eșuau sunt tot cele cu 404.
 
 ## 6. Teme și pluginuri care folosesc cod WPML
 

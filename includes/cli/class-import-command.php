@@ -184,6 +184,8 @@ class ImportCommand {
 				$out['message'] = __( 'An import is in progress: run the command again without --reset to resume it, or cancel it.', 'devorba' );
 				return $out;
 			}
+			// Not converted here: the collation of the translations table is aligned after the
+			// confirmation (a resume needs none), see align_collation().
 			$checks = Checks::run( array( 'reset' => $reset ) );
 			$out['checks'] = $checks;
 			if ( isset( $hooks['checks'] ) ) {
@@ -193,21 +195,32 @@ class ImportCommand {
 				$out['message'] = self::blocking_message( $checks );
 				return $out;
 			}
-			if ( ! $resume ) {
-				$compare = array();
-				if ( isset( $a['compare-urls'] ) && '' !== (string) $a['compare-urls'] ) {
-					$compare = self::read_url_file( (string) $a['compare-urls'] );
-					if ( null === $compare ) {
-						/* translators: %s: file path. */
-						$out['message'] = sprintf( __( 'Cannot read URLs from %s: give a readable file with one URL per line.', 'devorba' ), (string) $a['compare-urls'] );
-						return $out;
-					}
+			$compare = array();
+			if ( isset( $a['compare-urls'] ) && '' !== (string) $a['compare-urls'] ) {
+				$compare = self::read_url_file( (string) $a['compare-urls'] );
+				if ( null === $compare ) {
+					/* translators: %s: file path. */
+					$out['message'] = sprintf( __( 'Cannot read URLs from %s: give a readable file with one URL per line.', 'devorba' ), (string) $a['compare-urls'] );
+					return $out;
 				}
+			}
+			if ( $resume && ! self::align_collation( $out ) ) {
+				return $out;
+			}
+			if ( $resume && array() !== $compare ) {
+				// A resumed import takes the list too (it was ignored before 0.8.2, and the
+				// verification then passed without comparing it).
+				$engine->attach_compare_list( $compare );
+			}
+			if ( ! $resume ) {
 				if ( $reset && isset( $hooks['confirm_reset'] ) ) {
 					$hooks['confirm_reset']();
 				}
 				if ( isset( $hooks['confirm'] ) ) {
 					$hooks['confirm']();
+				}
+				if ( ! self::align_collation( $out ) ) {
+					return $out;
 				}
 				$maintenance = empty( $a['no-maintenance'] ) && ! ( array_key_exists( 'maintenance', $a ) && in_array( $a['maintenance'], array( false, 'false', '0', 0 ), true ) );
 				$opts        = array(
@@ -326,7 +339,9 @@ class ImportCommand {
 			return $out;
 		}
 		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents
-		if ( false === file_put_contents( $file, $r['urls'] ? implode( "\n", $r['urls'] ) . "\n" : '' ) ) {
+		// The first line names the home of the captured site: the import maps its folder to this
+		// site's (a copy in another folder, or at the root).
+		if ( false === file_put_contents( $file, Verify::HOME_HEADER . untrailingslashit( $from ) . "\n" . ( $r['urls'] ? implode( "\n", $r['urls'] ) . "\n" : '' ) ) ) {
 			/* translators: %s: file path. */
 			$out['message'] = sprintf( __( 'Cannot write %s.', 'devorba' ), $file );
 			return $out;
@@ -487,7 +502,25 @@ class ImportCommand {
 			return null;
 		}
 		$urls = Verify::url_lines( $lines );
-		return $urls ? $urls : null;
+		// With the home header of capture-urls, if any.
+		return $urls ? array_merge( Verify::home_header( $lines ), $urls ) : null;
+	}
+
+	/**
+	 * Convert the translations table to the collation of the core tables when it differs (the
+	 * pre-import check only warned). False, with the message in $out, when the joins still fail.
+	 */
+	private static function align_collation( array &$out ): bool {
+		$state = \DeVorba\Installer::align_collation();
+		if ( 'ok' === $state['kind'] ) {
+			return true;
+		}
+		$out['message'] = '' !== $state['failed']
+			/* translators: %s: database error. */
+			? sprintf( __( 'The DeVorbaWP tables could not be converted to the collation of the WordPress tables: %s', 'devorba' ), $state['failed'] )
+			/* translators: %s: database error. */
+			: sprintf( __( 'The language joins fail: %s', 'devorba' ), $state['problem'] );
+		return false;
 	}
 
 	private static function blocking_message( array $checks ): string {

@@ -234,6 +234,10 @@ class Plugin {
 			return;
 		}
 		self::maybe_install();
+		// The schema 8 conversion of the translations table while it is pending (WP-Cron, the next
+		// admin or WP-CLI request, or a front-end request whose joins fail).
+		add_action( 'init', array( Installer::class, 'maybe_align_collation' ), 1 );
+		add_action( Installer::ALIGN_HOOK, array( Installer::class, 'maybe_align_collation' ) );
 		Core\Settings::init();
 		Config\Reader::init();
 		// Before the first read of the config (Strings\Options::init()).
@@ -248,6 +252,7 @@ class Plugin {
 		Cli\CheckUpdatesCommand::register();
 		Cli\IntegrationCommand::register();
 		Cli\ImportCommand::register();
+		Cli\CollationCommand::register();
 		Import\Steps\SettingsStep::register();
 		Import\Steps\TranslationsStep::register();
 		Import\Steps\AcfStep::register();

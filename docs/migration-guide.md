@@ -26,6 +26,9 @@ What is true, so you neither panic nor relax too early:
 - A single site. Multisite is refused (the import and the deletion of the WPML data).
 - At least 128 MB of PHP memory and at least 20 seconds of execution time per request (the web
   server's values matter for an import from the admin).
+- DeVorbaWP tables that compare with the WordPress tables (same collation; see
+  [Troubleshooting](#troubleshooting-translated-pages-answer-404-database-collation)). The import
+  converts the DeVorbaWP tables itself when it starts; the dry run only warns.
 
 The checks before the import test all of the above. When one fails, the import does not start:
 nothing is ever migrated halfway.
@@ -111,7 +114,12 @@ SEO, Rank Math) or `sitemap.xml`, following sitemap indexes on the same host onl
 when the list may be partial (a limit was reached or a sitemap failed).
 
 URLs are later compared by path and query (scheme, host, trailing slash and percent-encoding are
-ignored), so a list captured on the live site can be checked on a copy at another address.
+ignored; URLs with unencoded non-ASCII characters, such as Cyrillic, are fine), so a list
+captured on the live site can be checked on a copy at another address. The first line of the
+file (`# home: <url>`) names the home of the captured site: its folder is replaced by the folder
+of the site being checked, so a site in a sub folder (`/old-site/`) can be checked on a copy in
+another folder or at the root. Keep that line when you edit the file; without it, only this
+site's own folder is recognised.
 
 ## 4. Import
 
@@ -232,10 +240,13 @@ and the log, and prints the report at the end. Exit codes:
 - `2`: the import is finished, but the verification found problems: read the report.
 
 An interrupted import (a closed terminal, a crash) is resumed by running the same command again,
-without `--reset`. Nothing is duplicated: every write is an upsert and the position advances only
+without `--reset`. Give `--compare-urls` again when you resume: the list is taken as long as the
+verification has not started (later, the command refuses it with a message). Nothing is duplicated: every write is an upsert and the position advances only
 after a batch succeeds. A lock keeps two batches from running at the same time (admin and CLI
 included); it expires after five minutes without activity. To cancel an import in progress, use
-the **Cancel the import** button on the admin screen.
+the **Cancel the import** button on the admin screen. A cancelled import leaves the site not
+migrated. While a batch holds the lock (or for 5 minutes after a batch died, for example a killed
+process), the cancel asks you to try again within 5 minutes.
 
 ### From the admin
 
@@ -298,7 +309,16 @@ The report starts with `Verification: passed.` or `Verification: problems found.
   every request) are listed as extra strings (informative, they do not fail the verification).
 - **URLs answering 200:** up to 50 random published items per language (posts, pages, terms)
   are requested on this site. Each must answer 200 itself; a canonical URL that redirects is
-  listed with its code.
+  listed with its code. A language that has published items but yields no URL to check is marked
+  `nothing was checked`, and fails the verification.
+- **Database errors during the verification:** any query of the verification that failed, with
+  the database's message. Any error fails the verification (a failed query returns no rows, which
+  must not pass as "nothing to check").
+- A URL list that was given but not compared (or only in part) is reported and fails the
+  verification. A list or an import state that the database refuses to save stops the import
+  with the database error, instead of going on without it.
+- **Database errors of other code** (another plugin, for example) are listed too, but do not fail
+  the verification.
 - With a URL list from `capture-urls`:
   - **Missing (404/410):** URLs of the old site that are gone. This is what costs SEO: fix each
     one (a slug, a missing translation link, a redirect);
@@ -308,8 +328,41 @@ The report starts with `Verification: passed.` or `Verification: problems found.
   - **In the sitemap now but not in the list:** new URLs. Informative.
 - **Log:** the last operations.
 
-The verification passes when the link and string counts match, every sampled URL answers 200,
-and no listed URL is missing or answers with another code.
+The verification passes when the link and string counts match, no database query failed, every
+language with published items has a sample and every sampled URL answers 200, and the URL list
+(when given) was compared in full, with no URL missing or answering with another code.
+
+### Troubleshooting: translated pages answer 404 (database collation)
+
+On an old site the WordPress tables can use another collation than the one WordPress uses for
+new tables today (for example `utf8mb4_unicode_ci` while new tables get
+`utf8mb4_unicode_520_ci`). Before 0.8.2, DeVorbaWP created its tables with the new one, and MySQL
+refuses to compare two collations of one character set: every language query failed with
+`Illegal mix of collations ... for operation '='`, nothing was found, and translated posts,
+pages and terms answered 404 (the default language too, on most pages).
+
+Since 0.8.2 DeVorbaWP creates its tables in the collation of `wp_posts`. After the update, the
+existing translations table (the only DeVorbaWP table joined with the WordPress tables) is
+converted to that collation once: by the first admin screen, by **any WP-CLI command** (even
+`wp option get home`), or by WP-Cron, which the update schedules when a visitor's request ran it.
+A visitor's request converts it itself only when the language queries really fail there (so a site
+whose cron does not run is not left broken). The conversion runs under a lock, so two requests
+never convert at the same time. An import converts it too when it starts, after the confirmation (the dry run lists it as a
+warning). If the conversion cannot fix it, for example because `wp_posts` and
+`wp_term_taxonomy` themselves use different collations, or because the database user may not
+`ALTER` tables, the import is blocked and an admin notice shows the database error; the notice
+also has a button that converts the table. When the WordPress tables differ among themselves,
+convert them to one collation (ask your host), then run the import.
+
+To see the collations, or convert from WP-CLI:
+
+```
+wp devorba collation
+wp devorba collation --fix
+```
+
+After the conversion, **purge the page cache** (caching plugin, server or CDN cache): pages cached
+while the joins failed are still the 404s.
 
 ## 6. Themes and plugins that use WPML code
 

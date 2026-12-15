@@ -127,6 +127,9 @@ class Engine {
 			'opts'    => array(
 				'batch'       => self::DEFAULT_BATCH,
 				'maintenance' => 0,
+				// URLs of the list captured before the migration: the verification fails when a
+				// list was given and not compared.
+				'compare'     => 0,
 			),
 			'error'   => '',
 		);
@@ -202,6 +205,10 @@ class Engine {
 	 * migrated without its DeVorba data (the deletion of the WPML data needs the marker).
 	 */
 	private function begin( array $opts, bool $restart ): void {
+		// The compare list first: a list the database refuses stops the start before it writes
+		// anything else (never an import that silently skips the comparison).
+		Verify::cleanup();
+		$compare  = Verify::save_compare_list( isset( $opts['compare_urls'] ) && is_array( $opts['compare_urls'] ) ? $opts['compare_urls'] : array() );
 		$settings = get_option( Settings::OPTION, null );
 		update_option(
 			self::SNAPSHOT,
@@ -221,8 +228,6 @@ class Engine {
 			delete_option( self::REPORT );
 		}
 		$this->empty_tables();
-		Verify::cleanup();
-		Verify::save_compare_list( isset( $opts['compare_urls'] ) && is_array( $opts['compare_urls'] ) ? $opts['compare_urls'] : array() );
 		$batch = isset( $opts['batch'] ) ? (int) $opts['batch'] : self::DEFAULT_BATCH;
 		$state = array_replace(
 			self::defaults(),
@@ -232,6 +237,7 @@ class Engine {
 				'opts'    => array(
 					'batch'       => $batch > 0 ? min( $batch, self::MAX_BATCH ) : self::DEFAULT_BATCH,
 					'maintenance' => empty( $opts['maintenance'] ) ? 0 : 1,
+					'compare'     => $compare,
 				),
 			)
 		);
@@ -242,6 +248,33 @@ class Engine {
 			Maintenance::on();
 		} elseif ( $restart ) {
 			Maintenance::off();
+		}
+	}
+
+	/**
+	 * Give the list of URLs captured before the migration to an import in progress (a resumed
+	 * CLI import with --compare-urls), as long as the verification has not queued its URLs yet.
+	 * Returns the URLs kept.
+	 *
+	 * @param string[] $urls
+	 * @throws ImportError not_started, compare_late, locked.
+	 */
+	public function attach_compare_list( array $urls ): int {
+		$this->lock();
+		try {
+			$state = $this->fresh_state();
+			if ( '' === $state['step'] || ! empty( $state['done'] ) ) {
+				throw new ImportError( 'not_started', __( 'No import is in progress.', 'devorba' ) );
+			}
+			if ( 'verify' === $state['step'] && isset( $state[ Verify::PHASE ] ) ) {
+				throw new ImportError( 'compare_late', __( 'The verification of this import already queued its URLs: the list cannot be added now. Check the URLs after the import, or start the import again with the list.', 'devorba' ) );
+			}
+			$kept                     = Verify::save_compare_list( $urls );
+			$state['opts']['compare'] = $kept;
+			$this->save( $state );
+			return $kept;
+		} finally {
+			$this->unlock();
 		}
 	}
 
@@ -318,7 +351,13 @@ class Engine {
 					/* translators: %s: error message. */
 					throw new ImportError( 'finish_failed', sprintf( __( 'Finishing the import failed: %s', 'devorba' ), $e->getMessage() ), $e );
 				}
-				$this->save( $next );
+				try {
+					$this->save( $next );
+				} catch ( ImportError $e ) {
+					// Not marked migrated while the saved state is not done.
+					delete_option( Checks::MIGRATED_OPTION );
+					throw $e;
+				}
 			} else {
 				$this->save( $next );
 				if ( 'verify' === $next['step'] ) {
@@ -338,15 +377,24 @@ class Engine {
 	 * tables the import fills and register the site strings again. WPML data is never touched.
 	 * No-op when nothing was started. Not undone: the devorba_lang key the settings step added to
 	 * widget instances and the devorba_translate key the ACF step added to field settings (both
-	 * read by DeVorbaWP only).
+	 * read by DeVorbaWP only). The site is not migrated afterwards (the marker goes too).
+	 *
+	 * While a batch holds the lock it throws 'locked' with a message to try again; a lock left by
+	 * a batch that died is reclaimed by lock() after LOCK_TTL (5 minutes). The lock is never
+	 * broken here: a live batch would then save its state over the cancel.
 	 *
 	 * @throws ImportError locked, finished.
 	 */
 	public function cancel(): void {
-		if ( '' === $this->fresh_state()['step'] ) {
+		$current = $this->fresh_state();
+		if ( '' === $current['step'] ) {
 			return;
 		}
-		$this->lock();
+		try {
+			$this->lock();
+		} catch ( ImportError $e ) {
+			throw new ImportError( 'locked', __( 'An import batch is running (or stopped less than 5 minutes ago): try the cancel again within 5 minutes.', 'devorba' ), $e );
+		}
 		try {
 			// Read again under the lock: a batch may have finished the import meanwhile.
 			$state = $this->fresh_state();
@@ -398,6 +446,9 @@ class Engine {
 			}
 			$this->empty_tables();
 			Verify::cleanup();
+			// A cancelled import never leaves the site marked migrated (a start removes an older
+			// marker; a finish whose state was not saved may have set it).
+			delete_option( Checks::MIGRATED_OPTION );
 			delete_option( self::SNAPSHOT );
 			delete_option( self::STATE );
 			delete_option( self::ACTIVE );
@@ -433,7 +484,7 @@ class Engine {
 		self::clear_caches();
 		Router::flush();
 		Maintenance::off();
-		update_option( self::REPORT, Verify::build_report( $state ), false );
+		Verify::store( self::REPORT, Verify::build_report( $state ) );
 		self::register_site_strings();
 		// Done when the translations step finished; here only for an import whose translations
 		// step ended under an older version (no 'shop' flag). Not twice: after_import() would drop
@@ -560,10 +611,21 @@ class Engine {
 		return $this->state();
 	}
 
+	/**
+	 * Save the state, only while this instance still holds the lock (a batch whose lock expired
+	 * and was taken by another process, or by a cancel, must not write its state over theirs).
+	 * A state the database refuses (invalid data, a lost connection) throws: the next batch would
+	 * otherwise run the same work again, forever.
+	 *
+	 * @throws ImportError locked, save_failed.
+	 */
 	private function save( array $state ): void {
+		if ( ! $this->holds_lock() ) {
+			throw new ImportError( 'locked', __( 'This import batch lost its lock (it ran too long, and another process took over): it stopped without saving.', 'devorba' ) );
+		}
 		$state['updated'] = time();
 		$state['log']     = array_slice( array_values( (array) $state['log'] ), -self::LOG_LINES );
-		update_option( self::STATE, $state, false );
+		Verify::store( self::STATE, $state );
 	}
 
 	/**
@@ -664,6 +726,20 @@ class Engine {
 			self::forget_lock_cache();
 		}
 		$this->token = '';
+	}
+
+	/**
+	 * Whether the lock is still the one this instance took (read from the database, not a cache).
+	 */
+	private function holds_lock(): bool {
+		global $wpdb;
+		if ( '' === $this->token ) {
+			return false;
+		}
+		if ( wp_using_ext_object_cache() ) {
+			return wp_cache_get( self::LOCK, 'transient', true ) === $this->token;
+		}
+		return $this->token === $wpdb->get_var( $wpdb->prepare( "SELECT option_value FROM {$wpdb->options} WHERE option_name = %s", '_transient_' . self::LOCK ) );
 	}
 
 	private static function forget_lock_cache(): void {

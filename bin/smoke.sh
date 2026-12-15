@@ -135,7 +135,7 @@ WORK="$(mktemp -d)"
 trap 'kill "$SERVER_PID" 2>/dev/null || true; rm -rf "$WORK"' EXIT
 wp --path="$WP_PATH" eval-file tests/smoke/seed-wpml.php site >/dev/null
 if wp devorba capture-urls --file="$WORK/urls-before.txt" --path="$WP_PATH" >/dev/null 2>&1 && [ -s "$WORK/urls-before.txt" ]; then
-	ok "capture-urls: $(wc -l < "$WORK/urls-before.txt" | tr -d ' ') URLs from the sitemap before the import"
+	ok "capture-urls: $(grep -vc '^#' "$WORK/urls-before.txt") URLs from the sitemap before the import"
 else
 	fail "capture-urls wrote no URLs"
 fi
@@ -145,7 +145,7 @@ wp --path="$WP_PATH" eval-file tests/smoke/seed-wpml.php data >/dev/null
 
 IMPORT_EXIT=0
 IMPORT_OUT="$(wp devorba import-wpml --yes --no-maintenance --compare-urls="$WORK/urls-before.txt" --path="$WP_PATH" 2>&1)" || IMPORT_EXIT=$?
-URL_COUNT="$(wc -l < "$WORK/urls-before.txt" | tr -d ' ')"
+URL_COUNT="$(grep -vc '^#' "$WORK/urls-before.txt")"
 expect_report() {
 	if echo "$IMPORT_OUT" | grep -qE "$1"; then ok "import report: $2"; else fail "import report: $2 (missing /$1/)"; fi
 }

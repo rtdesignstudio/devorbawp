@@ -2,18 +2,38 @@
     "format": 1,
     "slug": "devorbawp",
     "channel": "stable",
-    "version": "0.7.5",
-    "package": "https://github.com/rtdesignstudio/devorbawp/releases/download/v0.7.5/devorbawp.zip",
-    "sha256": "c3e9fdbdb1edf1b10355c937b3817f3787d50f10e194f2693bbb78b16458eebf",
-    "signature": "APDVi4OuO/xt+3+zUzYrIhJE5/GVGxPeySK+XeDUep3WIz56wTwjfbdblAykd3fj48JTvVDcOWavbgVwuP4eDQ==",
+    "version": "0.8.1",
+    "package": "https://github.com/rtdesignstudio/devorbawp/releases/download/v0.8.1/devorbawp.zip",
+    "sha256": "e6f1ea7e38835d9011281243b55ea41d48c307130326c15831f01cc7d1f3073d",
+    "signature": "WU7EiGP+zjC9nGwuUxjPktnkTvAjfwNuT+v5t2Ig38rZHunDftB+/0OiZBcbhUx/oYjc2WVACZvfYu/NtQCxDQ==",
     "requires_wp": "6.5",
     "requires_php": "7.4",
     "tested_wp": "7.2",
-    "released": "2026-12-15T09:20:30Z",
-    "issued": "2026-12-15T09:36:27Z",
-    "expires": "2027-02-13T09:36:27Z",
+    "released": "2026-12-15T13:30:46Z",
+    "issued": "2026-12-15T13:37:03Z",
+    "expires": "2027-02-13T13:37:03Z",
     "revoked": [],
     "notes": [
+        {
+            "version": "0.8.1",
+            "date": "2026-12-15",
+            "items": [
+                "Turning shop translation off from Settings → Integrations: the confirmation now has a title (\"Turn off shop translation?\"), and Turn off saves right away (the page reloads, as after \"Save changes\"); Cancel leaves everything as it was.",
+                "A message after each change: after the switch is saved off or on in Settings, and after Turn on in the offer, the next screen says \"Shop translation is off…\" or \"Shop translation is on…\", once. It is a one-time flag of the user, no longer a devorba_woo=on URL parameter, so a reload or dismissing another notice there does not show it again.",
+                "Stock alignment notice: it says when the alignment happened (date and time in the site's timezone). Each alignment replaces the notice with its own products, an alignment that changes nothing leaves none, and turning the switch off removes a notice not yet dismissed, so an old one can no longer look like a new alignment. _devorba_stock_before_align holds the stock from before the latest alignment (a second alignment, after the switch was off, replaces the backups of the first)."
+            ]
+        },
+        {
+            "version": "0.8.0",
+            "date": "2026-12-15",
+            "items": [
+                "Upgrade notice (sites with WooCommerce): shop translation is now a switch, off by default (see Turning shop translation on and off). A site with translated shop items keeps it on after the update, so nothing changes for it; on any other site the integration stays off until an administrator turns it on.",
+                "WooCommerce switch: Settings → Integrations → \"Translate the WooCommerce shop\", shown while WooCommerce is active. Off, the integration does not load at all (no module, no config, no background work, no front-end query) and the shop types are not translatable; turning it off deletes nothing and asks for confirmation when shop items are translated. While it is off, sales and edits are not synced between languages; turning it back on aligns the stock to the smallest of each group and resyncs the products. Turning it on queues the shop migration (default language of the shop items, attribute labels, and the stock, variation and review work of an older site), as activating WooCommerce does.",
+                "The offer: while the switch is off, administrators see \"DeVorbaWP found WooCommerce. Turn on shop translation?\" with Turn on and Not now (\"Not now\" hides it for good).",
+                "Automatically on for a site updated from 0.7.x or older with translated shop items or WooCommerce pages (also when WooCommerce is inactive during the update), and for a WPML import that brings translated products; cancelling that import turns it off again.",
+                "WP-CLI: wp devorba integration woocommerce on|off|status (off asks for --yes when shop items are translated)."
+            ]
+        },
         {
             "version": "0.7.5",
             "date": "2026-12-15",
@@ -35,29 +55,6 @@
                 "The cart no longer loses an item added while another request was reading it in another language (seen once on the pilot: a variation added from an admin page was missing from the /en/ cart, without a message). Showing the cart in the current language now changes it only in memory; the cart, its language and a customer's saved cart are written only when WooCommerce saves the cart itself (the cart and checkout pages, the Store API, an item added, removed or changed). Admin screens, the heartbeat and requests such as /favicon.ico no longer rewrite the cart, so their copy, saved at the end of the request, can no longer undo a change made meanwhile.",
                 "The cart is mapped to the page language only when a page uses it (totals, the mini cart, the cart checks, an item added, a line removed or changed), once per request; product and category pages that do not show it run no extra queries. Admin screens, the heartbeat and 404 pages never map it.",
                 "New wp devorba check-updates: checks for an update now, without the 6-hour manifest cache, so wp plugin update devorbawp sees a version released minutes ago."
-            ]
-        },
-        {
-            "version": "0.7.2",
-            "date": "2026-12-14",
-            "items": [
-                "The cart shows an item that has no translation in the current language as the original product or variation (it stayed in the language it was added in), in the classic cart and the Cart and Checkout blocks.",
-                "On a translated product, the locked fields (the product type, Virtual / Downloadable, prices, stock…) look disabled, greyed out like WordPress's disabled fields; they are still saved from the original.",
-                "The details window's \"Last updated\" is the exact release time, bundled in the release zip; without a known time it is left out instead of showing midnight of the release date.",
-                "The WooCommerce limitations mention that the admin \"New order\" email shows the shipping and payment method titles in the customer's language."
-            ]
-        },
-        {
-            "version": "0.7.1",
-            "date": "2026-12-14",
-            "items": [
-                "Upgrade notice (sites with WooCommerce updated from 0.6.x or 0.7.0): the translated variable products that have no variations yet (0.6.x translations, duplicated without them) get them by themselves: the first admin requests (or WP-CLI) after the update resync those products in small batches, as Settings → Advanced → Resync products does. Nothing runs on front-end views.",
-                "The upgrade from 0.6.x and the update from 0.7.0 create the missing variations of translated variable products without the Resync products button (it is busy meanwhile, so the two never run together).",
-                "After a WPML import, the stock of the imported WooCommerce products is aligned to the smallest of each group, missing variations are created and reviews recounted, in the background (see the migration guide).",
-                "The plugin's row on Plugins shows View details once (it was shown twice when an update was known).",
-                "The details window's \"Last updated\" uses the release time, not midnight of its date.",
-                "The details window's FAQ and description, and the migration guides, say WooCommerce is supported (they still said it was not).",
-                "Tested up to WordPress 7.2."
             ]
         }
     ]

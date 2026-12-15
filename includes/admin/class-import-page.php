@@ -466,7 +466,13 @@ class ImportPage {
 			return self::error( 'devorba_import_analysis', __( 'Run the analysis first, and read it.', 'devorba' ), 400 );
 		}
 		try {
-			$checks = Checks::run( array( 'reset' => $reset ) );
+			// The import starts: the DeVorbaWP tables are aligned with the core collation now.
+			$checks = Checks::run(
+				array(
+					'reset' => $reset,
+					'fix'   => true,
+				)
+			);
 			if ( Checks::has_blocking( $checks ) ) {
 				return self::error(
 					'devorba_import_blocked',
@@ -617,7 +623,8 @@ class ImportPage {
 		if ( array() === $urls ) {
 			return self::error( 'devorba_import_compare_empty', __( 'The URL list holds no URL: give a text file with one URL per line.', 'devorba' ), 400 );
 		}
-		return $urls;
+		// With the home header of capture-urls, if any.
+		return array_merge( Verify::home_header( $lines ), $urls );
 	}
 
 	private static function error( string $code, string $message, int $status, array $data = array() ): \WP_Error {

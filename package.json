@@ -1,6 +1,6 @@
 {
 	"name": "devorbawp",
-	"version": "0.8.1",
+	"version": "0.8.2",
 	"private": true,
 	"description": "DeVorbaWP admin app (React, built with @wordpress/scripts).",
 	"license": "GPL-2.0-or-later",

@@ -37,7 +37,9 @@ class Checks {
 	 * Run every check.
 	 *
 	 * @param array $args reset: bool (a migrated site does not block, the caller resets it);
-	 *                    env: [ memory_limit, max_execution_time ] instead of the PHP settings.
+	 *                    env: [ memory_limit, max_execution_time ] instead of the PHP settings;
+	 *                    fix: bool (the import starts: convert the DeVorbaWP tables to the
+	 *                    collation of the core tables now; a dry run only reports it).
 	 */
 	public static function run( array $args = array() ): array {
 		$source = new Source();
@@ -55,6 +57,7 @@ class Checks {
 				! isset( $env['max_execution_time'] ) && defined( 'WP_CLI' ) && WP_CLI
 			),
 			self::not_migrated( ! empty( $args['reset'] ) ),
+			self::collation( ! empty( $args['fix'] ) ),
 			self::theme(),
 		);
 	}
@@ -255,6 +258,84 @@ class Checks {
 				? __( 'This site was already migrated; the reset allows a new import.', 'devorba' )
 				: __( 'This site was already migrated. A new import needs a reset.', 'devorba' )
 		);
+	}
+
+	/**
+	 * The translations table must compare with the core tables: with two collations of one
+	 * character set (an old site in utf8mb4_unicode_ci, DeVorbaWP tables in
+	 * utf8mb4_unicode_520_ci) every language join fails and translated pages answer 404.
+	 * $fix (the confirmed start of the import) converts the translations table to the collation
+	 * of wp_posts; without it (dry run, analysis, CLI before its confirmation) a table the start
+	 * will convert is a warning. Blocking: wp_posts and wp_term_taxonomy themselves differ (only
+	 * the host can fix it), the conversion failed, or the joins fail for another reason.
+	 */
+	private static function collation( bool $fix ): array {
+		global $wpdb;
+		// Without $fix nothing is written (a dry run, the analysis): the notice probes on its own.
+		$state = $fix ? \DeVorba\Installer::align_collation() : \DeVorba\Installer::check_collation( true, false );
+		if ( ! empty( $state['locked'] ) ) {
+			return self::result( 'collation', false, true, __( 'Another request is converting the DeVorbaWP translations table: try again in a moment.', 'devorba' ) );
+		}
+		if ( 'ok' === $state['kind'] && '' === $state['failed'] ) {
+			return self::result(
+				'collation',
+				true,
+				true,
+				! empty( $state['converted'] )
+					/* translators: 1: table name, 2: collation name. */
+					? sprintf( __( 'The DeVorbaWP tables were converted to the collation of %1$s (%2$s).', 'devorba' ), $wpdb->posts, $state['core'] )
+					: __( 'The DeVorbaWP tables use the collation of the WordPress tables.', 'devorba' )
+			);
+		}
+		if ( $state['core_split'] ) {
+			return self::result(
+				'collation',
+				false,
+				true,
+				sprintf(
+					/* translators: 1: table name, 2: collation, 3: table name, 4: collation. */
+					__( '%1$s (%2$s) and %3$s (%4$s) use different collations, so translated content cannot be found. Ask your host to convert the WordPress tables to one collation: the import cannot start until then.', 'devorba' ),
+					$wpdb->posts,
+					$state['core'],
+					$wpdb->term_taxonomy,
+					$state['terms']
+				),
+				array( $state['problem'] )
+			);
+		}
+		if ( ! $fix && $state['fixable'] && '' === $state['failed'] ) {
+			return self::result(
+				'collation',
+				false,
+				false,
+				sprintf(
+					/* translators: 1: table name, 2: collation name. */
+					__( 'The DeVorbaWP tables use another collation than %1$s (%2$s), so translated content would not be found. They will be converted to %2$s when the import starts.', 'devorba' ),
+					$wpdb->posts,
+					$state['core']
+				),
+				array( $state['ours'] )
+			);
+		}
+		if ( '' !== $state['failed'] ) {
+			$message = sprintf(
+				/* translators: 1: table name, 2: database error. */
+				__( 'The DeVorbaWP tables could not be converted to the collation of %1$s: %2$s', 'devorba' ),
+				$wpdb->posts,
+				$state['failed']
+			);
+		} elseif ( 'collation' === $state['kind'] ) {
+			$message = sprintf(
+				/* translators: 1: table name, 2: database error. */
+				__( 'The DeVorbaWP tables cannot be compared with %1$s: %2$s Convert the WordPress tables to one collation (ask your host) before importing.', 'devorba' ),
+				$wpdb->posts,
+				$state['problem']
+			);
+		} else {
+			/* translators: %s: database error. */
+			$message = sprintf( __( 'A database check of DeVorbaWP failed: %s', 'devorba' ), $state['problem'] );
+		}
+		return self::result( 'collation', false, true, $message, array( '' !== $state['failed'] ? $state['failed'] : $state['problem'] ) );
 	}
 
 	/**

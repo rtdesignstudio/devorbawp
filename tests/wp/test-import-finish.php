@@ -16,6 +16,7 @@ use DeVorba\Tests\Wpml\Seed;
 
 require_once __DIR__ . '/../fixtures/wpml/class-seed.php';
 require_once __DIR__ . '/lib-import.php';
+require_once __DIR__ . '/lib-collation.php';
 
 /**
  * Answer every HTTP request in-process: $handler( $url, $args ) returns [ code, body ] or a
@@ -597,11 +598,12 @@ function test_capture_urls_from_sitemap() {
 		devorba_assert_eq( $req[1]['timeout'], 10, 'timeout 10 s' );
 	}
 	devorba_assert_eq( array( count( $small['urls'] ), $small['complete'] ), array( 2, false ), 'max URLs respected and reported' );
-	devorba_assert_eq( array( $cli['exit'], $lines ), array( 0, $r['urls'] ), 'the command writes one URL per line' );
+	devorba_assert_eq( array( $cli['exit'], $lines ), array( 0, array_merge( array( '# home: https://src.example' ), $r['urls'] ) ), 'the command writes the source home, then one URL per line' );
 
 	devorba_assert_eq( Verify::normalize_url( 'HTTP://Live.Example/En/Despre/#top' ), '/En/Despre', 'host, scheme, fragment and trailing slash ignored' );
 	devorba_assert_eq( Verify::normalize_url( 'https://x.example' ), '/', 'the home is /' );
-	devorba_assert_eq( Verify::normalize_url( '/ru/%D0%B4/?b=1' ), '/ru/д?b=1', 'percent-encoding decoded, query kept' );
+	devorba_assert_eq( Verify::normalize_url( '/ru/%d0%b4/?b=1' ), '/ru/%D0%B4?b=1', 'percent-encoding normalised (ASCII key), query kept' );
+	devorba_assert_eq( Verify::normalize_url( '/ru/д/?b=1' ), '/ru/%D0%B4?b=1', 'the raw form gives the same key' );
 	devorba_assert_eq( Verify::normalize_url( 'not a url at all' ), '', 'garbage is dropped' );
 
 	$none = array();
@@ -1057,4 +1059,446 @@ function test_restart_drops_the_marker_before_emptying_the_tables() {
 	devorba_assert_eq( get_option( Checks::MIGRATED_OPTION ), false, 'the site is no longer marked migrated once its DeVorba data may be gone' );
 	devorba_assert_eq( get_option( Engine::REPORT ), false, 'the old report is gone too' );
 	devorba_assert( in_array( 'not_migrated', array_column( ( new \DeVorba\Import\Cleanup() )->blockers(), 'reason' ), true ), 'the WPML data cannot be deleted' );
+}
+
+/**
+ * The pilot (0.8.2): the core tables in another collation than the DeVorbaWP tables. The sample
+ * query failed, an empty sample passed ("ro 0/0, en 0/0") and the verification said "passed".
+ * Now the SQL errors are in the report and fail it, and so does an empty sample of a language
+ * that has published items.
+ */
+function test_verify_fails_on_sql_errors_and_an_empty_sample() {
+	devorba_coll_with(
+		'devorba_coll_mismatch_core',
+		static function () {
+			devorba_impf_steps();
+			devorba_impf_site();
+			$seen   = array();
+			$http   = devorba_impf_http( $seen );
+			$engine = new Engine();
+			try {
+				$engine->start( array( 'batch' => 1000 ) );
+				$state = devorba_impf_finish( $engine );
+			} finally {
+				remove_filter( 'pre_http_request', $http, 10 );
+			}
+			$v = $state['report']['verify'];
+			devorba_assert( ! $v['ok'], 'the verification fails' );
+			devorba_assert( array() !== $v['sql_errors'], 'the SQL errors are reported' );
+			devorba_assert( false !== stripos( implode( ' ', $v['sql_errors'] ), 'Illegal mix of collations' ), 'with their text' );
+			devorba_assert_eq( array( $v['urls']['ro']['checked'], $v['urls']['en']['checked'] ), array( 0, 0 ), 'the sample was empty (as in the pilot)' );
+			devorba_assert( $v['urls']['ro']['unsampled'] > 0 && $v['urls']['en']['unsampled'] > 0, 'but each language has published items' );
+			$text = Verify::build_report( $state )['text'];
+			devorba_assert( false !== strpos( $text, 'Verification: problems found.' ), 'the report says problems found' );
+			devorba_assert( false !== strpos( $text, 'Database errors during the verification' ) && false !== strpos( $text, 'Illegal mix of collations' ), 'the text report lists the database errors' );
+			devorba_assert( false !== strpos( $text, 'nothing was checked' ), 'and the empty samples' );
+		}
+	);
+}
+
+/**
+ * An empty sample alone fails too (no SQL error): a language with published items that yields no
+ * URL checked nothing. A language without published items (drafts only) passes.
+ */
+function test_verify_empty_sample_fails_only_with_published_items() {
+	devorba_impf_steps();
+	devorba_impf_site();
+	$seen = array();
+	$http = devorba_impf_http( $seen );
+	// The permalinks vanish: the sample finds the items, but no URL.
+	$none = static function () {
+		return '';
+	};
+	add_filter( 'post_link', $none );
+	add_filter( 'page_link', $none );
+	add_filter( 'term_link', $none );
+	$engine = new Engine();
+	try {
+		$engine->start( array( 'batch' => 1000 ) );
+		$v = devorba_impf_finish( $engine )['report']['verify'];
+	} finally {
+		remove_filter( 'pre_http_request', $http, 10 );
+		remove_filter( 'post_link', $none );
+		remove_filter( 'page_link', $none );
+		remove_filter( 'term_link', $none );
+	}
+	devorba_assert_eq( $v['sql_errors'], array(), 'no SQL error' );
+	devorba_assert( $v['urls']['en']['unsampled'] > 0, 'en: published items, no URL sampled' );
+	devorba_assert( ! $v['ok'], 'an empty sample of a language with published items fails' );
+}
+
+/**
+ * A list of URLs given at the start must be compared: a list that is gone by the verification
+ * (or compared only in part) fails it, with a line in the report.
+ */
+function test_verify_fails_when_the_given_list_is_not_compared() {
+	devorba_impf_steps();
+	devorba_impf_site();
+	$seen   = array();
+	$http   = devorba_impf_http( $seen );
+	$engine = new Engine();
+	try {
+		$engine->start( array( 'compare_urls' => array( '/impf-post-ro/', '/impf-page-ro/' ) ) );
+		devorba_assert_eq( $engine->state()['opts']['compare'], 2, 'the engine remembers the list size' );
+		delete_option( Verify::COMPARE );
+		$state = devorba_impf_finish( $engine );
+	} finally {
+		remove_filter( 'pre_http_request', $http, 10 );
+	}
+	$v = $state['report']['verify'];
+	devorba_assert_eq( array( $v['compare'], $v['given'] ), array( null, 2 ), 'the list was given and not compared' );
+	devorba_assert( ! $v['ok'], 'a list given but not compared fails' );
+	devorba_assert( false !== strpos( Verify::build_report( $state )['text'], 'A list of 2 URLs captured before the migration was given, but it was not compared.' ), 'the report says so' );
+}
+
+/**
+ * A resumed CLI import takes --compare-urls (it was silently ignored before 0.8.2); once the
+ * verification queued its URLs the list is refused with a message.
+ */
+function test_cli_resume_takes_the_compare_list() {
+	devorba_impf_steps();
+	devorba_impf_site();
+	$file = wp_tempnam( 'devorba-urls' );
+	file_put_contents( $file, "https://live.example/impf-post-ro/\nhttps://live.example/impf-page-ro/\nhttps://live.example/impf-post-en/\n" );
+	$seen = array();
+	$http = devorba_impf_http( $seen );
+	try {
+		$engine = new Engine();
+		$engine->start( array( 'batch' => 1 ) );
+		$engine->run_batch();
+		$r = ( new ImportCommand() )->run_import( array( 'compare-urls' => $file ) );
+		devorba_assert_eq( $r['exit'], 0, 'the resumed import finished: ' . $r['message'] );
+		devorba_assert_eq( array( $r['report']['steps']['verify']['compare']['total'], $r['report']['steps']['verify']['compare']['checked'] ), array( 3, 3 ), 'the list given to the resumed import was compared' );
+
+		// Too late: the verification already queued its URLs.
+		( new Engine() )->reset( true );
+		$engine = new Engine();
+		$engine->start( array( 'batch' => 1000 ) );
+		for ( $i = 0; $i < 50 && 'verify' !== $engine->state()['step']; $i++ ) {
+			$engine->run_batch();
+		}
+		$engine->run_batch();
+		devorba_assert( isset( $engine->state()[ Verify::PHASE ] ), 'the verification queued its URLs' );
+		devorba_assert_eq( devorba_impf_reason( static function () use ( $engine, $file ) {
+			$engine->attach_compare_list( array( 'https://live.example/x/' ) );
+		} ), 'compare_late', 'a list is refused once the URLs are queued' );
+	} finally {
+		remove_filter( 'pre_http_request', $http, 10 );
+		unlink( $file );
+	}
+}
+
+/**
+ * SQL errors of other code during the verification (another plugin hooked into the permalinks)
+ * are reported, worded as such, and do not fail it.
+ */
+function test_verify_reports_other_sql_errors_without_failing() {
+	global $wpdb;
+	devorba_impf_steps();
+	devorba_impf_site();
+	$seen  = array();
+	$http  = devorba_impf_http( $seen );
+	$other = static function ( $link ) use ( $wpdb ) {
+		$suppress = $wpdb->suppress_errors( true );
+		$wpdb->query( 'SELECT * FROM devorba_other_plugin_table' ); // phpcs:ignore WordPress.DB
+		$wpdb->suppress_errors( $suppress );
+		return $link;
+	};
+	add_filter( 'post_link', $other );
+	$engine = new Engine();
+	try {
+		$engine->start( array( 'batch' => 1000 ) );
+		$state = devorba_impf_finish( $engine );
+	} finally {
+		remove_filter( 'pre_http_request', $http, 10 );
+		remove_filter( 'post_link', $other );
+	}
+	$v = $state['report']['verify'];
+	devorba_assert_eq( $v['sql_errors'], array(), 'no error of the verification itself' );
+	devorba_assert( false !== strpos( implode( ' ', $v['other_sql_errors'] ), 'devorba_other_plugin_table' ), 'the other error is reported' );
+	devorba_assert( $v['ok'], 'and does not fail the verification' );
+	devorba_assert( false !== strpos( Verify::build_report( $state )['text'], 'maybe another plugin' ), 'worded as another code\'s error' );
+}
+
+/**
+ * The CLI import runs its checks without converting, and converts the translations table only
+ * after the confirmation (the ALTER is replaced here by a no-op: DDL would commit the test).
+ */
+function test_cli_import_converts_only_after_the_confirmation() {
+	devorba_coll_with(
+		'devorba_coll_mismatch_core',
+		static function () {
+			devorba_impf_steps();
+			devorba_impf_site();
+			$order = array();
+			$noop  = static function ( $query ) use ( &$order ) {
+				if ( 0 === stripos( ltrim( (string) $query ), 'ALTER TABLE' ) ) {
+					$order[] = 'alter';
+					return 'SELECT 1';
+				}
+				return $query;
+			};
+			add_filter( 'query', $noop );
+			try {
+				$dry = ( new ImportCommand() )->run_dry_run();
+				devorba_assert_eq( $order, array(), 'the dry run converts nothing' );
+				$r = ( new ImportCommand() )->run_import(
+					array(),
+					array(
+						'confirm' => static function () use ( &$order ) {
+							$order[] = 'confirm';
+						},
+					)
+				);
+			} finally {
+				remove_filter( 'query', $noop );
+			}
+			devorba_assert_eq( $order, array( 'confirm', 'alter' ), 'converted after the confirmation' );
+			devorba_assert_eq( $r['exit'], 1, 'joins that still fail stop the import' );
+			devorba_assert( false !== strpos( $r['message'], 'Illegal mix of collations' ), 'with the database error: ' . $r['message'] );
+			devorba_assert_eq( ( new Engine() )->state()['step'], '', 'before the import started' );
+			unset( $dry );
+		}
+	);
+}
+
+/**
+ * Pilot (0.8.2): parse_url() turned the bytes 0x80-0x8F of raw (unencoded) non-ASCII URLs into
+ * "_", the keys were invalid UTF-8 and the database refused the whole compare list. The keys
+ * are now valid UTF-8, the same for the raw and the percent-encoded form of a URL.
+ */
+function test_normalize_url_keeps_non_ascii_urls() {
+	$raw     = 'https://live.example/новости-и-события/';
+	$encoded = 'https://live.example/' . rawurlencode( 'новости-и-события' ) . '/';
+	$key     = Verify::normalize_url( $raw );
+	devorba_assert_eq( $key, '/' . rawurlencode( 'новости-и-события' ), 'raw Cyrillic is kept intact, as an ASCII key' );
+	devorba_assert_eq( Verify::display_path( $key ), '/новости-и-события', 'and shown decoded in the report' );
+	devorba_assert_eq( Verify::normalize_url( $encoded ), $key, 'the encoded form gives the same key' );
+	devorba_assert_eq( Verify::normalize_url( strtolower( $encoded ) ), $key, 'lowercase escapes too' );
+	$nnbsp = "https://live.example/cariera/specialist\u{202F}-junior/";
+	devorba_assert_eq( Verify::normalize_url( $nnbsp ), '/cariera/specialist%E2%80%AF-junior', 'U+202F is kept intact' );
+	foreach ( array( 'https://live.example/a%FFb/', "https://live.example/emoji-\u{1F600}/" ) as $url ) {
+		devorba_assert( (bool) preg_match( '/^[\x21-\x7E]+$/', Verify::normalize_url( $url ) ), 'a key is always ASCII: ' . $url );
+	}
+	devorba_assert_eq( Verify::display_path( Verify::normalize_url( "https://live.example/emoji-\u{1F600}/" ) ), '/emoji-%F0%9F%98%80', 'a 4-byte character stays encoded in the report (utf8mb3 options tables)' );
+	devorba_assert_eq( Verify::normalize_url( '/x/?a=%d1%80' ), Verify::normalize_url( '/x/?a=%D1%80' ), 'escapes in the query compare case-insensitively' );
+}
+
+/**
+ * The pilot's list with raw Cyrillic and U+202F URLs is stored and compared, each URL requested
+ * percent-encoded.
+ */
+function test_compare_list_with_non_ascii_urls_is_compared() {
+	devorba_impf_steps();
+	devorba_impf_site();
+	$seen = array();
+	$http = devorba_impf_http( $seen );
+	try {
+		$engine = new Engine();
+		$engine->start( array( 'compare_urls' => array( 'https://live.example/конкурс-р/', "https://live.example/cariera/specialist\u{202F}-junior/" ) ) );
+		devorba_assert_eq( count( (array) get_option( Verify::COMPARE ) ), 2, 'the whole list is stored' );
+		$v = devorba_impf_finish( $engine )['report']['verify'];
+	} finally {
+		remove_filter( 'pre_http_request', $http, 10 );
+	}
+	devorba_assert_eq( array( $v['compare']['total'], $v['compare']['checked'] ), array( 2, 2 ), 'both URLs compared' );
+	$urls = implode( ' ', array_column( $seen, 0 ) );
+	devorba_assert( false !== strpos( $urls, '/%D0%BA%D0%BE%D0%BD%D0%BA%D1%83%D1%80%D1%81-%D1%80/' ) && false !== strpos( $urls, 'specialist%E2%80%AF-junior' ), 'requested percent-encoded, intact' );
+}
+
+/**
+ * Saves that the database refuses stop the import loudly: the compare list at the start (before
+ * anything else is written) and the state of a batch.
+ */
+function test_refused_saves_fail_loudly() {
+	devorba_impf_steps();
+	devorba_impf_site();
+	$break = static function ( $value ) {
+		return array( "\xff\xfe" => $value );
+	};
+	add_filter( 'pre_update_option_' . Verify::COMPARE, $break );
+	try {
+		$reason = devorba_impf_reason(
+			static function () {
+				( new Engine() )->start( array( 'compare_urls' => array( '/impf-post-ro/' ) ) );
+			}
+		);
+	} finally {
+		remove_filter( 'pre_update_option_' . Verify::COMPARE, $break );
+	}
+	devorba_assert_eq( $reason, 'save_failed', 'a compare list the database refuses stops the start' );
+	devorba_assert_eq( ( new Engine() )->state()['step'], '', 'nothing started' );
+
+	$engine = new Engine();
+	$engine->start( array() );
+	add_filter( 'pre_update_option_' . Engine::STATE, $break );
+	try {
+		$reason = devorba_impf_reason(
+			static function () use ( $engine ) {
+				$engine->run_batch();
+			}
+		);
+	} finally {
+		remove_filter( 'pre_update_option_' . Engine::STATE, $break );
+	}
+	devorba_assert_eq( $reason, 'save_failed', 'a state the database refuses stops the batch' );
+}
+
+/**
+ * Pilot: a site in a sub folder (/oldsite) compared on a copy in another folder: the
+ * listed URLs were requested on the OLD site. The source home (header of capture-urls) is
+ * replaced by this site's home; without a header, this site's own folder is not doubled.
+ */
+function test_compare_list_maps_the_source_home_to_this_home() {
+	devorba_impf_steps();
+	devorba_impf_site();
+	$origin = untrailingslashit( (string) get_option( 'home' ) );
+	update_option( 'home', $origin . '/copy' );
+	$seen = array();
+	$http = devorba_impf_http( $seen );
+	try {
+		$engine = new Engine();
+		$engine->start(
+			array(
+				'compare_urls' => array(
+					'# home: http://localhost:8888/oldsite',
+					'http://localhost:8888/oldsite/en/despre-noi/',
+					'http://localhost:8888/oldsite/',
+					'http://localhost:8888/oldsite?p=5',
+				),
+			)
+		);
+		devorba_impf_finish( $engine );
+		$first = $seen;
+		$seen  = array();
+		( new Engine() )->reset( true );
+		$engine = new Engine();
+		$engine->start( array( 'compare_urls' => array( $origin . '/copy/impf-post-ro/' ) ) );
+		devorba_impf_finish( $engine );
+	} finally {
+		remove_filter( 'pre_http_request', $http, 10 );
+	}
+	$urls = array_column( $first, 0 );
+	devorba_assert( in_array( $origin . '/copy/en/despre-noi/', $urls, true ) && in_array( $origin . '/copy/', $urls, true ) && in_array( $origin . '/copy/?p=5', $urls, true ), 'the listed URLs are requested under this home: ' . implode( ' ', $urls ) );
+	devorba_assert( false === strpos( implode( ' ', $urls ), 'oldsite' ), 'never on the source site' );
+	devorba_assert( in_array( $origin . '/copy/impf-post-ro/', array_column( $seen, 0 ), true ), 'without a header, this home\'s folder is not doubled' );
+}
+
+/**
+ * Pilot: the "extra" phase restarted forever (its state could not be saved). It now runs at most
+ * MAX_EXTRA_RUNS times, then ends without the sitemap.
+ */
+function test_extra_phase_is_bounded() {
+	$seen  = array();
+	$http  = devorba_impf_http( $seen, static function () {
+		return 500;
+	} );
+	$state = array(
+		Verify::PHASE => 'extra',
+		'report'      => array(
+			'verify' => array(
+				'counts'           => array( 'links_ok' => true, 'strings' => array( 'ok' => true ) ),
+				'urls'             => array(),
+				'sql_errors'       => array(),
+				'other_sql_errors' => array(),
+				'given'            => 1,
+				'compare'          => array( 'total' => 1, 'checked' => 1, 'ok' => 1, 'missing' => array(), 'missing_count' => 0, 'non_200' => array(), 'non_200_count' => 0, 'redirected' => array(), 'redirect_count' => 0, 'extra' => array(), 'extra_count' => 0, 'extra_complete' => false ),
+				'ok'               => false,
+			),
+		),
+		'log'         => array(),
+	);
+	try {
+		// The state of each run is "lost" (not passed on): the phase starts again each time.
+		for ( $i = 0; $i < Verify::MAX_EXTRA_RUNS + 2; $i++ ) {
+			$out = Verify::run( $state );
+		}
+	} finally {
+		remove_filter( 'pre_http_request', $http, 10 );
+	}
+	$sitemaps = count( array_filter( array_column( $seen, 0 ), static function ( $u ) {
+		return false !== strpos( $u, 'sitemap' );
+	} ) );
+	devorba_assert( $sitemaps <= Verify::MAX_EXTRA_RUNS * 6, 'the sitemap is read at most MAX_EXTRA_RUNS times' );
+	devorba_assert( ! empty( $out['report']['verify']['compare']['extra_skipped'] ) && ! empty( $out['step_complete'] ), 'then the phase ends, without the sitemap' );
+	Verify::cleanup();
+}
+
+/**
+ * Pilot: cancel() while a batch held the lock threw an uncaught error, and the site stayed marked
+ * migrated. cancel() never breaks a lock (a live batch would save over it): it throws 'locked'
+ * with a clean message; lock() reclaims a lock older than LOCK_TTL. A cancel clears the marker.
+ */
+function test_cancel_while_locked_and_unmarks_the_site() {
+	global $wpdb;
+	devorba_impf_steps();
+	devorba_impf_site();
+	$engine = new Engine();
+	$engine->start( array() );
+	update_option( Checks::MIGRATED_OPTION, time() );
+	$hold = static function ( int $taken ) use ( $wpdb ) {
+		$wpdb->query( $wpdb->prepare( "DELETE FROM {$wpdb->options} WHERE option_name IN (%s, %s)", '_transient_' . Engine::LOCK, '_transient_timeout_' . Engine::LOCK ) );
+		$wpdb->query( $wpdb->prepare( "INSERT INTO {$wpdb->options} (option_name, option_value, autoload) VALUES (%s, %s, 'no'), (%s, %s, 'no')", '_transient_' . Engine::LOCK, 'other|' . $taken, '_transient_timeout_' . Engine::LOCK, (string) ( $taken + Engine::LOCK_TTL ) ) );
+		wp_cache_flush();
+	};
+	// A batch holds the lock (even one whose state is old): a clean "try again", no break.
+	$state            = get_option( Engine::STATE );
+	$state['updated'] = time() - 3600;
+	update_option( Engine::STATE, $state, false );
+	$hold( time() - 10 );
+	$e = null;
+	try {
+		( new Engine() )->cancel();
+	} catch ( ImportError $caught ) {
+		$e = $caught;
+	}
+	devorba_assert( null !== $e && 'locked' === $e->reason() && false !== strpos( $e->getMessage(), 'within 5 minutes' ), 'locked, with a message' );
+	devorba_assert_eq( ( new Engine() )->state()['step'], 'settings', 'nothing cancelled, the lock kept' );
+
+	// The lock is older than LOCK_TTL: lock() reclaims it, the cancel works.
+	$hold( time() - Engine::LOCK_TTL - 5 );
+	( new Engine() )->cancel();
+	devorba_assert_eq( ( new Engine() )->state()['step'], '', 'cancelled' );
+	devorba_assert_eq( get_option( Checks::MIGRATED_OPTION ), false, 'the site is no longer marked migrated' );
+}
+
+/**
+ * A batch whose lock was taken over (it ran past LOCK_TTL) does not save its state over the
+ * other process's: it throws 'locked'.
+ */
+function test_batch_that_lost_its_lock_does_not_save() {
+	global $wpdb;
+	devorba_impf_steps();
+	devorba_impf_site();
+	$engine = new Engine();
+	$engine->start( array() );
+	Engine::register_step(
+		'settings',
+		static function ( array $state ) use ( $wpdb ) {
+			// Meanwhile another process took the lock.
+			$wpdb->update( $wpdb->options, array( 'option_value' => 'other|' . time() ), array( 'option_name' => '_transient_' . Engine::LOCK ) );
+			$state['step_complete'] = true;
+			return $state;
+		}
+	);
+	$reason = devorba_impf_reason(
+		static function () use ( $engine ) {
+			$engine->run_batch();
+		}
+	);
+	devorba_assert_eq( $reason, 'locked', 'the batch stops' );
+	devorba_assert_eq( ( new Engine() )->state()['step'], 'settings', 'without saving its state' );
+	devorba_impf_steps();
+}
+
+/**
+ * A new verification starts with no extra-phase runs counted.
+ */
+function test_verify_prepare_resets_the_extra_runs() {
+	devorba_impf_steps();
+	devorba_impf_site();
+	update_option( Verify::EXTRA_RUNS, 9, false );
+	Verify::run( array( 'log' => array(), 'opts' => array() ) );
+	devorba_assert_eq( get_option( Verify::EXTRA_RUNS ), false, 'reset by prepare' );
+	Verify::cleanup();
 }

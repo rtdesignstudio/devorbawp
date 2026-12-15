@@ -27,7 +27,7 @@ function test_checks_block_on_old_version_neg_mode_unknown_lang() {
 		'4.3.9'
 	);
 	$c = devorba_import_checks();
-	foreach ( array( 'multisite', 'wpml_inactive', 'version', 'negotiation', 'languages', 'tables', 'memory', 'time', 'not_migrated', 'theme' ) as $id ) {
+	foreach ( array( 'multisite', 'wpml_inactive', 'version', 'negotiation', 'languages', 'tables', 'memory', 'time', 'not_migrated', 'collation', 'theme' ) as $id ) {
 		devorba_assert( isset( $c[ $id ] ), "check $id is reported" );
 		devorba_assert( isset( $c[ $id ]['ok'], $c[ $id ]['blocking'], $c[ $id ]['message'], $c[ $id ]['details'] ), "check $id has the documented keys" );
 	}

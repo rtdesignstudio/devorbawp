@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: DeVorbaWP\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/RTranslate\n"
-"POT-Creation-Date: 2026-12-15T13:07:23+00:00\n"
+"POT-Creation-Date: 2026-12-15T15:15:05+00:00\n"
 "PO-Revision-Date: 2026-12-09 08:04+0000\n"
 "Last-Translator: RT.md\n"
 "Language-Team: ro_RO\n"
@@ -475,8 +475,8 @@ msgid "All languages"
 msgstr "Toate limbile"
 
 #: includes/admin/class-admin.php:131 includes/admin/class-admin.php:147
-#: includes/admin/class-app.php:107 includes/admin/class-import-page.php:793
-#: includes/admin/class-import-page.php:813
+#: includes/admin/class-app.php:107 includes/admin/class-import-page.php:800
+#: includes/admin/class-import-page.php:820
 #: includes/admin/class-term-form.php:109
 msgid "You are not allowed to do this."
 msgstr "Nu ai permisiunea de a face acest lucru."
@@ -522,7 +522,7 @@ msgstr "Limba nu este activă."
 msgid "The translation could not be created."
 msgstr "Traducerea nu a putut fi creată."
 
-#: includes/admin/class-app.php:71 includes/cli/class-import-command.php:591
+#: includes/admin/class-app.php:71 includes/cli/class-import-command.php:624
 #: includes/import/class-progress.php:29 src/admin/screens/overview.js:122
 #: src/admin/screens/strings.js:947 src/admin/screens/strings.js:1076
 #: src/admin/settings/advanced.js:323
@@ -599,7 +599,7 @@ msgstr ""
 #: includes/admin/class-import-page.php:125
 #: includes/admin/class-import-page.php:126
 #: includes/admin/class-import-page.php:151
-#: includes/admin/class-import-page.php:817 src/admin/screens/overview.js:228
+#: includes/admin/class-import-page.php:824 src/admin/screens/overview.js:228
 msgid "Import from WPML"
 msgstr "Import din WPML"
 
@@ -616,7 +616,7 @@ msgid "A blocking check failed: fix it, then run the analysis again."
 msgstr "O verificare blocantă a eșuat: rezolv-o, apoi rulează din nou analiza."
 
 #: includes/admin/class-import-page.php:240
-#: includes/admin/class-import-page.php:910
+#: includes/admin/class-import-page.php:917
 msgid "Run the analysis first."
 msgstr "Rulează întâi analiza."
 
@@ -705,12 +705,12 @@ msgstr ""
 "înainte să mergi mai departe."
 
 #: includes/admin/class-import-page.php:256
-#: includes/admin/class-import-page.php:1000
+#: includes/admin/class-import-page.php:1007
 msgid "Download the report (JSON)"
 msgstr "Descarcă raportul (JSON)"
 
 #: includes/admin/class-import-page.php:257
-#: includes/admin/class-import-page.php:614
+#: includes/admin/class-import-page.php:620
 msgid "The URL list is too large: at most 2 MB and 50,000 lines."
 msgstr "Lista de URL-uri e prea mare: cel mult 2 MB și 50.000 de rânduri."
 
@@ -728,7 +728,7 @@ msgstr ""
 
 #. translators: 1: items done, 2: items in total.
 #: includes/admin/class-import-page.php:261
-#: includes/admin/class-import-page.php:960
+#: includes/admin/class-import-page.php:967
 #, php-format
 msgid "%1$s of %2$s"
 msgstr "%1$s din %2$s"
@@ -738,17 +738,17 @@ msgid "working…"
 msgstr "se lucrează…"
 
 #: includes/admin/class-import-page.php:263
-#: includes/admin/class-import-page.php:917
+#: includes/admin/class-import-page.php:924
 msgid "Passed"
 msgstr "Trecută"
 
 #: includes/admin/class-import-page.php:264
-#: includes/admin/class-import-page.php:918
+#: includes/admin/class-import-page.php:925
 msgid "Blocks the import"
 msgstr "Blochează importul"
 
 #: includes/admin/class-import-page.php:265
-#: includes/admin/class-import-page.php:919
+#: includes/admin/class-import-page.php:926
 msgid "Warning"
 msgstr "Avertisment"
 
@@ -773,7 +773,7 @@ msgid "This is everything that will be deleted. Read it, then confirm below."
 msgstr "Asta e tot ce se va șterge. Citește lista, apoi confirmă mai jos."
 
 #: includes/admin/class-import-page.php:271
-#: includes/cli/class-import-command.php:424
+#: includes/cli/class-import-command.php:439
 #: includes/import/class-cleanup.php:325
 msgid "There is no WPML data left to delete."
 msgstr "Nu mai există date WPML de șters."
@@ -783,7 +783,7 @@ msgid "The WPML data cannot be deleted now:"
 msgstr "Datele WPML nu pot fi șterse acum:"
 
 #: includes/admin/class-import-page.php:273
-#: includes/admin/class-import-page.php:1070
+#: includes/admin/class-import-page.php:1077
 msgid "Show the list first."
 msgstr "Afișează întâi lista."
 
@@ -820,7 +820,7 @@ msgid "There is nothing to start over: this site has not been migrated."
 msgstr "Nu ai ce relua de la zero: acest site nu a fost migrat."
 
 #: includes/admin/class-import-page.php:457
-#: includes/admin/class-import-page.php:566
+#: includes/admin/class-import-page.php:572
 #: includes/import/class-cleanup.php:315
 msgid "Confirm that you made a full backup of the database and the files."
 msgstr ""
@@ -828,7 +828,7 @@ msgstr ""
 
 #. translators: %s: the confirmation word (IMPORT or ȘTERGE).
 #: includes/admin/class-import-page.php:461
-#: includes/admin/class-import-page.php:571
+#: includes/admin/class-import-page.php:577
 #: includes/import/class-cleanup.php:312
 #, php-format
 msgid "Type %s, in capital letters, to confirm."
@@ -838,20 +838,20 @@ msgstr "Scrie %s, cu majuscule, pentru a confirma."
 msgid "Run the analysis first, and read it."
 msgstr "Rulează întâi analiza și citește-o."
 
-#: includes/admin/class-import-page.php:473
+#: includes/admin/class-import-page.php:479
 msgid "A blocking check failed: fix it before importing."
 msgstr "O verificare blocantă a eșuat: rezolv-o înainte de import."
 
-#: includes/admin/class-import-page.php:575
+#: includes/admin/class-import-page.php:581
 msgid "Show what will be deleted first, and read it."
 msgstr "Afișează întâi ce se va șterge și citește lista."
 
-#: includes/admin/class-import-page.php:618
+#: includes/admin/class-import-page.php:624
 msgid "The URL list holds no URL: give a text file with one URL per line."
 msgstr "Lista nu conține niciun URL: dă un fișier text cu câte un URL pe rând."
 
 #. translators: 1: step name, 2: seconds since the last activity.
-#: includes/admin/class-import-page.php:702
+#: includes/admin/class-import-page.php:709
 #, php-format
 msgid ""
 "The import was active %2$s seconds ago, at step %1$s, maybe in another tab "
@@ -863,18 +863,18 @@ msgstr ""
 "Continuă: două rulări nu se suprapun niciodată."
 
 #. translators: 1: step name, 2: items done, 3: items in the step.
-#: includes/admin/class-import-page.php:716
+#: includes/admin/class-import-page.php:723
 #, php-format
 msgid "The import was interrupted at step %1$s, %2$s of %3$s."
 msgstr "Importul a fost întrerupt la pasul %1$s, %2$s din %3$s."
 
 #. translators: %s: step name.
-#: includes/admin/class-import-page.php:723
+#: includes/admin/class-import-page.php:730
 #, php-format
 msgid "The import was interrupted at step %s."
 msgstr "Importul a fost întrerupt la pasul %s."
 
-#: includes/admin/class-import-page.php:819
+#: includes/admin/class-import-page.php:826
 msgid ""
 "JavaScript is required to run the analysis and the import itself. You can "
 "read the warning and the checks below, but turn JavaScript on (or use the WP-"
@@ -884,11 +884,11 @@ msgstr ""
 "verificările de mai jos, dar pentru import activează JavaScript (sau "
 "folosește comanda WP-CLI wp devorba import-wpml)."
 
-#: includes/admin/class-import-page.php:825
+#: includes/admin/class-import-page.php:832
 msgid "Advanced: start over"
 msgstr "Avansat: reia de la zero"
 
-#: includes/admin/class-import-page.php:826
+#: includes/admin/class-import-page.php:833
 msgid ""
 "Starting over imports the WPML data again and replaces the DeVorbaWP "
 "languages, settings, translation links and strings of this site. Everything "
@@ -902,16 +902,16 @@ msgstr ""
 "site-ul nu mai e migrat și nu mai are legături de traducere DeVorbaWP sau "
 "texte importate: atunci ai nevoie de un import nou."
 
-#: includes/admin/class-import-page.php:828
-#: includes/admin/class-import-page.php:840
+#: includes/admin/class-import-page.php:835
+#: includes/admin/class-import-page.php:847
 msgid "1. Before you start"
 msgstr "1. Înainte să începi"
 
-#: includes/admin/class-import-page.php:853
+#: includes/admin/class-import-page.php:860
 msgid "There is no import report to download."
 msgstr "Nu există un raport de import de descărcat."
 
-#: includes/admin/class-import-page.php:855
+#: includes/admin/class-import-page.php:862
 msgid ""
 "The import was cancelled. The DeVorbaWP data it had imported was removed and "
 "the earlier DeVorbaWP settings were restored (the language added to widgets "
@@ -923,11 +923,11 @@ msgstr ""
 "widgeturilor și modul de traducere adăugat câmpurilor ACF rămân; doar "
 "DeVorbaWP le citește); datele WPML nu au fost atinse."
 
-#: includes/admin/class-import-page.php:864
+#: includes/admin/class-import-page.php:871
 msgid "⚠️ Make a full backup (database and files) before importing!"
 msgstr "⚠️ Fă backup complet (baza de date și fișierele) înainte de import!"
 
-#: includes/admin/class-import-page.php:865
+#: includes/admin/class-import-page.php:872
 msgid ""
 "The import changes how the site shows languages. If something goes wrong, a "
 "backup is the only safe way back. We recommend running the import on a copy "
@@ -937,19 +937,19 @@ msgstr ""
 "prost, backup-ul e singura cale sigură înapoi. Recomandăm să rulezi importul "
 "întâi pe o copie a site-ului (staging), nu direct pe live."
 
-#: includes/admin/class-import-page.php:867
+#: includes/admin/class-import-page.php:874
 msgid "The import does not delete or change the WPML data."
 msgstr "Importul nu șterge și nu modifică datele WPML."
 
-#: includes/admin/class-import-page.php:868
+#: includes/admin/class-import-page.php:875
 msgid "What you edit in DeVorbaWP after the import does not go back to WPML."
 msgstr "Ce editezi în DeVorbaWP după import nu ajunge înapoi în WPML."
 
-#: includes/admin/class-import-page.php:869
+#: includes/admin/class-import-page.php:876
 msgid "Deleting the WPML data is a separate step and cannot be undone."
 msgstr "Ștergerea datelor WPML e un pas separat, ireversibil."
 
-#: includes/admin/class-import-page.php:871
+#: includes/admin/class-import-page.php:878
 msgid ""
 "To go back to WPML: deactivate DeVorbaWP and activate WPML again. What you "
 "edited in DeVorbaWP after the import is lost."
@@ -957,11 +957,11 @@ msgstr ""
 "Ca să revii la WPML: dezactivează DeVorbaWP și activează din nou WPML. Ce ai "
 "editat în DeVorbaWP după import se pierde."
 
-#: includes/admin/class-import-page.php:883
+#: includes/admin/class-import-page.php:890
 msgid "2. Checks before the import"
 msgstr "2. Verificări înainte de import"
 
-#: includes/admin/class-import-page.php:884
+#: includes/admin/class-import-page.php:891
 msgid ""
 "The import starts only when no check is marked ✗. Warnings (!) do not block "
 "it, but read them."
@@ -969,11 +969,11 @@ msgstr ""
 "Importul pornește doar când nicio verificare nu e marcată cu ✗. "
 "Avertismentele (!) nu îl blochează, dar citește-le."
 
-#: includes/admin/class-import-page.php:893
+#: includes/admin/class-import-page.php:900
 msgid "3. Analysis (dry run)"
 msgstr "3. Analiză (rulare de probă)"
 
-#: includes/admin/class-import-page.php:894
+#: includes/admin/class-import-page.php:901
 msgid ""
 "Shows what will be imported, by type and language, and what will not be "
 "imported and why. Nothing is written. The analysis is required before the "
@@ -982,25 +982,25 @@ msgstr ""
 "Arată ce se va importa, pe tipuri și limbi, și ce nu se va importa și de ce. "
 "Nu se scrie nimic. Analiza e obligatorie înainte de import."
 
-#: includes/admin/class-import-page.php:895
+#: includes/admin/class-import-page.php:902
 msgid "Run the analysis"
 msgstr "Rulează analiza"
 
-#: includes/admin/class-import-page.php:901
+#: includes/admin/class-import-page.php:908
 msgid "4. Start the import"
 msgstr "4. Pornește importul"
 
-#: includes/admin/class-import-page.php:902
+#: includes/admin/class-import-page.php:909
 msgid "I made a backup of the database and of the files."
 msgstr "Am făcut backup la baza de date și la fișiere."
 
 #. translators: %s: the confirmation word (IMPORT).
-#: includes/admin/class-import-page.php:905
+#: includes/admin/class-import-page.php:912
 #, php-format
 msgid "Type %s to confirm:"
 msgstr "Scrie %s pentru a confirma:"
 
-#: includes/admin/class-import-page.php:907
+#: includes/admin/class-import-page.php:914
 msgid ""
 "Show visitors a maintenance page (503) while the data is imported. "
 "Administrators still see the site. It is removed by itself at the end, on "
@@ -1010,7 +1010,7 @@ msgstr ""
 "Administratorii văd în continuare site-ul. Se scoate singură la final, la "
 "anulare sau la o eroare."
 
-#: includes/admin/class-import-page.php:908
+#: includes/admin/class-import-page.php:915
 msgid ""
 "Optional: URLs captured before the migration (a text file, one URL per line, "
 "at most 2 MB and 50,000 lines, for example from wp devorba capture-urls). "
@@ -1020,64 +1020,64 @@ msgstr ""
 "URL pe rând, cel mult 2 MB și 50.000 de rânduri, de exemplu din wp devorba "
 "capture-urls). Verificarea controlează că fiecare încă răspunde."
 
-#: includes/admin/class-import-page.php:909
+#: includes/admin/class-import-page.php:916
 msgid "Start over"
 msgstr "Reia de la zero"
 
-#: includes/admin/class-import-page.php:909
+#: includes/admin/class-import-page.php:916
 msgid "Start the import"
 msgstr "Pornește importul"
 
-#: includes/admin/class-import-page.php:943
+#: includes/admin/class-import-page.php:950
 msgid "Progress"
 msgstr "Progres"
 
-#: includes/admin/class-import-page.php:969
+#: includes/admin/class-import-page.php:976
 msgid "Continue"
 msgstr "Continuă"
 
-#: includes/admin/class-import-page.php:970
+#: includes/admin/class-import-page.php:977
 msgid "Retry"
 msgstr "Reîncearcă"
 
-#: includes/admin/class-import-page.php:971
+#: includes/admin/class-import-page.php:978
 msgid "Cancel the import"
 msgstr "Anulează importul"
 
-#: includes/admin/class-import-page.php:973
+#: includes/admin/class-import-page.php:980
 msgid "Last operations"
 msgstr "Ultimele operații"
 
-#: includes/admin/class-import-page.php:988
+#: includes/admin/class-import-page.php:995
 msgid "This site is migrated"
 msgstr "Acest site este migrat"
 
 #. translators: %s: date and time of the migration.
-#: includes/admin/class-import-page.php:993
+#: includes/admin/class-import-page.php:1000
 #, php-format
 msgid "The WPML data was imported on %s."
 msgstr "Datele WPML au fost importate pe %s."
 
-#: includes/admin/class-import-page.php:999
+#: includes/admin/class-import-page.php:1006
 msgid "The verification passed."
 msgstr "Verificarea a trecut."
 
-#: includes/admin/class-import-page.php:999
+#: includes/admin/class-import-page.php:1006
 msgid "The verification found problems: read the report."
 msgstr "Verificarea a găsit probleme: citește raportul."
 
-#: includes/admin/class-import-page.php:1001
+#: includes/admin/class-import-page.php:1008
 msgid "Report"
 msgstr "Raport"
 
 #. translators: %s: date and time of the deletion.
-#: includes/admin/class-import-page.php:1026
+#: includes/admin/class-import-page.php:1033
 #, php-format
 msgid "The WPML data was deleted on %s."
 msgstr "Datele WPML au fost șterse pe %s."
 
 #. translators: %s: date and time of the deletion.
-#: includes/admin/class-import-page.php:1028
+#: includes/admin/class-import-page.php:1035
 #, php-format
 msgid ""
 "The deletion of the WPML data on %s stopped before the end. Delete again to "
@@ -1086,12 +1086,12 @@ msgstr ""
 "Ștergerea datelor WPML din %s s-a oprit înainte de final. Șterge din nou ca "
 "să elimini ce a rămas."
 
-#: includes/admin/class-import-page.php:1037
-#: includes/admin/class-import-page.php:1069
+#: includes/admin/class-import-page.php:1044
+#: includes/admin/class-import-page.php:1076
 msgid "Delete the WPML data"
 msgstr "Șterge datele WPML"
 
-#: includes/admin/class-import-page.php:1038
+#: includes/admin/class-import-page.php:1045
 msgid ""
 "The WPML data is still in the database. DeVorbaWP does not need it any more, "
 "but it is your way back to WPML: deleting it is a separate step that cannot "
@@ -1101,11 +1101,11 @@ msgstr ""
 "dar ele sunt calea ta înapoi la WPML: ștergerea lor e un pas separat, "
 "ireversibil."
 
-#: includes/admin/class-import-page.php:1040
+#: includes/admin/class-import-page.php:1047
 msgid "⚠️ This cannot be undone."
 msgstr "⚠️ Operațiunea e ireversibilă."
 
-#: includes/admin/class-import-page.php:1041
+#: includes/admin/class-import-page.php:1048
 msgid ""
 "The WPML tables, options, transients, and post, term and user meta (listed "
 "below) are removed from the database for good. Without a full backup "
@@ -1117,7 +1117,7 @@ msgstr ""
 "WPML."
 
 #. translators: 1: days since the migration, 2: recommended days.
-#: includes/admin/class-import-page.php:1045
+#: includes/admin/class-import-page.php:1052
 #, php-format
 msgid ""
 "The site was migrated %1$s day ago. We recommend waiting at least %2$s days, "
@@ -1138,25 +1138,25 @@ msgstr[2] ""
 "%2$s de zile, până ești sigur că totul funcționează, înainte să ștergi "
 "datele WPML."
 
-#: includes/admin/class-import-page.php:1050
+#: includes/admin/class-import-page.php:1057
 msgid "Deactivate every WPML plugin and add-on first. Exactly this is removed:"
 msgstr ""
 "Dezactivează întâi toate pluginurile și add-on-urile WPML. Se șterg exact "
 "următoarele:"
 
-#: includes/admin/class-import-page.php:1058
+#: includes/admin/class-import-page.php:1065
 msgid "1. What will be deleted"
 msgstr "1. Ce se va șterge"
 
-#: includes/admin/class-import-page.php:1059
+#: includes/admin/class-import-page.php:1066
 msgid "Show what will be deleted"
 msgstr "Arată ce se va șterge"
 
-#: includes/admin/class-import-page.php:1063
+#: includes/admin/class-import-page.php:1070
 msgid "2. Confirm and delete"
 msgstr "2. Confirmă și șterge"
 
-#: includes/admin/class-import-page.php:1064
+#: includes/admin/class-import-page.php:1071
 msgid ""
 "I made a full backup of the database and of the files, and I understand that "
 "this cannot be undone."
@@ -1165,7 +1165,7 @@ msgstr ""
 "operațiunea e ireversibilă."
 
 #. translators: 1: the confirmation word (ȘTERGE), 2: the same word without diacritics.
-#: includes/admin/class-import-page.php:1067
+#: includes/admin/class-import-page.php:1074
 #, php-format
 msgid "Type %1$s (or %2$s) to confirm:"
 msgstr "Scrie %1$s (sau %2$s) pentru a confirma:"
@@ -1602,13 +1602,68 @@ msgid "DeVorbaWP %s is available. Update it from the DeVorbaWP row below."
 msgstr ""
 "Este disponibil DeVorbaWP %s. Actualizează-l din rândul DeVorbaWP de mai jos."
 
-#: includes/admin/class-upgrade-notices.php:37
+#: includes/admin/class-upgrade-notices.php:75
+msgid ""
+"DeVorbaWP cannot find translated content: its database tables use another "
+"collation than the WordPress tables."
+msgstr ""
+"DeVorbaWP nu găsește conținutul tradus: tabelele lui din baza de date "
+"folosesc altă colaționare decât tabelele WordPress."
+
+#. translators: %s: database error.
+#: includes/admin/class-upgrade-notices.php:77
+#, php-format
+msgid "Translated pages may answer 404 until this is fixed. Database error: %s"
+msgstr ""
+"Paginile traduse pot răspunde cu 404 până rezolvi asta. Eroarea bazei de "
+"date: %s"
+
+#. translators: %s: database error.
+#: includes/admin/class-upgrade-notices.php:80
+#: includes/import/class-checks.php:336
+#, php-format
+msgid "A database check of DeVorbaWP failed: %s"
+msgstr "O verificare a bazei de date făcută de DeVorbaWP a eșuat: %s"
+
+#. translators: %s: database error.
+#: includes/admin/class-upgrade-notices.php:84
+#: includes/cli/class-collation-command.php:78
+#, php-format
+msgid "The conversion failed: %s"
+msgstr "Conversia a eșuat: %s"
+
+#. translators: 1: table name, 2: collation, 3: table name, 4: collation.
+#: includes/admin/class-upgrade-notices.php:91
+#: includes/cli/class-collation-command.php:87
+#, php-format
+msgid ""
+"%1$s (%2$s) and %3$s (%4$s) use different collations: ask your host to "
+"convert the WordPress tables to one collation."
+msgstr ""
+"%1$s (%2$s) și %3$s (%4$s) folosesc colaționări diferite: cere-i "
+"furnizorului de găzduire să convertească tabelele WordPress la o singură "
+"colaționare."
+
+#. translators: %s: collation name.
+#: includes/admin/class-upgrade-notices.php:104
+#, php-format
+msgid "Convert the DeVorbaWP tables to %s"
+msgstr "Convertește tabelele DeVorbaWP la %s"
+
+#: includes/admin/class-upgrade-notices.php:118
+#: includes/admin/class-upgrade-notices.php:191
+#: includes/integrations/woocommerce/class-toggle.php:427
+#: includes/integrations/woocommerce/class-upgrade.php:987
+msgid "Sorry, you are not allowed to do that."
+msgstr "Nu ai voie să faci asta."
+
+#: includes/admin/class-upgrade-notices.php:140
 msgid "Rescan the theme and plugins to classify admin-only strings."
 msgstr ""
 "Scanează din nou tema și pluginurile ca să fie găsite textele doar pentru "
 "administrare."
 
-#: includes/admin/class-upgrade-notices.php:38
+#: includes/admin/class-upgrade-notices.php:141
 msgid ""
 "Some strings were registered before DeVorbaWP stored where they appear in "
 "the code, so it cannot tell yet whether they are shown on the site. Use "
@@ -1621,7 +1676,7 @@ msgstr ""
 "precisă și clasificarea făcută la actualizare, care a văzut doar câteva "
 "locuri pentru fiecare text."
 
-#: includes/admin/class-upgrade-notices.php:72
+#: includes/admin/class-upgrade-notices.php:175
 msgid ""
 "New in DeVorbaWP 0.5.1: on options pages, every field left empty in a "
 "language can show the default language value on the site. This site already "
@@ -1634,26 +1689,20 @@ msgstr ""
 "pe „Folosește limba implicită ca rezervă” fac asta."
 
 #. translators: %s: name of a setting, linked.
-#: includes/admin/class-upgrade-notices.php:75
+#: includes/admin/class-upgrade-notices.php:178
 #, php-format
 msgid "To use it, turn on %s in DeVorbaWP → Settings → Advanced."
 msgstr "Ca să-l folosești, pornește %s în DeVorbaWP → Setări → Avansat."
 
-#: includes/admin/class-upgrade-notices.php:76
+#: includes/admin/class-upgrade-notices.php:179
 #: src/admin/settings/advanced.js:274
 msgid "Fill empty option fields from the default language"
 msgstr "Completează câmpurile de opțiuni goale din limba implicită"
 
-#: includes/admin/class-upgrade-notices.php:78
-#: includes/integrations/woocommerce/class-upgrade.php:969
+#: includes/admin/class-upgrade-notices.php:181
+#: includes/integrations/woocommerce/class-upgrade.php:976
 msgid "Got it, hide this notice"
 msgstr "Am înțeles, ascunde acest aviz"
-
-#: includes/admin/class-upgrade-notices.php:88
-#: includes/integrations/woocommerce/class-toggle.php:421
-#: includes/integrations/woocommerce/class-upgrade.php:980
-msgid "Sorry, you are not allowed to do that."
-msgstr "Nu ai voie să faci asta."
 
 #: includes/class-plugin.php:22
 msgid "Deactivate WPML before activating DeVorbaWP."
@@ -1759,6 +1808,38 @@ msgid "DeVorbaWP %s is available. Install it with: wp plugin update devorbawp"
 msgstr ""
 "Este disponibil DeVorbaWP %s. Instalează-l cu: wp plugin update devorbawp"
 
+#. translators: 1: table name, 2: collation name.
+#: includes/cli/class-collation-command.php:74
+#, php-format
+msgid "Converted %1$s to %2$s."
+msgstr "Am convertit %1$s la %2$s."
+
+#: includes/cli/class-collation-command.php:81
+msgid ""
+"Another request is converting the table: run the command again in a moment."
+msgstr ""
+"O altă cerere convertește tabelul: rulează din nou comanda peste puțin timp."
+
+#: includes/cli/class-collation-command.php:84
+#: includes/import/class-checks.php:287
+msgid "The DeVorbaWP tables use the collation of the WordPress tables."
+msgstr "Tabelele DeVorbaWP folosesc colaționarea tabelelor WordPress."
+
+#: includes/cli/class-collation-command.php:89
+msgid ""
+"The translations table uses another collation than the WordPress tables: run "
+"the command with --fix."
+msgstr ""
+"Tabelul traducerilor folosește altă colaționare decât tabelele WordPress: "
+"rulează comanda cu --fix."
+
+#. translators: %s: database error.
+#: includes/cli/class-collation-command.php:92
+#: includes/cli/class-import-command.php:522
+#, php-format
+msgid "The language joins fail: %s"
+msgstr "Interogările de limbă eșuează: %s"
+
 #. translators: 1: new post id, 2: language code.
 #: includes/cli/class-duplicate-command.php:69
 #, php-format
@@ -1814,18 +1895,18 @@ msgstr ""
 "reiei, sau anulează-l."
 
 #. translators: %s: file path.
-#: includes/cli/class-import-command.php:202
+#: includes/cli/class-import-command.php:203
 #, php-format
 msgid "Cannot read URLs from %s: give a readable file with one URL per line."
 msgstr ""
 "Nu se pot citi URL-uri din %s: dă un fișier care se poate citi, cu câte un "
 "URL pe rând."
 
-#: includes/cli/class-import-command.php:255
+#: includes/cli/class-import-command.php:268
 msgid "The import is finished and verified."
 msgstr "Importul s-a încheiat și a fost verificat."
 
-#: includes/cli/class-import-command.php:256
+#: includes/cli/class-import-command.php:269
 msgid ""
 "The import is finished, but the verification found problems: see the report "
 "above."
@@ -1833,7 +1914,7 @@ msgstr ""
 "Importul s-a încheiat, dar verificarea a găsit probleme: vezi raportul de "
 "mai sus."
 
-#: includes/cli/class-import-command.php:299
+#: includes/cli/class-import-command.php:312
 msgid ""
 "The sitemap could not be read completely (a limit was reached or a sitemap "
 "failed): the list may be partial."
@@ -1841,12 +1922,12 @@ msgstr ""
 "Sitemap-ul nu a putut fi citit complet (s-a atins o limită sau un sitemap a "
 "eșuat): lista poate fi parțială."
 
-#: includes/cli/class-import-command.php:318
+#: includes/cli/class-import-command.php:331
 msgid "Give the file to write with --file=<file>."
 msgstr "Dă fișierul în care se scrie cu --file=<fișier>."
 
 #. translators: %s: site URL.
-#: includes/cli/class-import-command.php:325
+#: includes/cli/class-import-command.php:338
 #, php-format
 msgid ""
 "No sitemap found at %s (tried wp-sitemap.xml, sitemap_index.xml and "
@@ -1856,18 +1937,18 @@ msgstr ""
 "sitemap_index.xml și sitemap.xml)."
 
 #. translators: %s: file path.
-#: includes/cli/class-import-command.php:331
+#: includes/cli/class-import-command.php:346
 #, php-format
 msgid "Cannot write %s."
 msgstr "Nu se poate scrie %s."
 
 #. translators: 1: number of URLs, 2: sitemap URL, 3: file path.
-#: includes/cli/class-import-command.php:338
+#: includes/cli/class-import-command.php:353
 #, php-format
 msgid "Wrote %1$d URLs from %2$s to %3$s."
 msgstr "Au fost scrise %1$d URL-uri din %2$s în %3$s."
 
-#: includes/cli/class-import-command.php:380
+#: includes/cli/class-import-command.php:395
 msgid ""
 "Did you make a full backup of the database and the files? Deleting the WPML "
 "data cannot be undone."
@@ -1876,17 +1957,17 @@ msgstr ""
 "datelor WPML e ireversibilă."
 
 #. translators: %s: the confirmation word (ȘTERGE).
-#: includes/cli/class-import-command.php:382
+#: includes/cli/class-import-command.php:397
 #, php-format
 msgid "Type %s to delete the WPML data:"
 msgstr "Scrie %s ca să ștergi datele WPML:"
 
-#: includes/cli/class-import-command.php:429
+#: includes/cli/class-import-command.php:444
 msgid "Dry run: nothing was deleted."
 msgstr "Rulare de probă: nu s-a șters nimic."
 
 #. translators: 1: tables, 2: options, 3: meta rows.
-#: includes/cli/class-import-command.php:451
+#: includes/cli/class-import-command.php:466
 #, php-format
 msgid ""
 "The WPML data was deleted: %1$d tables, %2$d options, %3$d meta rows (post, "
@@ -1895,138 +1976,148 @@ msgstr ""
 "Datele WPML au fost șterse: %1$d tabele, %2$d opțiuni, %3$d rânduri meta "
 "(meta de articole, termeni și utilizatori)."
 
-#: includes/cli/class-import-command.php:466
+#: includes/cli/class-import-command.php:481
 msgid "Deleting the WPML data removes exactly:"
 msgstr "Ștergerea datelor WPML elimină exact:"
 
-#: includes/cli/class-import-command.php:471
+#: includes/cli/class-import-command.php:486
 msgid "WPML data to delete"
 msgstr "Date WPML de șters"
 
+#. translators: %s: database error.
+#: includes/cli/class-import-command.php:520
+#, php-format
+msgid ""
+"The DeVorbaWP tables could not be converted to the collation of the "
+"WordPress tables: %s"
+msgstr ""
+"Tabelele DeVorbaWP nu au putut fi convertite la colaționarea tabelelor "
+"WordPress: %s"
+
 #. translators: %s: messages of the failed checks.
-#: includes/cli/class-import-command.php:501
+#: includes/cli/class-import-command.php:534
 #, php-format
 msgid "Blocking checks failed: fix them before importing. %s"
 msgstr "Verificările blocante au eșuat: rezolvă-le înainte de import. %s"
 
-#: includes/cli/class-import-command.php:511
+#: includes/cli/class-import-command.php:544
 msgid "Analysis"
 msgstr "Analiză"
 
-#: includes/cli/class-import-command.php:514
+#: includes/cli/class-import-command.php:547
 msgid "Blocking checks failed: fix them before importing."
 msgstr "Verificările blocante au eșuat: rezolvă-le înainte de import."
 
-#: includes/cli/class-import-command.php:517
+#: includes/cli/class-import-command.php:550
 msgid "No blocking checks failed. Nothing was written."
 msgstr "Nicio verificare blocantă nu a eșuat. Nu s-a scris nimic."
 
-#: includes/cli/class-import-command.php:532
+#: includes/cli/class-import-command.php:565
 msgid "Checks"
 msgstr "Verificări"
 
-#: includes/cli/class-import-command.php:558
+#: includes/cli/class-import-command.php:591
 msgid "OK"
 msgstr "OK"
 
-#: includes/cli/class-import-command.php:560
+#: includes/cli/class-import-command.php:593
 msgid "WARNING"
 msgstr "AVERTISMENT"
 
-#: includes/cli/class-import-command.php:560
+#: includes/cli/class-import-command.php:593
 msgid "FAIL"
 msgstr "EȘUAT"
 
-#: includes/cli/class-import-command.php:582 src/admin/settings/advanced.js:261
+#: includes/cli/class-import-command.php:615 src/admin/settings/advanced.js:261
 msgid "Links"
 msgstr "Legături"
 
-#: includes/cli/class-import-command.php:585
-#: includes/cli/class-import-command.php:587
+#: includes/cli/class-import-command.php:618
+#: includes/cli/class-import-command.php:620
 msgid "Orphan links (skipped)"
 msgstr "Legături orfane (omise)"
 
-#: includes/cli/class-import-command.php:585
-#: includes/cli/class-import-command.php:589
+#: includes/cli/class-import-command.php:618
+#: includes/cli/class-import-command.php:622
 msgid "total"
 msgstr "total"
 
-#: includes/cli/class-import-command.php:589
+#: includes/cli/class-import-command.php:622
 msgid "Groups to normalise"
 msgstr "Grupuri de normalizat"
 
-#: includes/cli/class-import-command.php:593
-#: includes/cli/class-import-command.php:594
+#: includes/cli/class-import-command.php:626
+#: includes/cli/class-import-command.php:627
 msgid "Translated slugs"
 msgstr "Slug-uri traduse"
 
-#: includes/cli/class-import-command.php:593
+#: includes/cli/class-import-command.php:626
 msgid "post types"
 msgstr "tipuri de conținut"
 
-#: includes/cli/class-import-command.php:594
+#: includes/cli/class-import-command.php:627
 msgid "taxonomies"
 msgstr "taxonomii"
 
 #. translators: %s: field mode (copy, translate...).
-#: includes/cli/class-import-command.php:597
-#: includes/cli/class-import-command.php:599
-#: includes/cli/class-import-command.php:600 src/admin/settings/advanced.js:271
+#: includes/cli/class-import-command.php:630
+#: includes/cli/class-import-command.php:632
+#: includes/cli/class-import-command.php:633 src/admin/settings/advanced.js:271
 msgid "Custom fields"
 msgstr "Câmpuri personalizate"
 
 #. translators: %s: field mode (copy, translate...).
-#: includes/cli/class-import-command.php:597
+#: includes/cli/class-import-command.php:630
 #, php-format
 msgid "not ACF: %s"
 msgstr "nu sunt ACF: %s"
 
-#: includes/cli/class-import-command.php:599
+#: includes/cli/class-import-command.php:632
 msgid "ACF, in the database"
 msgstr "ACF, în baza de date"
 
-#: includes/cli/class-import-command.php:600
+#: includes/cli/class-import-command.php:633
 msgid "ACF, local (JSON or PHP)"
 msgstr "ACF, locale (JSON sau PHP)"
 
-#: includes/cli/class-import-command.php:601
+#: includes/cli/class-import-command.php:634
 msgid "Widgets"
 msgstr "Widgeturi"
 
-#: includes/cli/class-import-command.php:601
+#: includes/cli/class-import-command.php:634
 msgid "with a language"
 msgstr "cu o limbă"
 
-#: includes/cli/class-import-command.php:602
+#: includes/cli/class-import-command.php:635
 #: includes/core/class-switcher-menu.php:46 blocks/switcher/editor.js:51
 #: src/admin/settings/switcher.js:525
 msgid "Language switcher"
 msgstr "Selector de limbă"
 
-#: includes/cli/class-import-command.php:602
+#: includes/cli/class-import-command.php:635
 msgid "template"
 msgstr "șablon"
 
-#: includes/cli/class-import-command.php:603
-#: includes/cli/class-import-command.php:604
-#: includes/cli/class-import-command.php:605
-#: includes/cli/class-import-command.php:606
+#: includes/cli/class-import-command.php:636
+#: includes/cli/class-import-command.php:637
+#: includes/cli/class-import-command.php:638
+#: includes/cli/class-import-command.php:639
 msgid "Not imported"
 msgstr "Nu se importă"
 
-#: includes/cli/class-import-command.php:603
+#: includes/cli/class-import-command.php:636
 msgid "string packages (Gutenberg, page builders)"
 msgstr "pachete de texte (Gutenberg, page buildere)"
 
-#: includes/cli/class-import-command.php:604
+#: includes/cli/class-import-command.php:637
 msgid "translation jobs"
 msgstr "joburi de traducere"
 
-#: includes/cli/class-import-command.php:605
+#: includes/cli/class-import-command.php:638
 msgid "untranslated strings"
 msgstr "texte netraduse"
 
-#: includes/cli/class-import-command.php:606
+#: includes/cli/class-import-command.php:639
 msgid "links that are not posts or terms (comments, packages)"
 msgstr "legături care nu sunt articole sau termeni (comentarii, pachete)"
 
@@ -2575,11 +2666,11 @@ msgctxt "language name"
 msgid "Maltese"
 msgstr "Malteză"
 
-#: includes/import/class-checks.php:113
+#: includes/import/class-checks.php:116
 msgid "This is a single site."
 msgstr "Acesta e un site simplu."
 
-#: includes/import/class-checks.php:113
+#: includes/import/class-checks.php:116
 msgid ""
 "This is a multisite install. DeVorbaWP supports single sites only: the "
 "import cannot run here."
@@ -2587,11 +2678,11 @@ msgstr ""
 "Aceasta e o instalare multisite. DeVorbaWP suportă doar site-uri simple: "
 "importul nu poate rula aici."
 
-#: includes/import/class-checks.php:123
+#: includes/import/class-checks.php:126
 msgid "WPML is not active."
 msgstr "WPML nu este activ."
 
-#: includes/import/class-checks.php:123
+#: includes/import/class-checks.php:126
 msgid ""
 "WPML is active. Deactivate WPML (and its add-ons) before importing; its data "
 "stays in the database."
@@ -2599,19 +2690,19 @@ msgstr ""
 "WPML este activ. Dezactivează WPML (și add-on-urile lui) înainte de import; "
 "datele lui rămân în baza de date."
 
-#: includes/import/class-checks.php:130
+#: includes/import/class-checks.php:133
 msgid "No WPML version found: this site has no WPML data to import."
 msgstr ""
 "Nu s-a găsit nicio versiune WPML: acest site nu are date WPML de importat."
 
 #. translators: %s: WPML version.
-#: includes/import/class-checks.php:139
+#: includes/import/class-checks.php:142
 #, php-format
 msgid "WPML %s."
 msgstr "WPML %s."
 
 #. translators: 1: WPML version found, 2: minimum version.
-#: includes/import/class-checks.php:141
+#: includes/import/class-checks.php:144
 #, php-format
 msgid ""
 "WPML %1$s is too old: the import needs WPML %2$s or newer. Update WPML on a "
@@ -2620,11 +2711,11 @@ msgstr ""
 "WPML %1$s este prea vechi: importul are nevoie de WPML %2$s sau mai nou. "
 "Actualizează întâi WPML pe o copie a site-ului."
 
-#: includes/import/class-checks.php:155
+#: includes/import/class-checks.php:158
 msgid "Language URLs use directories."
 msgstr "URL-urile limbilor folosesc directoare."
 
-#: includes/import/class-checks.php:156
+#: includes/import/class-checks.php:159
 msgid ""
 "Only the \"different languages in directories\" URL format can be imported. "
 "Switch WPML to directories on a copy of the site first."
@@ -2632,46 +2723,46 @@ msgstr ""
 "Se poate importa doar formatul de URL „limbi diferite în directoare”. Treci "
 "întâi WPML pe directoare, pe o copie a site-ului."
 
-#: includes/import/class-checks.php:164
+#: includes/import/class-checks.php:167
 msgid "No active WPML languages found."
 msgstr "Nu s-a găsit nicio limbă WPML activă."
 
 #. translators: %s: comma-separated language codes.
-#: includes/import/class-checks.php:178
+#: includes/import/class-checks.php:181
 #, php-format
 msgid "These active languages are not known to DeVorbaWP: %s."
 msgstr "Aceste limbi active nu sunt cunoscute de DeVorbaWP: %s."
 
 #. translators: %s: language code.
-#: includes/import/class-checks.php:189
+#: includes/import/class-checks.php:192
 #, php-format
 msgid "The WPML default language (%s) is not an active language."
 msgstr "Limba implicită WPML (%s) nu este o limbă activă."
 
 #. translators: %s: comma-separated language codes.
-#: includes/import/class-checks.php:194
+#: includes/import/class-checks.php:197
 #, php-format
 msgid "Languages: %s."
 msgstr "Limbi: %s."
 
-#: includes/import/class-checks.php:204
+#: includes/import/class-checks.php:207
 msgid "The WPML tables are present."
 msgstr "Tabelele WPML există."
 
 #. translators: %s: comma-separated table names.
-#: includes/import/class-checks.php:206
+#: includes/import/class-checks.php:209
 #, php-format
 msgid "WPML tables are missing: %s."
 msgstr "Lipsesc tabele WPML: %s."
 
 #. translators: %s: PHP memory limit.
-#: includes/import/class-checks.php:220
+#: includes/import/class-checks.php:223
 #, php-format
 msgid "PHP memory limit: %s."
 msgstr "Limita de memorie PHP: %s."
 
 #. translators: %s: PHP memory limit.
-#: includes/import/class-checks.php:222
+#: includes/import/class-checks.php:225
 #, php-format
 msgid ""
 "PHP memory limit is %s. Ask your host to raise memory_limit to at least 128M."
@@ -2679,7 +2770,7 @@ msgstr ""
 "Limita de memorie PHP este %s. Cere-i furnizorului de găzduire să mărească "
 "memory_limit la cel puțin 128M."
 
-#: includes/import/class-checks.php:236
+#: includes/import/class-checks.php:239
 msgid ""
 "PHP execution time is unlimited under WP-CLI (max_execution_time=0). This is "
 "the WP-CLI value: an import run from the web admin has the web server's own "
@@ -2689,12 +2780,12 @@ msgstr ""
 "Aceasta e valoarea din WP-CLI: un import pornit din admin are limita proprie "
 "a serverului web, care trebuie să fie de cel puțin 20 de secunde."
 
-#: includes/import/class-checks.php:237
+#: includes/import/class-checks.php:240
 msgid "PHP execution time is enough."
 msgstr "Timpul de execuție PHP e suficient."
 
 #. translators: %s: seconds.
-#: includes/import/class-checks.php:240
+#: includes/import/class-checks.php:243
 #, php-format
 msgid ""
 "PHP execution time is %s seconds. Ask your host to raise max_execution_time "
@@ -2703,24 +2794,81 @@ msgstr ""
 "Timpul de execuție PHP este de %s secunde. Cere-i furnizorului de găzduire "
 "să mărească max_execution_time la cel puțin 20 de secunde."
 
-#: includes/import/class-checks.php:248
+#: includes/import/class-checks.php:251
 msgid "This site has not been migrated yet."
 msgstr "Acest site nu a fost migrat încă."
 
-#: includes/import/class-checks.php:255
+#: includes/import/class-checks.php:258
 msgid "This site was already migrated; the reset allows a new import."
 msgstr "Acest site a fost deja migrat; resetarea permite un import nou."
 
-#: includes/import/class-checks.php:256
+#: includes/import/class-checks.php:259
 msgid "This site was already migrated. A new import needs a reset."
 msgstr "Acest site a fost deja migrat. Un import nou are nevoie de o resetare."
 
-#: includes/import/class-checks.php:267
+#: includes/import/class-checks.php:277
+msgid ""
+"Another request is converting the DeVorbaWP translations table: try again in "
+"a moment."
+msgstr ""
+"O altă cerere convertește tabelul traducerilor DeVorbaWP: încearcă din nou "
+"peste puțin timp."
+
+#. translators: 1: table name, 2: collation name.
+#: includes/import/class-checks.php:286
+#, php-format
+msgid "The DeVorbaWP tables were converted to the collation of %1$s (%2$s)."
+msgstr "Tabelele DeVorbaWP au fost convertite la colaționarea lui %1$s (%2$s)."
+
+#. translators: 1: table name, 2: collation, 3: table name, 4: collation.
+#: includes/import/class-checks.php:297
+#, php-format
+msgid ""
+"%1$s (%2$s) and %3$s (%4$s) use different collations, so translated content "
+"cannot be found. Ask your host to convert the WordPress tables to one "
+"collation: the import cannot start until then."
+msgstr ""
+"%1$s (%2$s) și %3$s (%4$s) folosesc colaționări diferite, așa că nu se poate "
+"găsi conținutul tradus. Cere-i furnizorului de găzduire să convertească "
+"tabelele WordPress la o singură colaționare: până atunci importul nu poate "
+"porni."
+
+#. translators: 1: table name, 2: collation name.
+#: includes/import/class-checks.php:313
+#, php-format
+msgid ""
+"The DeVorbaWP tables use another collation than %1$s (%2$s), so translated "
+"content would not be found. They will be converted to %2$s when the import "
+"starts."
+msgstr ""
+"Tabelele DeVorbaWP folosesc altă colaționare decât %1$s (%2$s), așa că nu s-"
+"ar găsi conținutul tradus. Vor fi convertite la %2$s când pornește importul."
+
+#. translators: 1: table name, 2: database error.
+#: includes/import/class-checks.php:323
+#, php-format
+msgid ""
+"The DeVorbaWP tables could not be converted to the collation of %1$s: %2$s"
+msgstr ""
+"Tabelele DeVorbaWP nu au putut fi convertite la colaționarea lui %1$s: %2$s"
+
+#. translators: 1: table name, 2: database error.
+#: includes/import/class-checks.php:330
+#, php-format
+msgid ""
+"The DeVorbaWP tables cannot be compared with %1$s: %2$s Convert the "
+"WordPress tables to one collation (ask your host) before importing."
+msgstr ""
+"Tabelele DeVorbaWP nu se pot compara cu %1$s: %2$s Convertește tabelele "
+"WordPress la o singură colaționare (cere-i ajutorul furnizorului de "
+"găzduire) înainte de import."
+
+#: includes/import/class-checks.php:348
 msgid "The theme does not test for WPML internals."
 msgstr "Tema nu testează elemente interne WPML."
 
 #. translators: 1: number of places, 2: recommended code.
-#: includes/import/class-checks.php:275
+#: includes/import/class-checks.php:356
 #, php-format
 msgid ""
 "The theme tests for WPML internals in %1$d places that will stop working. "
@@ -2868,60 +3016,78 @@ msgstr "Meta de utilizatori"
 msgid "The import step %s is not available."
 msgstr "Pasul de import %s nu este disponibil."
 
-#: includes/import/class-engine.php:160
+#: includes/import/class-engine.php:163
 msgid "This site was already migrated. Reset the import first."
 msgstr "Acest site a fost deja migrat. Resetează mai întâi importul."
 
-#: includes/import/class-engine.php:164
+#: includes/import/class-engine.php:167
 msgid "An import is already in progress. Resume it or cancel it first."
 msgstr "Un import e deja în desfășurare. Reia-l sau anulează-l mai întâi."
 
-#: includes/import/class-engine.php:184 includes/import/class-engine.php:485
+#: includes/import/class-engine.php:187 includes/import/class-engine.php:536
 msgid "A reset needs an explicit confirmation."
 msgstr "O resetare are nevoie de o confirmare explicită."
 
-#: includes/import/class-engine.php:190 includes/import/class-engine.php:491
+#: includes/import/class-engine.php:193 includes/import/class-engine.php:542
 msgid "An import is in progress. Cancel it instead."
 msgstr "Un import e în desfășurare. Anulează-l în schimb."
 
-#: includes/import/class-engine.php:238
+#: includes/import/class-engine.php:244
 msgid "Import started."
 msgstr "Import pornit."
 
-#: includes/import/class-engine.php:257
+#: includes/import/class-engine.php:267 includes/import/class-engine.php:290
 msgid "No import is in progress."
 msgstr "Niciun import nu e în desfășurare."
 
+#: includes/import/class-engine.php:270
+msgid ""
+"The verification of this import already queued its URLs: the list cannot be "
+"added now. Check the URLs after the import, or start the import again with "
+"the list."
+msgstr ""
+"Verificarea acestui import și-a pus deja URL-urile în coadă: lista nu mai "
+"poate fi adăugată acum. Verifică URL-urile după import sau pornește din nou "
+"importul cu lista."
+
 #. translators: 1: step name, 2: error message.
-#: includes/import/class-engine.php:276 includes/import/class-engine.php:278
+#: includes/import/class-engine.php:309 includes/import/class-engine.php:311
 #, php-format
 msgid "Step %1$s failed: %2$s"
 msgstr "Pasul %1$s a eșuat: %2$s"
 
 #. translators: %s: step name.
-#: includes/import/class-engine.php:297
+#: includes/import/class-engine.php:330
 #, php-format
 msgid "Step %s complete."
 msgstr "Pasul %s s-a încheiat."
 
-#: includes/import/class-engine.php:306
+#: includes/import/class-engine.php:339
 msgid "Import finished."
 msgstr "Import încheiat."
 
 #. translators: %s: error message.
-#: includes/import/class-engine.php:317 includes/import/class-engine.php:319
+#: includes/import/class-engine.php:350 includes/import/class-engine.php:352
 #, php-format
 msgid "Finishing the import failed: %s"
 msgstr "Finalizarea importului a eșuat: %s"
 
-#: includes/import/class-engine.php:357
+#: includes/import/class-engine.php:396
+msgid ""
+"An import batch is running (or stopped less than 5 minutes ago): try the "
+"cancel again within 5 minutes."
+msgstr ""
+"Rulează un lot al importului (sau s-a oprit acum mai puțin de 5 minute): "
+"încearcă din nou anularea în cel mult 5 minute."
+
+#: includes/import/class-engine.php:405
 msgid ""
 "The import is finished and cannot be cancelled. Use a reset to import again."
 msgstr ""
 "Importul s-a încheiat și nu mai poate fi anulat. Folosește o resetare ca să "
 "imporți din nou."
 
-#: includes/import/class-engine.php:531
+#: includes/import/class-engine.php:582
 msgid ""
 "The import lock was lost (it expired). Nothing more was changed; run the "
 "operation again."
@@ -2929,7 +3095,15 @@ msgstr ""
 "Lock-ul importului s-a pierdut (a expirat). Nu s-a mai schimbat nimic; "
 "rulează din nou operațiunea."
 
-#: includes/import/class-engine.php:641
+#: includes/import/class-engine.php:624
+msgid ""
+"This import batch lost its lock (it ran too long, and another process took "
+"over): it stopped without saving."
+msgstr ""
+"Lotul acesta al importului și-a pierdut lock-ul (a rulat prea mult și l-a "
+"preluat alt proces): s-a oprit fără să salveze."
+
+#: includes/import/class-engine.php:703
 msgid "Another import batch is running. Try again in a moment."
 msgstr "Un alt lot de import rulează. Încearcă din nou peste un moment."
 
@@ -2973,66 +3147,72 @@ msgstr "Se verifică URL-urile site-ului."
 msgid "Reading the sitemap."
 msgstr "Se citește sitemap-ul."
 
-#: includes/import/class-verify.php:207
+#. translators: 1: option name, 2: database error.
+#: includes/import/class-verify.php:168
+#, php-format
+msgid "The import could not save %1$s: %2$s"
+msgstr "Importul nu a putut salva %1$s: %2$s"
+
+#: includes/import/class-verify.php:340
 msgid "Verification passed."
 msgstr "Verificarea a trecut."
 
-#: includes/import/class-verify.php:208
+#: includes/import/class-verify.php:341
 msgid "Verification found problems: see the report."
 msgstr "Verificarea a găsit probleme: vezi raportul."
 
-#: includes/import/class-verify.php:844
+#: includes/import/class-verify.php:1144
 msgid "DeVorbaWP import report"
 msgstr "Raportul importului DeVorbaWP"
 
 #. translators: 1: start time, 2: end time (UTC).
-#: includes/import/class-verify.php:846
+#: includes/import/class-verify.php:1146
 #, php-format
 msgid "Started %1$s, finished %2$s (UTC)."
 msgstr "Pornit %1$s, încheiat %2$s (UTC)."
 
-#: includes/import/class-verify.php:847
+#: includes/import/class-verify.php:1147
 msgid "Verification: passed."
 msgstr "Verificare: trecută."
 
-#: includes/import/class-verify.php:847
+#: includes/import/class-verify.php:1147
 msgid "Verification: problems found."
 msgstr "Verificare: s-au găsit probleme."
 
 #. translators: %s: comma-separated type names.
-#: includes/import/class-verify.php:853
+#: includes/import/class-verify.php:1153
 #, php-format
 msgid "Types not registered on this site (skipped): %s"
 msgstr "Tipuri neînregistrate pe acest site (omise): %s"
 
 #. translators: 1: imported links, 2: normalised sources.
-#: includes/import/class-verify.php:859
+#: includes/import/class-verify.php:1159
 #, php-format
 msgid "Translation links: %1$d imported, %2$d sources normalised."
 msgstr "Legături de traducere: %1$d importate, %2$d surse normalizate."
 
 #. translators: 1: updated fields, 2: fields kept, 3: local fields.
-#: includes/import/class-verify.php:867
+#: includes/import/class-verify.php:1167
 #, php-format
 msgid "ACF fields: %1$d updated, %2$d kept, %3$d local."
 msgstr "Câmpuri ACF: %1$d actualizate, %2$d păstrate, %3$d locale."
 
 #. translators: 1: strings, 2: translations.
-#: includes/import/class-verify.php:872
+#: includes/import/class-verify.php:1172
 #, php-format
 msgid "Strings: %1$d strings, %2$d translations."
 msgstr "Texte: %1$d texte, %2$d traduceri."
 
-#: includes/import/class-verify.php:881
+#: includes/import/class-verify.php:1181
 msgid "Links (expected / imported):"
 msgstr "Legături (așteptate / importate):"
 
-#: includes/import/class-verify.php:884
+#: includes/import/class-verify.php:1184
 msgid "mismatch"
 msgstr "nepotrivire"
 
 #. translators: %d: number of translation links.
-#: includes/import/class-verify.php:889
+#: includes/import/class-verify.php:1189
 #, php-format
 msgid ""
 "Translation links created on this site during the import (not from WPML, "
@@ -3042,13 +3222,13 @@ msgstr ""
 "WPML, informativ): %d"
 
 #. translators: 1: expected strings, 2: imported strings.
-#: includes/import/class-verify.php:892
+#: includes/import/class-verify.php:1192
 #, php-format
 msgid "Strings (expected / imported): %1$d / %2$d"
 msgstr "Texte (așteptate / importate): %1$d / %2$d"
 
 #. translators: %d: number of strings.
-#: includes/import/class-verify.php:895
+#: includes/import/class-verify.php:1195
 #, php-format
 msgid ""
 "Strings registered on this site during the import (not from WPML, "
@@ -3058,17 +3238,53 @@ msgstr ""
 "informativ): %d"
 
 #. translators: 1: WPML translated slugs, 2: imported slug types.
-#: includes/import/class-verify.php:898
+#: includes/import/class-verify.php:1198
 #, php-format
 msgid "Translated slugs (WPML / imported): %1$d / %2$d"
 msgstr "Slug-uri traduse (WPML / importate): %1$d / %2$d"
 
-#: includes/import/class-verify.php:900
+#: includes/import/class-verify.php:1200
 msgid "URLs answering 200 (random sample per language):"
 msgstr "URL-uri care răspund cu 200 (eșantion aleatoriu pe limbă):"
 
+#. translators: %d: number of published items.
+#: includes/import/class-verify.php:1205
+#, php-format
+msgid ""
+"No URL was sampled, but this language has %d published items: nothing was "
+"checked."
+msgstr ""
+"Nu s-a ales niciun URL în eșantion, deși limba asta are %d elemente "
+"publicate: nu s-a verificat nimic."
+
+#. translators: %d: number of errors.
+#: includes/import/class-verify.php:1214
+#, php-format
+msgid "Database errors during the verification (it cannot pass): %d"
+msgstr "Erori ale bazei de date în timpul verificării (nu poate trece): %d"
+
+#. translators: %d: number of errors.
+#: includes/import/class-verify.php:1222
+#, php-format
+msgid ""
+"Database errors of other code during the verification (maybe another plugin; "
+"they do not fail it): %d"
+msgstr ""
+"Erori ale bazei de date venite din alt cod în timpul verificării (poate alt "
+"plugin; nu pică verificarea): %d"
+
+#. translators: %d: number of URLs.
+#: includes/import/class-verify.php:1230
+#, php-format
+msgid ""
+"A list of %d URLs captured before the migration was given, but it was not "
+"compared."
+msgstr ""
+"S-a dat o listă de %d URL-uri capturate înainte de migrare, dar ea n-a fost "
+"comparată."
+
 #. translators: 1: URLs answering 200, 2: URLs in the list.
-#: includes/import/class-verify.php:911
+#: includes/import/class-verify.php:1236
 #, php-format
 msgid ""
 "URLs captured before the migration: %1$d of %2$d answer 200 without a "
@@ -3077,37 +3293,52 @@ msgstr ""
 "URL-uri capturate înainte de migrare: %1$d din %2$d răspund cu 200 fără "
 "redirecționare."
 
+#. translators: 1: URLs checked, 2: URLs given.
+#: includes/import/class-verify.php:1239
+#, php-format
+msgid "Only %1$d of the %2$d URLs given were checked."
+msgstr "Doar %1$d din cele %2$d URL-uri date au fost verificate."
+
 #. translators: %d: number of URLs.
-#: includes/import/class-verify.php:913
+#: includes/import/class-verify.php:1242
 #, php-format
 msgid "Missing (404/410): %d"
 msgstr "Lipsă (404/410): %d"
 
 #. translators: %d: number of URLs.
-#: includes/import/class-verify.php:918
+#: includes/import/class-verify.php:1247
 #, php-format
 msgid "Other status codes: %d"
 msgstr "Alte coduri de stare: %d"
 
 #. translators: %d: number of URLs.
-#: includes/import/class-verify.php:923
+#: includes/import/class-verify.php:1252
 #, php-format
 msgid "Redirected on this site (final URL answers 200): %d"
 msgstr "Redirecționate pe acest site (URL-ul final răspunde cu 200): %d"
 
 #. translators: %d: number of URLs.
-#: includes/import/class-verify.php:928
+#: includes/import/class-verify.php:1257
 #, php-format
 msgid "In the sitemap now but not in the list: %d"
 msgstr "În sitemap acum, dar nu și în listă: %d"
 
-#: includes/import/class-verify.php:933
+#. translators: %d: number of attempts.
+#: includes/import/class-verify.php:1263
+#, php-format
+msgid ""
+"The sitemap of this site was not read: the attempt did not finish %d times."
+msgstr ""
+"Sitemap-ul acestui site nu a fost citit: încercarea nu s-a încheiat de %d "
+"ori."
+
+#: includes/import/class-verify.php:1265
 msgid ""
 "The sitemap could not be read completely: the list above may be partial."
 msgstr ""
 "Sitemap-ul nu a putut fi citit complet: lista de mai sus poate fi parțială."
 
-#: includes/import/class-verify.php:939
+#: includes/import/class-verify.php:1271
 msgid "Log:"
 msgstr "Jurnal:"
 
@@ -3322,12 +3553,12 @@ msgstr "Nu acum"
 msgid "You can change this later in DeVorbaWP → Settings → Integrations."
 msgstr "Poți schimba asta mai târziu în DeVorbaWP → Setări → Integrări."
 
-#: includes/integrations/woocommerce/class-toggle.php:379
+#: includes/integrations/woocommerce/class-toggle.php:385
 msgid "Shop translation is on. DeVorbaWP prepares the shop in the background."
 msgstr ""
 "Traducerea magazinului e pornită. DeVorbaWP pregătește magazinul în fundal."
 
-#: includes/integrations/woocommerce/class-toggle.php:381
+#: includes/integrations/woocommerce/class-toggle.php:387
 msgid ""
 "Shop translation is off. Products of every language now show together in the "
 "shop."
@@ -3336,23 +3567,23 @@ msgstr ""
 "împreună în magazin."
 
 #. translators: %d: number of products not listed.
-#: includes/integrations/woocommerce/class-upgrade.php:933
+#: includes/integrations/woocommerce/class-upgrade.php:940
 #, php-format
 msgid "and %d more"
 msgstr "și încă %d"
 
 #. translators: %s: date and time of the alignment, in the site's formats and timezone.
-#: includes/integrations/woocommerce/class-upgrade.php:953
+#: includes/integrations/woocommerce/class-upgrade.php:960
 #, php-format
 msgid "DeVorbaWP aligned the stock of your translated products on %s."
 msgstr "DeVorbaWP a aliniat stocul produselor tale traduse pe %s."
 
-#: includes/integrations/woocommerce/class-upgrade.php:954
+#: includes/integrations/woocommerce/class-upgrade.php:961
 msgid "DeVorbaWP aligned the stock of your translated products."
 msgstr "DeVorbaWP a aliniat stocul produselor tale traduse."
 
 #. translators: %d: number of products and variations.
-#: includes/integrations/woocommerce/class-upgrade.php:959
+#: includes/integrations/woocommerce/class-upgrade.php:966
 #, php-format
 msgid ""
 "The stock of %d product or variation was different in its translations. Each "
@@ -3381,7 +3612,7 @@ msgstr[2] ""
 "valorile vechi sunt păstrate în câmpul personalizat "
 "_devorba_stock_before_align."
 
-#: includes/integrations/woocommerce/class-upgrade.php:966
+#: includes/integrations/woocommerce/class-upgrade.php:973
 msgid ""
 "Some translated products have variations that match no variation of the "
 "original product. They were left as they are, with a stock of their own: "

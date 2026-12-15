@@ -2,18 +2,27 @@
     "format": 1,
     "slug": "devorbawp",
     "channel": "beta",
-    "version": "0.8.0",
-    "package": "https://github.com/rtdesignstudio/devorbawp/releases/download/v0.8.0/devorbawp.zip",
-    "sha256": "27a7060ce348b6c82379e7cba4da44c7a51032db5826be38833d29c86a410644",
-    "signature": "N0veLfH649E0oa5YivLjel07MxLZqI5pwzPlU9w6KyvJYk7q5j2AdQ+nSdj6MiRlSEesKxcHV2DE0pPtbFj6CQ==",
+    "version": "0.8.1",
+    "package": "https://github.com/rtdesignstudio/devorbawp/releases/download/v0.8.1/devorbawp.zip",
+    "sha256": "e6f1ea7e38835d9011281243b55ea41d48c307130326c15831f01cc7d1f3073d",
+    "signature": "WU7EiGP+zjC9nGwuUxjPktnkTvAjfwNuT+v5t2Ig38rZHunDftB+/0OiZBcbhUx/oYjc2WVACZvfYu/NtQCxDQ==",
     "requires_wp": "6.5",
     "requires_php": "7.4",
     "tested_wp": "7.2",
-    "released": "2026-12-15T12:50:07Z",
-    "issued": "2026-12-15T12:50:29Z",
-    "expires": "2027-02-13T12:50:29Z",
+    "released": "2026-12-15T13:30:46Z",
+    "issued": "2026-12-15T13:31:07Z",
+    "expires": "2027-02-13T13:31:07Z",
     "revoked": [],
     "notes": [
+        {
+            "version": "0.8.1",
+            "date": "2026-12-15",
+            "items": [
+                "Turning shop translation off from Settings → Integrations: the confirmation now has a title (\"Turn off shop translation?\"), and Turn off saves right away (the page reloads, as after \"Save changes\"); Cancel leaves everything as it was.",
+                "A message after each change: after the switch is saved off or on in Settings, and after Turn on in the offer, the next screen says \"Shop translation is off…\" or \"Shop translation is on…\", once. It is a one-time flag of the user, no longer a devorba_woo=on URL parameter, so a reload or dismissing another notice there does not show it again.",
+                "Stock alignment notice: it says when the alignment happened (date and time in the site's timezone). Each alignment replaces the notice with its own products, an alignment that changes nothing leaves none, and turning the switch off removes a notice not yet dismissed, so an old one can no longer look like a new alignment. _devorba_stock_before_align holds the stock from before the latest alignment (a second alignment, after the switch was off, replaces the backups of the first)."
+            ]
+        },
         {
             "version": "0.8.0",
             "date": "2026-12-15",
@@ -46,16 +55,6 @@
                 "The cart no longer loses an item added while another request was reading it in another language (seen once on the pilot: a variation added from an admin page was missing from the /en/ cart, without a message). Showing the cart in the current language now changes it only in memory; the cart, its language and a customer's saved cart are written only when WooCommerce saves the cart itself (the cart and checkout pages, the Store API, an item added, removed or changed). Admin screens, the heartbeat and requests such as /favicon.ico no longer rewrite the cart, so their copy, saved at the end of the request, can no longer undo a change made meanwhile.",
                 "The cart is mapped to the page language only when a page uses it (totals, the mini cart, the cart checks, an item added, a line removed or changed), once per request; product and category pages that do not show it run no extra queries. Admin screens, the heartbeat and 404 pages never map it.",
                 "New wp devorba check-updates: checks for an update now, without the 6-hour manifest cache, so wp plugin update devorbawp sees a version released minutes ago."
-            ]
-        },
-        {
-            "version": "0.7.2",
-            "date": "2026-12-14",
-            "items": [
-                "The cart shows an item that has no translation in the current language as the original product or variation (it stayed in the language it was added in), in the classic cart and the Cart and Checkout blocks.",
-                "On a translated product, the locked fields (the product type, Virtual / Downloadable, prices, stock…) look disabled, greyed out like WordPress's disabled fields; they are still saved from the original.",
-                "The details window's \"Last updated\" is the exact release time, bundled in the release zip; without a known time it is left out instead of showing midnight of the release date.",
-                "The WooCommerce limitations mention that the admin \"New order\" email shows the shipping and payment method titles in the customer's language."
             ]
         }
     ]

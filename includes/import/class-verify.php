@@ -21,6 +21,11 @@
  * - extra (with a list only): read the site's sitemap now and report the URLs it has that the
  *   list did not have (informative: they do not fail the verification).
  *
+ * The verification fails (0.8.2) when a database query of the step failed (the errors are in
+ * the report: a failing query reads as "no rows" and must not pass as "nothing to check"), when
+ * the sample of a language is empty while that language has published items, and when a list
+ * of URLs was given and not compared in full.
+ *
  * Listed URLs are compared by path and query (scheme, host, fragment, trailing slash and
  * percent-encoding ignored), so a list captured on the live site can be checked on a copy at
  * another address.
@@ -54,6 +59,19 @@ class Verify {
 	 */
 	const QUEUE   = 'devorba_import_verify_queue';
 	const COMPARE = 'devorba_import_compare';
+
+	/**
+	 * Option counting the runs of the "extra" phase (sitemap read): bounded by MAX_EXTRA_RUNS, so
+	 * a phase that cannot finish (a request that dies, a state that cannot be saved) never loops.
+	 */
+	const EXTRA_RUNS     = 'devorba_import_verify_extra_runs';
+	const MAX_EXTRA_RUNS = 3;
+
+	/**
+	 * Header line of a captured URL list: the home URL of the site it was captured from, so that
+	 * the list is compared on a copy whose WordPress is in another folder.
+	 */
+	const HOME_HEADER = '# home: ';
 
 	/**
 	 * Filter of the arguments of every verification request: ( array $args, string $url ).
@@ -99,22 +117,29 @@ class Verify {
 
 	/**
 	 * Store the list of URLs captured before the migration (called by Engine::start). Lines that
-	 * are not http(s) URLs or absolute paths are dropped; duplicates are merged.
+	 * are not http(s) URLs or absolute paths are dropped; duplicates are merged. Each URL is kept
+	 * relative to the home of the site it was captured from (the HOME_HEADER line written by
+	 * capture-urls; without it, the path of this site's home is stripped when present), so it is
+	 * requested under this site's home, also when the WordPress folders differ.
 	 *
 	 * @param string[] $lines
 	 * @return int URLs kept.
+	 * @throws ImportError save_failed: the list could not be stored (never ignored silently).
 	 */
 	public static function save_compare_list( array $lines ): int {
-		$list = array();
+		$source = self::source_home( $lines );
+		$base   = '' !== $source ? self::home_path( $source ) : self::home_path( (string) get_option( 'home' ) );
+		$list   = array();
 		foreach ( $lines as $line ) {
-			if ( ! is_string( $line ) ) {
+			if ( ! is_string( $line ) || '' === self::normalize_url( $line ) ) {
 				continue;
 			}
-			$key = self::normalize_url( $line );
+			$path = self::relative_path( self::request_path( $line ), $base );
+			$key  = self::normalize_url( $path );
 			if ( '' === $key || isset( $list[ $key ] ) ) {
 				continue;
 			}
-			$list[ $key ] = self::request_path( $line );
+			$list[ $key ] = $path;
 			if ( count( $list ) >= self::MAX_COMPARE ) {
 				break;
 			}
@@ -122,9 +147,96 @@ class Verify {
 		if ( array() === $list ) {
 			delete_option( self::COMPARE );
 		} else {
-			update_option( self::COMPARE, $list, false );
+			self::store( self::COMPARE, $list );
 		}
 		return count( $list );
+	}
+
+	/**
+	 * update_option() that fails loudly: a value the database refuses must not leave the
+	 * verification without its data.
+	 *
+	 * @param mixed $value
+	 * @throws ImportError save_failed.
+	 */
+	public static function store( string $option, $value ): void {
+		global $wpdb;
+		$wpdb->flush();
+		update_option( $option, $value, false );
+		if ( '' !== $wpdb->last_error ) {
+			/* translators: 1: option name, 2: database error. */
+			throw new ImportError( 'save_failed', sprintf( __( 'The import could not save %1$s: %2$s', 'devorba' ), $option, $wpdb->last_error ) );
+		}
+	}
+
+	/**
+	 * The home URL given by the HOME_HEADER line of a captured list ('' when none).
+	 *
+	 * @param string[] $lines
+	 */
+	public static function source_home( array $lines ): string {
+		foreach ( $lines as $line ) {
+			if ( is_string( $line ) && 0 === stripos( ltrim( $line ), trim( self::HOME_HEADER ) ) ) {
+				$url = trim( substr( ltrim( $line ), strlen( trim( self::HOME_HEADER ) ) ) );
+				if ( preg_match( '#^https?://#i', $url ) ) {
+					return $url;
+				}
+			}
+		}
+		return '';
+	}
+
+	/**
+	 * The HOME_HEADER line of a list, as a one-item array (empty when none), to pass on with its
+	 * URLs.
+	 *
+	 * @param string[] $lines
+	 * @return string[]
+	 */
+	public static function home_header( array $lines ): array {
+		$home = self::source_home( $lines );
+		return '' === $home ? array() : array( self::HOME_HEADER . $home );
+	}
+
+	/**
+	 * Path of a home URL without trailing slash ('' at the root of the host).
+	 */
+	private static function home_path( string $home ): string {
+		$path = wp_parse_url( self::encode_bytes( $home ), PHP_URL_PATH );
+		return is_string( $path ) ? untrailingslashit( $path ) : '';
+	}
+
+	/**
+	 * $path (path and query) without the leading $base folder, when it starts with it.
+	 */
+	private static function relative_path( string $path, string $base ): string {
+		if ( '' === $base ) {
+			return $path;
+		}
+		if ( $path === $base ) {
+			return '/';
+		}
+		foreach ( array( '/', '?' ) as $next ) {
+			if ( 0 === strpos( $path, $base . $next ) ) {
+				$rest = substr( $path, strlen( $base ) );
+				return '?' === $next ? '/' . $rest : $rest;
+			}
+		}
+		return $path;
+	}
+
+	/**
+	 * Percent-encode the bytes parse_url() mangles (it turns some non-ASCII bytes into "_",
+	 * which breaks UTF-8): every byte outside printable ASCII, spaces included.
+	 */
+	private static function encode_bytes( string $url ): string {
+		return (string) preg_replace_callback(
+			'/[^\x21-\x7E]/',
+			static function ( array $m ): string {
+				return sprintf( '%%%02X', ord( $m[0] ) );
+			},
+			$url
+		);
 	}
 
 	/**
@@ -151,6 +263,7 @@ class Verify {
 	public static function cleanup(): void {
 		delete_option( self::QUEUE );
 		delete_option( self::COMPARE );
+		delete_option( self::EXTRA_RUNS );
 	}
 
 	/**
@@ -191,7 +304,27 @@ class Verify {
 				$phase = null === $report['compare'] ? 'end' : 'extra';
 			}
 		} elseif ( 'extra' === $phase ) {
-			$report = self::extra( $report );
+			$errors = array(
+				'own'   => isset( $report['sql_errors'] ) ? (array) $report['sql_errors'] : array(),
+				'other' => isset( $report['other_sql_errors'] ) ? (array) $report['other_sql_errors'] : array(),
+			);
+			// Counted before the work: a run that never ends (killed, or its state not saved) is
+			// not repeated more than MAX_EXTRA_RUNS times.
+			$runs = (int) get_option( self::EXTRA_RUNS, 0 ) + 1;
+			self::store( self::EXTRA_RUNS, $runs );
+			if ( $runs > self::MAX_EXTRA_RUNS ) {
+				$report['compare']['extra_complete'] = false;
+				$report['compare']['extra_skipped']  = true;
+			} else {
+				$report = self::watch_sql(
+					$errors,
+					static function () use ( $report ): array {
+						return self::extra( $report );
+					}
+				);
+			}
+			$report['sql_errors']       = $errors['own'];
+			$report['other_sql_errors'] = $errors['other'];
 			$phase  = 'end';
 		}
 
@@ -223,15 +356,37 @@ class Verify {
 		foreach ( (array) Settings::get()['languages'] as $code ) {
 			$languages[] = strtolower( (string) $code );
 		}
-		$urls  = array();
-		$queue = array();
+		// A new verification: the runs of the extra phase of an earlier one do not count.
+		delete_option( self::EXTRA_RUNS );
+		$errors = array(
+			'own'   => array(),
+			'other' => array(),
+		);
+		$urls   = array();
+		$queue  = array();
 		foreach ( $languages as $lang ) {
 			$urls[ $lang ] = array(
-				'checked' => 0,
-				'ok'      => 0,
-				'failed'  => array(),
+				'checked'   => 0,
+				'ok'        => 0,
+				'failed'    => array(),
+				// Published items of the language when the sample found none (0 otherwise).
+				'unsampled' => 0,
 			);
-			foreach ( self::sample( $lang ) as $url ) {
+			$sample = self::watch_sql(
+				$errors,
+				static function () use ( $lang ): array {
+					return self::sample( $lang );
+				}
+			);
+			if ( array() === $sample ) {
+				$urls[ $lang ]['unsampled'] = (int) self::watch_sql(
+					$errors,
+					static function () use ( $lang ): int {
+						return self::published( $lang );
+					}
+				);
+			}
+			foreach ( $sample as $url ) {
 				$queue[] = array(
 					'k' => 's',
 					'l' => $lang,
@@ -241,20 +396,36 @@ class Verify {
 		}
 		$compare = get_option( self::COMPARE, array() );
 		$compare = is_array( $compare ) ? $compare : array();
-		$origin  = self::origin( (string) get_option( 'home' ) );
+		// URLs of the list given at the start (engine option): a list given but gone is not compared.
+		$given = isset( $state['opts']['compare'] ) ? (int) $state['opts']['compare'] : 0;
+		// Listed paths are relative to the home: requested under this site's home (its folder).
+		$home = (string) get_option( 'home' );
+		$base = self::origin( $home ) . self::home_path( $home );
 		foreach ( $compare as $key => $path ) {
 			$queue[] = array(
 				'k' => 'c',
 				'p' => (string) $key,
-				'u' => $origin . $path,
+				'u' => $base . $path,
 			);
 		}
-		update_option( self::QUEUE, $queue, false );
+		self::store( self::QUEUE, $queue );
 
+		$counts = self::watch_sql(
+			$errors,
+			static function () use ( $state ): array {
+				return self::counts( $state );
+			}
+		);
 		return array(
-			'counts'  => self::counts( $state ),
-			'urls'    => $urls,
-			'compare' => array() === $compare ? null : array(
+			'counts'     => $counts,
+			'urls'       => $urls,
+			// Errors of the verification's own queries (DeVorbaWP and WPML tables, the language
+			// filters included): any fails it. Errors of other queries (another plugin hooked into
+			// a permalink, say) are reported only.
+			'sql_errors'       => $errors['own'],
+			'other_sql_errors' => $errors['other'],
+			'given'      => max( $given, count( $compare ) ),
+			'compare'    => array() === $compare ? null : array(
 				'total'          => count( $compare ),
 				'checked'        => 0,
 				'ok'             => 0,
@@ -268,8 +439,117 @@ class Verify {
 				'extra_count'    => 0,
 				'extra_complete' => false,
 			),
-			'ok'      => false,
+			'ok'         => false,
 		);
+	}
+
+	/**
+	 * Run $fn and add the SQL errors of the queries it ran to $errors['own'] (queries that read a
+	 * DeVorbaWP or WPML table: the verification's own, the DeVorbaWP language filters included)
+	 * or $errors['other'] (at most MAX_LISTED each, each once). wpdb keeps only the error and the
+	 * text of its last query: they are read when the next query starts (the query filter runs
+	 * before wpdb clears them) and once at the end.
+	 *
+	 * @param array $errors own => string[], other => string[].
+	 * @return mixed What $fn returns.
+	 */
+	private static function watch_sql( array &$errors, callable $fn ) {
+		global $wpdb;
+		$found = array();
+		$wpdb->flush();
+		$watch = static function ( $query ) use ( &$found, $wpdb ) {
+			if ( '' !== $wpdb->last_error ) {
+				$found[] = array( (string) $wpdb->last_error, (string) $wpdb->last_query );
+			}
+			return $query;
+		};
+		add_filter( 'query', $watch, PHP_INT_MAX );
+		try {
+			$result = $fn();
+		} finally {
+			remove_filter( 'query', $watch, PHP_INT_MAX );
+		}
+		if ( '' !== $wpdb->last_error ) {
+			$found[] = array( (string) $wpdb->last_error, (string) $wpdb->last_query );
+			$wpdb->flush();
+		}
+		$ours = array( $wpdb->prefix . 'devorba_', $wpdb->prefix . 'icl_' );
+		foreach ( $found as $pair ) {
+			$own = false;
+			foreach ( $ours as $name ) {
+				$own = $own || false !== strpos( $pair[1], $name );
+			}
+			$key = $own ? 'own' : 'other';
+			if ( ! in_array( $pair[0], $errors[ $key ], true ) && count( $errors[ $key ] ) < self::MAX_LISTED ) {
+				$errors[ $key ][] = $pair[0];
+			}
+		}
+		return $result;
+	}
+
+	/**
+	 * Published items of $lang the sample could pick: the predicates of sample(), with the
+	 * element type matched against literals (( element_type = 'post_page' AND post_type = 'page' )
+	 * OR ...) instead of CONCAT() on the core column, so the count works even when the core and
+	 * DeVorbaWP tables cannot be compared: when the sample is empty, this tells an empty language
+	 * from a sample that failed.
+	 */
+	private static function published( string $lang ): int {
+		global $wpdb;
+		list( $post_types, $taxonomies ) = self::sampled_types();
+		$table = Installer::table();
+		$n     = 0;
+		if ( $post_types ) {
+			$n += (int) $wpdb->get_var(
+				$wpdb->prepare(
+					"SELECT COUNT(*) FROM {$table} t JOIN {$wpdb->posts} p ON p.ID = t.element_id AND (" . implode( ' OR ', array_fill( 0, count( $post_types ), '( t.element_type = %s AND p.post_type = %s )' ) ) . ") WHERE t.lang = %s AND p.post_status = 'publish' AND p.post_password = ''", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders
+					array_merge( self::type_pairs( $post_types, 'post_' ), array( $lang ) )
+				)
+			);
+		}
+		if ( $taxonomies ) {
+			$n += (int) $wpdb->get_var(
+				$wpdb->prepare(
+					"SELECT COUNT(*) FROM {$table} t JOIN {$wpdb->term_taxonomy} tt ON tt.term_taxonomy_id = t.element_id AND (" . implode( ' OR ', array_fill( 0, count( $taxonomies ), '( t.element_type = %s AND tt.taxonomy = %s )' ) ) . ') WHERE t.lang = %s AND tt.count > 0', // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders
+					array_merge( self::type_pairs( $taxonomies, 'tax_' ), array( $lang ) )
+				)
+			);
+		}
+		return $n;
+	}
+
+	/**
+	 * [ 'post_page', 'page', 'post_post', 'post', ... ]: each element type and its core name.
+	 *
+	 * @param string[] $types Element types with $prefix.
+	 */
+	private static function type_pairs( array $types, string $prefix ): array {
+		$out = array();
+		foreach ( $types as $type ) {
+			$out[] = $type;
+			$out[] = substr( $type, strlen( $prefix ) );
+		}
+		return $out;
+	}
+
+	/**
+	 * Element types the sample reads: [ post types as post_X, taxonomies as tax_X ] (translatable
+	 * and viewable).
+	 */
+	private static function sampled_types(): array {
+		$post_types = array();
+		foreach ( get_post_types( array( 'public' => true ) ) as $type ) {
+			if ( 'attachment' !== $type && is_post_type_viewable( $type ) && devorba_is_translatable_post_type( $type ) ) {
+				$post_types[] = 'post_' . $type;
+			}
+		}
+		$taxonomies = array();
+		foreach ( get_taxonomies( array( 'public' => true ) ) as $tax ) {
+			if ( is_taxonomy_viewable( $tax ) && devorba_is_translatable_taxonomy( $tax ) ) {
+				$taxonomies[] = 'tax_' . $tax;
+			}
+		}
+		return array( $post_types, $taxonomies );
 	}
 
 	/**
@@ -370,18 +650,7 @@ class Verify {
 	 */
 	private static function sample( string $lang ): array {
 		global $wpdb;
-		$post_types = array();
-		foreach ( get_post_types( array( 'public' => true ) ) as $type ) {
-			if ( 'attachment' !== $type && is_post_type_viewable( $type ) && devorba_is_translatable_post_type( $type ) ) {
-				$post_types[] = 'post_' . $type;
-			}
-		}
-		$taxonomies = array();
-		foreach ( get_taxonomies( array( 'public' => true ) ) as $tax ) {
-			if ( is_taxonomy_viewable( $tax ) && devorba_is_translatable_taxonomy( $tax ) ) {
-				$taxonomies[] = 'tax_' . $tax;
-			}
-		}
+		list( $post_types, $taxonomies ) = self::sampled_types();
 		$table = Installer::table();
 		$parts = array();
 		if ( $post_types ) {
@@ -593,8 +862,9 @@ class Verify {
 				'filter'    => true,
 			)
 		);
+		$base = self::home_path( (string) get_option( 'home' ) );
 		foreach ( $now['urls'] as $url ) {
-			$key = self::normalize_url( $url );
+			$key = '' === self::normalize_url( $url ) ? '' : self::normalize_url( self::relative_path( self::request_path( $url ), $base ) );
 			if ( '' === $key || isset( $compare[ $key ] ) ) {
 				continue;
 			}
@@ -608,17 +878,25 @@ class Verify {
 	}
 
 	private static function ok( array $report ): bool {
+		if ( ! empty( $report['sql_errors'] ) ) {
+			return false;
+		}
 		if ( empty( $report['counts']['links_ok'] ) || empty( $report['counts']['strings']['ok'] ) ) {
 			return false;
 		}
 		foreach ( (array) $report['urls'] as $lang ) {
-			if ( $lang['ok'] !== $lang['checked'] ) {
+			// An empty sample of a language that has published items checked nothing.
+			if ( $lang['ok'] !== $lang['checked'] || ! empty( $lang['unsampled'] ) ) {
 				return false;
 			}
 		}
 		// Redirected and extra URLs are informative.
 		$c = $report['compare'];
-		return null === $c || ( 0 === $c['missing_count'] && 0 === $c['non_200_count'] );
+		if ( null === $c ) {
+			// A list given at the start must have been compared.
+			return empty( $report['given'] );
+		}
+		return $c['checked'] === $c['total'] && $c['total'] >= (int) ( $report['given'] ?? 0 ) && 0 === $c['missing_count'] && 0 === $c['non_200_count'];
 	}
 
 	/**
@@ -627,7 +905,8 @@ class Verify {
 	 * an http(s) URL nor an absolute path.
 	 */
 	public static function normalize_url( string $url ): string {
-		$url = trim( $url );
+		// Raw non-ASCII bytes are encoded first: parse_url() would mangle them.
+		$url = self::encode_bytes( trim( $url ) );
 		if ( preg_match( '#^[a-z][a-z0-9+.\-]*://#i', $url ) ) {
 			$parts = wp_parse_url( $url );
 			if ( ! is_array( $parts ) || empty( $parts['host'] ) || ! in_array( strtolower( (string) $parts['scheme'] ), array( 'http', 'https' ), true ) ) {
@@ -641,16 +920,37 @@ class Verify {
 		} else {
 			return '';
 		}
-		$path = isset( $parts['path'] ) ? rawurldecode( (string) $parts['path'] ) : '/';
-		$path = '/' . trim( $path, '/' );
-		return $path . ( isset( $parts['query'] ) && '' !== $parts['query'] ? '?' . $parts['query'] : '' );
+		// Decoded, then its non-ASCII bytes encoded again (uppercase escapes): the raw and the
+		// encoded forms of one URL give the same key, and a key is ASCII, so it can be stored in any
+		// character set (display_path() decodes it for the report).
+		$path  = isset( $parts['path'] ) ? self::encode_bytes( rawurldecode( (string) $parts['path'] ) ) : '/';
+		$path  = '/' . trim( $path, '/' );
+		$query = isset( $parts['query'] ) && '' !== $parts['query']
+			? (string) preg_replace_callback(
+				'/%[0-9a-f]{2}/i',
+				static function ( array $m ): string {
+					return strtoupper( $m[0] );
+				},
+				(string) $parts['query']
+			)
+			: '';
+		return $path . ( '' !== $query ? '?' . $query : '' );
+	}
+
+	/**
+	 * A key of normalize_url() as people read it: decoded when that gives valid UTF-8 without
+	 * 4-byte characters (the text report is stored too, and a utf8mb3 options table refuses them).
+	 */
+	public static function display_path( string $key ): string {
+		$decoded = rawurldecode( $key );
+		return preg_match( '//u', $decoded ) && ! preg_match( '/[\x{10000}-\x{10FFFF}]/u', $decoded ) ? $decoded : $key;
 	}
 
 	/**
 	 * Path and query of a URL as given (what is requested on this site).
 	 */
 	private static function request_path( string $url ): string {
-		$parts = wp_parse_url( trim( $url ) );
+		$parts = wp_parse_url( self::encode_bytes( trim( $url ) ) );
 		$path  = is_array( $parts ) && isset( $parts['path'] ) && '' !== $parts['path'] ? (string) $parts['path'] : '/';
 		return $path . ( is_array( $parts ) && isset( $parts['query'] ) && '' !== $parts['query'] ? '?' . $parts['query'] : '' );
 	}
@@ -900,36 +1200,68 @@ class Verify {
 			$lines[] = __( 'URLs answering 200 (random sample per language):', 'devorba' );
 			foreach ( (array) $v['urls'] as $lang => $u ) {
 				$lines[] = sprintf( '  %s: %d / %d', $lang, $u['ok'], $u['checked'] );
+				if ( ! empty( $u['unsampled'] ) ) {
+					/* translators: %d: number of published items. */
+					$lines[] = '    <-- ' . sprintf( __( 'No URL was sampled, but this language has %d published items: nothing was checked.', 'devorba' ), (int) $u['unsampled'] );
+				}
 				foreach ( $u['failed'] as $failed ) {
 					$lines[] = sprintf( '    %d %s', $failed[1], $failed[0] );
 				}
+			}
+			if ( ! empty( $v['sql_errors'] ) ) {
+				$lines[] = '';
+				/* translators: %d: number of errors. */
+				$lines[] = sprintf( __( 'Database errors during the verification (it cannot pass): %d', 'devorba' ), count( (array) $v['sql_errors'] ) );
+				foreach ( (array) $v['sql_errors'] as $error ) {
+					$lines[] = '  ' . $error;
+				}
+			}
+			if ( ! empty( $v['other_sql_errors'] ) ) {
+				$lines[] = '';
+				/* translators: %d: number of errors. */
+				$lines[] = sprintf( __( 'Database errors of other code during the verification (maybe another plugin; they do not fail it): %d', 'devorba' ), count( (array) $v['other_sql_errors'] ) );
+				foreach ( (array) $v['other_sql_errors'] as $error ) {
+					$lines[] = '  ' . $error;
+				}
+			}
+			if ( null === $v['compare'] && ! empty( $v['given'] ) ) {
+				$lines[] = '';
+				/* translators: %d: number of URLs. */
+				$lines[] = sprintf( __( 'A list of %d URLs captured before the migration was given, but it was not compared.', 'devorba' ), (int) $v['given'] );
 			}
 			if ( null !== $v['compare'] ) {
 				$c       = $v['compare'];
 				$lines[] = '';
 				/* translators: 1: URLs answering 200, 2: URLs in the list. */
 				$lines[] = sprintf( __( 'URLs captured before the migration: %1$d of %2$d answer 200 without a redirect.', 'devorba' ), $c['ok'], $c['total'] );
+				if ( $c['checked'] < $c['total'] || $c['total'] < (int) ( $v['given'] ?? 0 ) ) {
+					/* translators: 1: URLs checked, 2: URLs given. */
+					$lines[] = sprintf( __( 'Only %1$d of the %2$d URLs given were checked.', 'devorba' ), (int) $c['checked'], max( (int) $c['total'], (int) ( $v['given'] ?? 0 ) ) );
+				}
 				/* translators: %d: number of URLs. */
 				$lines[] = sprintf( __( 'Missing (404/410): %d', 'devorba' ), $c['missing_count'] );
 				foreach ( $c['missing'] as $path ) {
-					$lines[] = '  ' . $path;
+					$lines[] = '  ' . self::display_path( (string) $path );
 				}
 				/* translators: %d: number of URLs. */
 				$lines[] = sprintf( __( 'Other status codes: %d', 'devorba' ), $c['non_200_count'] );
 				foreach ( $c['non_200'] as $pair ) {
-					$lines[] = sprintf( '  %d %s', $pair[1], $pair[0] );
+					$lines[] = sprintf( '  %d %s', $pair[1], self::display_path( (string) $pair[0] ) );
 				}
 				/* translators: %d: number of URLs. */
 				$lines[] = sprintf( __( 'Redirected on this site (final URL answers 200): %d', 'devorba' ), $c['redirect_count'] );
 				foreach ( $c['redirected'] as $pair ) {
-					$lines[] = sprintf( '  %s -> %s', $pair[0], $pair[1] );
+					$lines[] = sprintf( '  %s -> %s', self::display_path( (string) $pair[0] ), $pair[1] );
 				}
 				/* translators: %d: number of URLs. */
 				$lines[] = sprintf( __( 'In the sitemap now but not in the list: %d', 'devorba' ), $c['extra_count'] );
 				foreach ( $c['extra'] as $path ) {
-					$lines[] = '  ' . $path;
+					$lines[] = '  ' . self::display_path( (string) $path );
 				}
-				if ( empty( $c['extra_complete'] ) ) {
+				if ( ! empty( $c['extra_skipped'] ) ) {
+					/* translators: %d: number of attempts. */
+					$lines[] = sprintf( __( 'The sitemap of this site was not read: the attempt did not finish %d times.', 'devorba' ), self::MAX_EXTRA_RUNS );
+				} elseif ( empty( $c['extra_complete'] ) ) {
 					$lines[] = __( 'The sitemap could not be read completely: the list above may be partial.', 'devorba' );
 				}
 			}
