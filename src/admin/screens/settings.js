@@ -35,7 +35,8 @@ import { reloadPage } from '../settings/reload';
 
 /**
  * The sections, in menu order. Each one: { id, title(), description(), init( settings, catalog )
- * => draft, payload( draft, settings, catalog ) => POST data, Edit, available()?, reloadAfterSave? }. The draft is
+ * => draft, payload( draft, settings, catalog ) => POST data, Edit, available()?, reloadAfterSave? }. Edit gets
+ * { draft, setDraft, saveDraft( draft ), settings, catalog }. The draft is
  * what the section edits; the section is "changed" when it differs from init() of the saved
  * settings. A section whose available() is false is left out (Integrations without WooCommerce).
  */
@@ -251,12 +252,22 @@ export default function Settings() {
 		open( id );
 	};
 
-	const save = () => {
+	/**
+	 * Save the open section: its draft, or $next (a section that saves a change right away, such
+	 * as Integrations' "Turn off", which becomes the draft first: a failed save leaves it unsaved).
+	 *
+	 * @param {Object} [next] Draft to save instead of the current one.
+	 */
+	const save = ( next ) => {
+		const toSave = undefined === next ? draft : next;
+		if ( undefined !== next ) {
+			setDraft( next );
+		}
 		setSaving( true );
 		apiFetch( {
 			path: `/${ namespace }/settings/${ section.id }`,
 			method: 'POST',
-			data: section.payload( draft, data.settings, data.catalog ),
+			data: section.payload( toSave, data.settings, data.catalog ),
 		} )
 			.then( ( response ) => {
 				setData( ( previous ) => ( {
@@ -343,7 +354,7 @@ export default function Settings() {
 							</Button>
 							<Button
 								variant="primary"
-								onClick={ save }
+								onClick={ () => save() }
 								isBusy={ saving }
 								disabled={ ! changed || saving }
 							>
@@ -372,6 +383,7 @@ export default function Settings() {
 						<Edit
 							draft={ draft }
 							setDraft={ setDraft }
+							saveDraft={ save }
 							settings={ data.settings }
 							catalog={ data.catalog }
 						/>

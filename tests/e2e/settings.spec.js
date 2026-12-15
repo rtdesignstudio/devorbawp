@@ -230,19 +230,26 @@ test( 'saving the WooCommerce switch reloads Integrations without a leave dialog
 	} );
 
 	const flip = async ( on ) => {
+		const loaded = page.waitForEvent( 'load' );
 		await ( on ? toggle.check() : toggle.click() );
+		let confirmed = false;
 		if ( ! on ) {
-			// Shop items are translated on this site: turning off asks first.
+			// Shop items are translated on this site: turning off asks first, and "Turn off" saves.
 			const confirm = page.getByRole( 'dialog' );
-			await confirm.waitFor( { timeout: 5000 } ).then(
-				() =>
-					confirm.getByRole( 'button', { name: 'Turn off' } ).click(),
-				() => {} // No translated shop item: no question.
+			confirmed = await confirm.waitFor( { timeout: 5000 } ).then(
+				async () => {
+					await confirm
+						.getByRole( 'button', { name: 'Turn off' } )
+						.click();
+					return true;
+				},
+				() => false // No translated shop item: no question.
 			);
 		}
-		await expect( toggle ).toBeChecked( { checked: on } );
-		const loaded = page.waitForEvent( 'load' );
-		await page.getByRole( 'button', { name: 'Save changes' } ).click();
+		if ( ! confirmed ) {
+			await expect( toggle ).toBeChecked( { checked: on } );
+			await page.getByRole( 'button', { name: 'Save changes' } ).click();
+		}
 		await loaded;
 		await expect( page ).toHaveURL( /[?&]section=integrations(&|$)/ );
 		await expect(

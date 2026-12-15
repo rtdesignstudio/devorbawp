@@ -10,6 +10,7 @@ import { reloadPage } from './reload';
 import {
 	CONFIG,
 	mockApi,
+	posts,
 	renderSettings,
 	save,
 	settingsResponse,
@@ -96,11 +97,56 @@ describe( 'Integrations section', () => {
 		expect( dialog ).toHaveTextContent(
 			'While it is off, sales and edits are not synced between languages. Turning it back on aligns each product’s stock to the smallest of its translations and resyncs the products.'
 		);
+		// The dialog says what it asks.
+		expect(
+			screen.getByRole( 'heading', {
+				name: 'Turn off shop translation?',
+			} )
+		).toBeInTheDocument();
 		fireEvent.click( screen.getByRole( 'button', { name: 'Turn off' } ) );
 		expect( screen.queryByRole( 'dialog' ) ).toBeNull();
+		await waitFor( () => expect( reloadPage ).toHaveBeenCalledTimes( 1 ) );
+	} );
+
+	it( '"Turn off" saves the section right away, then reloads (no "Save changes" needed)', async () => {
+		withWoocommerce( 12 );
+		mockApi( settingsResponse( { integrations: { woocommerce: 1 } } ), () =>
+			Promise.resolve(
+				settingsResponse( { integrations: { woocommerce: 0 } } )
+			)
+		);
+		await renderSettings( 'integrations' );
+		fireEvent.click( screen.getByRole( 'checkbox', { name: LABEL } ) );
+		expect( posts() ).toHaveLength( 0 );
+		fireEvent.click( screen.getByRole( 'button', { name: 'Turn off' } ) );
+		await waitFor( () => expect( posts() ).toHaveLength( 1 ) );
+		expect( posts()[ 0 ].path ).toBe( '/devorba/v1/settings/integrations' );
+		expect( posts()[ 0 ].data ).toEqual( {
+			integrations: { woocommerce: 0 },
+		} );
+		await waitFor( () => expect( reloadPage ).toHaveBeenCalledTimes( 1 ) );
+		expect( window.location.search ).toContain( 'section=integrations' );
+	} );
+
+	it( 'a failed "Turn off" stays unsaved, with the error, and does not reload', async () => {
+		withWoocommerce( 12 );
+		mockApi( settingsResponse( { integrations: { woocommerce: 1 } } ), () =>
+			Promise.reject( { message: 'Nope' } )
+		);
+		await renderSettings( 'integrations' );
+		const toggle = screen.getByRole( 'checkbox', { name: LABEL } );
+		fireEvent.click( toggle );
+		fireEvent.click( screen.getByRole( 'button', { name: 'Turn off' } ) );
+		await waitFor( () =>
+			expect(
+				document.querySelector( '.components-snackbar' )
+			).toHaveTextContent( 'Nope' )
+		);
+		expect( reloadPage ).not.toHaveBeenCalled();
 		expect( toggle ).not.toBeChecked();
-		const request = await save( fireEvent );
-		expect( request.data ).toEqual( { integrations: { woocommerce: 0 } } );
+		expect(
+			screen.getByRole( 'button', { name: 'Save changes' } )
+		).toBeEnabled();
 	} );
 
 	it( 'Cancel keeps it on', async () => {
@@ -112,6 +158,8 @@ describe( 'Integrations section', () => {
 		fireEvent.click( screen.getByRole( 'button', { name: 'Cancel' } ) );
 		expect( screen.queryByRole( 'dialog' ) ).toBeNull();
 		expect( toggle ).toBeChecked();
+		expect( posts() ).toHaveLength( 0 );
+		expect( reloadPage ).not.toHaveBeenCalled();
 		// Nothing changed: nothing to save.
 		expect(
 			screen.getByRole( 'button', { name: 'Save changes' } )

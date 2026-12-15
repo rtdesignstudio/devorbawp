@@ -2,7 +2,7 @@
 /**
  * Removes plugin data on uninstall, only when DEVORBA_REMOVE_DATA is true: the translations
  * tables (elements, strings, string locations and the import log), the devorba_* options and transients (on multisite also the
- * updater's network state and cache; the anti-rollback counter devorba_manifest_issued is kept on purpose), the admin working language of every user,
+ * updater's network state and cache; the anti-rollback counter devorba_manifest_issued is kept on purpose), the admin working language and the shop-switch message of every user,
  * the automatic-slug marker of translations,
  * then the rewrite rules (regenerated without language prefixes) and the object cache.
  *
@@ -35,6 +35,8 @@ if ( defined( 'DEVORBA_REMOVE_DATA' ) && true === DEVORBA_REMOVE_DATA ) {
 		}
 	}
 	delete_metadata( 'user', 0, 'devorba_admin_lang', '', true );
+	// The one-time message after switching the shop translation (Toggle::FLASH).
+	delete_metadata( 'user', 0, 'devorba_woo_switched', '', true );
 	// The automatic slug of translations (Slugs::AUTO_SLUG_META).
 	delete_metadata( 'post', 0, '_devorba_auto_slug', '', true );
 	delete_metadata( 'post', 0, '_devorba_published', '', true );

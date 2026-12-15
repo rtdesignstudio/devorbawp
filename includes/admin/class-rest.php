@@ -32,6 +32,7 @@ namespace DeVorba\Admin;
 
 use DeVorba\Cli\StringsCommand;
 use DeVorba\Core\Settings;
+use DeVorba\Integrations\Woocommerce\Toggle;
 use DeVorba\Strings\SafeText;
 use DeVorba\Strings\Scanner;
 use DeVorba\Strings\Sources;
@@ -463,7 +464,12 @@ class Rest {
 			return self::error( 'devorba_' . $code, $errors[ $code ][1], $errors[ $code ][0] );
 		}
 		$before = 'content' === $section ? Settings::translatable_names() : null;
+		$shop   = 'integrations' === $section ? Toggle::enabled() : null;
 		Settings::update( $result );
+		if ( null !== $shop && Toggle::enabled() !== $shop ) {
+			// The page reloads after this save: it says what changed.
+			Toggle::flash( Toggle::enabled() );
+		}
 		if ( null !== $before ) {
 			// The items of a type turned on get the default language (they had none).
 			Settings::backfill_enabled( $before );

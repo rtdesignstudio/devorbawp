@@ -773,24 +773,111 @@ function test_enable_action_checks_nonce_and_cap() {
 	);
 }
 
+/**
+ * The message after "Turn on" (the offer) comes from a one-time flag of the user, not from the URL:
+ * shown once, then gone (dismissing another notice there goes back to the same URL: 0.8.0 showed
+ * it again).
+ */
 function test_success_notice_after_enable() {
 	devorba_test_toggle_offer_reset();
 	devorba_test_toggle_as(
 		'administrator',
 		static function (): void {
-			Toggle::set( true );
-			ob_start();
-			Toggle::render_done();
-			devorba_assert_eq( ob_get_clean(), '', 'nothing without the flag' );
+			devorba_assert_eq( devorba_test_toggle_done_html(), '', 'nothing before' );
+			devorba_test_toggle_with_lock(
+				static function (): void {
+					devorba_assert( null === devorba_test_toggle_post( 'enable', Toggle::ENABLE_ACTION, true ), 'turned on' );
+				}
+			);
+			$html = devorba_test_toggle_done_html();
+			devorba_assert( false !== strpos( $html, 'notice-success' ) && false !== strpos( $html, 'Shop translation is on. DeVorbaWP prepares the shop in the background.' ), 'success notice' );
+			devorba_assert_eq( devorba_test_toggle_done_html(), '', 'shown once' );
+			// The 0.8.0 URL parameter means nothing now.
 			$_GET['devorba_woo'] = 'on';
 			try {
-				ob_start();
-				Toggle::render_done();
-				$html = (string) ob_get_clean();
+				devorba_assert_eq( devorba_test_toggle_done_html(), '', 'not from the URL' );
 			} finally {
 				unset( $_GET['devorba_woo'] );
 			}
-			devorba_assert( false !== strpos( $html, 'notice-success' ) && false !== strpos( $html, 'Shop translation is on.' ), 'success notice' );
+		}
+	);
+}
+
+/**
+ * The output of render_done().
+ */
+function devorba_test_toggle_done_html(): string {
+	ob_start();
+	Toggle::render_done();
+	return (string) ob_get_clean();
+}
+
+/**
+ * POST /settings/integrations as the current user.
+ */
+function devorba_test_toggle_rest_save( bool $on ): \WP_REST_Response {
+	$request = new \WP_REST_Request( 'POST', '/devorba/v1/settings/integrations' );
+	$request->set_header( 'Content-Type', 'application/json' );
+	$request->set_body( (string) wp_json_encode( array( 'integrations' => array( 'woocommerce' => $on ) ) ) );
+	return rest_do_request( $request );
+}
+
+/**
+ * Saving the switch from Settings (off, then on) leaves a one-time message for the page reloaded
+ * after the save; only for the user who saved it; a save that changes nothing leaves none.
+ */
+function test_settings_save_leaves_a_one_time_message() {
+	devorba_test_toggle_queue_reset();
+	devorba_test_toggle_as(
+		'administrator',
+		static function (): void {
+			Toggle::set( true );
+			delete_user_meta( get_current_user_id(), Toggle::FLASH );
+			devorba_assert_eq( devorba_test_toggle_rest_save( true )->get_status(), 200, 'on again: saved' );
+			devorba_assert_eq( devorba_test_toggle_done_html(), '', 'no change: no message' );
+
+			devorba_assert_eq( devorba_test_toggle_rest_save( false )->get_status(), 200, 'off: saved' );
+			$me   = get_current_user_id();
+			$html = devorba_test_toggle_done_html();
+			devorba_assert( false !== strpos( $html, 'Shop translation is off. Products of every language now show together in the shop.' ), 'off message' );
+			devorba_assert_eq( devorba_test_toggle_done_html(), '', 'off message shown once' );
+
+			devorba_test_toggle_with_lock(
+				static function (): void {
+					devorba_assert_eq( devorba_test_toggle_rest_save( true )->get_status(), 200, 'on: saved' );
+				}
+			);
+			// Another administrator does not get it.
+			devorba_test_toggle_user( 'administrator' );
+			devorba_assert_eq( devorba_test_toggle_done_html(), '', 'not for another user' );
+			wp_set_current_user( $me );
+			$html = devorba_test_toggle_done_html();
+			devorba_assert( false !== strpos( $html, 'Shop translation is on. DeVorbaWP prepares the shop in the background.' ), 'on message' );
+			devorba_assert_eq( devorba_test_toggle_done_html(), '', 'on message shown once' );
+		}
+	);
+}
+
+/**
+ * A flag older than its lifetime is dropped without a message (a user who saved and never came back
+ * to the admin does not see it days later).
+ */
+function test_switch_message_expires() {
+	devorba_test_toggle_as(
+		'administrator',
+		static function (): void {
+			Toggle::set( true );
+			update_user_meta(
+				get_current_user_id(),
+				Toggle::FLASH,
+				array(
+					'state' => 'on',
+					'time'  => time() - Toggle::FLASH_TTL - 1,
+					'blog'  => get_current_blog_id(),
+				)
+			);
+			devorba_assert_eq( devorba_test_toggle_done_html(), '', 'expired: no message' );
+			devorba_assert( '' === get_user_meta( get_current_user_id(), Toggle::FLASH, true ), 'expired flag removed' );
 		}
 	);
 }
@@ -840,25 +927,54 @@ function test_turning_off_dismisses_the_offer() {
 }
 
 /**
- * The success notice says the shop translation is on: not shown when it is not (the flag in a URL
- * kept from before turning it off).
+ * Multisite: user meta is shared by the network, so the flag names its site; another site of the
+ * network neither shows nor uses it.
+ */
+function test_switch_message_only_on_its_site() {
+	devorba_test_toggle_as(
+		'administrator',
+		static function (): void {
+			Toggle::set( true );
+			Toggle::flash( true );
+			$flag = get_user_meta( get_current_user_id(), Toggle::FLASH, true );
+			devorba_assert_eq( $flag['blog'], get_current_blog_id(), 'flag names its site' );
+			$flag['blog'] = get_current_blog_id() + 1;
+			update_user_meta( get_current_user_id(), Toggle::FLASH, $flag );
+			devorba_assert_eq( devorba_test_toggle_done_html(), '', 'not on another site' );
+			devorba_assert( '' !== get_user_meta( get_current_user_id(), Toggle::FLASH, true ), 'left for its site' );
+			$flag['blog'] = get_current_blog_id();
+			update_user_meta( get_current_user_id(), Toggle::FLASH, $flag );
+			devorba_assert( false !== strpos( devorba_test_toggle_done_html(), 'Shop translation is on.' ), 'shown on its site' );
+		}
+	);
+}
+
+/**
+ * The message says what the switch is now: a flag "on" left while the switch was turned off again
+ * meanwhile shows nothing (and is used up).
  */
 function test_success_notice_only_while_on() {
 	devorba_test_toggle_offer_reset();
 	devorba_test_toggle_as(
 		'administrator',
 		static function (): void {
-			$_GET['devorba_woo'] = 'on';
-			try {
-				ob_start();
-				Toggle::render_done();
-				$html = (string) ob_get_clean();
-			} finally {
-				unset( $_GET['devorba_woo'] );
-			}
-			devorba_assert_eq( $html, '', 'no success notice while off' );
+			Toggle::flash( true );
+			devorba_assert_eq( devorba_test_toggle_done_html(), '', 'no success notice while off' );
+			devorba_assert( '' === get_user_meta( get_current_user_id(), Toggle::FLASH, true ), 'flag used up' );
 		}
 	);
+}
+
+/**
+ * Turning the switch off clears an alignment notice not yet dismissed: shown after a later turn on,
+ * it would look like a new alignment.
+ */
+function test_turning_off_clears_the_alignment_notice() {
+	devorba_test_toggle_queue_reset();
+	Toggle::set( true );
+	update_option( Upgrade::NOTICE, array( 'stock' => array( 168, 169 ), 'unmatched' => array(), 'time' => time() ), false );
+	Toggle::set( false );
+	devorba_assert( false === get_option( Upgrade::NOTICE ), 'notice cleared' );
 }
 
 /**

@@ -94,6 +94,80 @@ function test_woo_upgrade_aligns_min_stock() {
 	devorba_assert_eq( substr_count( devorba_test_woo_notices(), 'devorba-woo-stock-aligned' ), 0, 'dismissed' );
 }
 
+/**
+ * The notice says when the alignment happened (site date and time format, site timezone), so an
+ * old one is not taken for a new alignment.
+ */
+function test_woo_upgrade_notice_says_when() {
+	devorba_test_langs();
+	devorba_test_woo_upgrade_reset();
+	devorba_test_woo_upgrade_group();
+	$before = time();
+	Installer::migrate( 5 );
+	$notice = get_option( Upgrade::NOTICE );
+	devorba_assert( is_array( $notice ) && isset( $notice['time'] ) && (int) $notice['time'] >= $before, 'time of the alignment kept' );
+	$admin = wp_insert_user( array( 'user_login' => 'zzwhen' . wp_generate_password( 4, false ), 'user_pass' => wp_generate_password(), 'role' => 'administrator' ) );
+	wp_set_current_user( $admin );
+	$when = wp_date( get_option( 'date_format' ) . ' ' . get_option( 'time_format' ), (int) $notice['time'] );
+	$html = devorba_test_woo_notices();
+	devorba_assert( false !== strpos( $html, esc_html( sprintf( 'DeVorbaWP aligned the stock of your translated products on %s.', $when ) ) ), 'notice says when: ' . $html );
+}
+
+/**
+ * Each alignment replaces the notice with its own content: an old notice not dismissed does not
+ * add to it, and an alignment that changes nothing leaves no notice about stock. The backups of
+ * the first alignment are kept (never overwritten).
+ */
+function test_woo_upgrade_new_alignment_replaces_the_notice() {
+	devorba_test_langs();
+	devorba_test_woo_upgrade_reset();
+	list( $ro, $en, $ru ) = devorba_test_woo_upgrade_group();
+	update_option( Upgrade::NOTICE, array( 'stock' => array( 999999 ), 'unmatched' => array(), 'time' => 1000 ), false );
+	Installer::migrate( 5 );
+	$notice = get_option( Upgrade::NOTICE );
+	sort( $notice['stock'] );
+	$expected = array( $ro, $ru );
+	sort( $expected );
+	devorba_assert_eq( $notice['stock'], $expected, 'only the products of this alignment' );
+	devorba_assert( (int) $notice['time'] > 1000, 'time of this alignment' );
+
+	// Aligned again (switch off, then on): the stock is already equal, so nothing changes.
+	delete_option( Upgrade::ALIGNED );
+	devorba_test_woo_raw_stock( $en, 22 );
+	Upgrade::queue( array( 'align' ) );
+	devorba_assert( '' !== (string) get_option( Upgrade::ALIGNED ), 'aligned again' );
+	devorba_assert_eq( Upgrade::notice_lists()['stock'], array(), 'nothing changed: no stock notice' );
+}
+
+/**
+ * A second alignment (switch off, then on again) keeps the stock from before that alignment, as
+ * its notice says: the backups of an earlier alignment are dropped when a run starts from the
+ * first item, never when an interrupted run resumes.
+ */
+function test_woo_upgrade_second_alignment_backs_up_its_own_values() {
+	devorba_test_langs();
+	devorba_test_woo_upgrade_reset();
+	list( $ro, $en, $ru ) = devorba_test_woo_upgrade_group();
+	Installer::migrate( 5 );
+	devorba_assert_eq( get_post_meta( $ro, Upgrade::BACKUP_META, true ), '24', 'first alignment: ro backup' );
+
+	// A sale in en while off: 22 → 20. On again: aligned to 20.
+	delete_option( Upgrade::ALIGNED );
+	devorba_test_woo_raw_stock( $en, 20 );
+	Upgrade::queue( array( 'align' ) );
+	devorba_assert_eq( devorba_test_woo_upgrade_stock( $ro ), 20, 'aligned again' );
+	devorba_assert_eq( get_post_meta( $ro, Upgrade::BACKUP_META, true ), '22', 'ro: the value before the second alignment' );
+	devorba_assert_eq( get_post_meta( $ru, Upgrade::BACKUP_META, true ), '22', 'ru: the value before the second alignment' );
+	devorba_assert_eq( get_post_meta( $en, Upgrade::BACKUP_META, true ), '', 'en (unchanged) has none' );
+	devorba_assert_eq( count( get_post_meta( $ro, Upgrade::BACKUP_META ) ), 1, 'one backup per product' );
+
+	// A resumed run (cursor stored) keeps the backups written before the interruption.
+	delete_option( Upgrade::ALIGNED );
+	update_option( Upgrade::STATE, array( 'align' => array( 'cursor' => PHP_INT_MAX ) ), false );
+	Upgrade::queue( array( 'align' ) );
+	devorba_assert_eq( get_post_meta( $ro, Upgrade::BACKUP_META, true ), '22', 'resumed run: backup kept' );
+}
+
 function test_woo_upgrade_align_result_shape() {
 	devorba_test_langs();
 	list( $ro, $en, $ru ) = devorba_test_woo_upgrade_group();

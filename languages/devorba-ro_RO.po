@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: DeVorbaWP\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/RTranslate\n"
-"POT-Creation-Date: 2026-12-15T12:19:00+00:00\n"
+"POT-Creation-Date: 2026-12-15T13:07:23+00:00\n"
 "PO-Revision-Date: 2026-12-09 08:04+0000\n"
 "Last-Translator: RT.md\n"
 "Language-Team: ro_RO\n"
@@ -23,6 +23,7 @@ msgid "Decrement"
 msgstr "Scade"
 
 #: build/admin/dataviews.js:1 build/admin/dataviews.js:8
+#: src/admin/settings/integrations.js:107
 msgid "Close"
 msgstr "Închide"
 
@@ -274,7 +275,7 @@ msgstr[1] "%d elemente"
 msgstr[2] "%d de elemente"
 
 #: build/admin/dataviews.js:19 src/admin/screens/strings.js:1346
-#: src/admin/settings/integrations.js:107 src/admin/strings/tools-menu.js:263
+#: src/admin/settings/integrations.js:117 src/admin/strings/tools-menu.js:263
 msgid "Cancel"
 msgstr "Anulează"
 
@@ -533,7 +534,7 @@ msgid "Overview"
 msgstr "Prezentare"
 
 #: includes/admin/class-app.php:77 includes/admin/class-plugin-row.php:67
-#: includes/import/class-progress.php:26 src/admin/screens/settings.js:408
+#: includes/import/class-progress.php:26 src/admin/screens/settings.js:420
 msgid "Settings"
 msgstr "Setări"
 
@@ -1427,15 +1428,15 @@ msgstr ""
 "Da. Editorii traduc conținutul pe care îl pot edita și textele de pe ecranul "
 "Texte; setările și importul rămân la administratori."
 
-#: includes/admin/class-rest.php:442
+#: includes/admin/class-rest.php:443
 msgid "There is no such settings section."
 msgstr "Această secțiune de setări nu există."
 
-#: includes/admin/class-rest.php:457
+#: includes/admin/class-rest.php:458
 msgid "Nothing was saved. Select at least one language."
 msgstr "Nu s-a salvat nimic. Selectează cel puțin o limbă."
 
-#: includes/admin/class-rest.php:458
+#: includes/admin/class-rest.php:459
 msgid ""
 "Nothing was saved. To change the default language, confirm it: items without "
 "a language will be treated as being in the new default language."
@@ -1443,66 +1444,66 @@ msgstr ""
 "Nu s-a salvat nimic. Pentru a schimba limba implicită, confirmă: elementele "
 "fără limbă vor fi tratate ca fiind în noua limbă implicită."
 
-#: includes/admin/class-rest.php:459
+#: includes/admin/class-rest.php:460
 msgid ""
 "Nothing was saved. Two translated slugs in the same language are identical."
 msgstr ""
 "Nu s-a salvat nimic. Două slug-uri traduse din aceeași limbă sunt identice."
 
-#: includes/admin/class-rest.php:460
+#: includes/admin/class-rest.php:461
 msgid "Nothing was saved. A value is not one of the allowed choices."
 msgstr "Nu s-a salvat nimic. O valoare nu este printre opțiunile permise."
 
-#: includes/admin/class-rest.php:489
+#: includes/admin/class-rest.php:495
 msgid "Translations can only be installed for an active language."
 msgstr "Traducerile pot fi instalate doar pentru o limbă activă."
 
-#: includes/admin/class-rest.php:554
+#: includes/admin/class-rest.php:560
 msgid "There is no such source of strings."
 msgstr "Această sursă de texte nu există."
 
-#: includes/admin/class-rest.php:683 includes/admin/class-rest.php:750
+#: includes/admin/class-rest.php:689 includes/admin/class-rest.php:756
 msgid "This language is not active."
 msgstr "Această limbă nu este activă."
 
-#: includes/admin/class-rest.php:744
+#: includes/admin/class-rest.php:750
 msgid "This string does not exist (any more)."
 msgstr "Acest text nu (mai) există."
 
-#: includes/admin/class-rest.php:836
+#: includes/admin/class-rest.php:842
 msgid "This plugin is a single file outside a folder and cannot be scanned."
 msgstr ""
 "Acest plugin este un singur fișier, fără folder, și nu poate fi scanat."
 
-#: includes/admin/class-rest.php:841
+#: includes/admin/class-rest.php:847
 msgid "Only the active theme or an installed plugin can be scanned."
 msgstr "Poți scana doar tema activă sau un plugin instalat."
 
-#: includes/admin/class-rest.php:846 src/admin/strings/tools-menu.js:334
+#: includes/admin/class-rest.php:852 src/admin/strings/tools-menu.js:334
 msgid "The scan failed."
 msgstr "Scanarea a eșuat."
 
-#: includes/admin/class-rest.php:869 includes/admin/class-rest.php:943
+#: includes/admin/class-rest.php:875 includes/admin/class-rest.php:949
 msgid "Choose a domain with registered strings and an active language."
 msgstr "Alege un domeniu cu texte înregistrate și o limbă activă."
 
-#: includes/admin/class-rest.php:938
+#: includes/admin/class-rest.php:944
 msgid "Choose a .po file to import."
 msgstr "Alege un fișier .po de importat."
 
-#: includes/admin/class-rest.php:939 src/admin/strings/tools-menu.js:168
+#: includes/admin/class-rest.php:945 src/admin/strings/tools-menu.js:168
 msgid "The file could not be uploaded."
 msgstr "Fișierul nu a putut fi încărcat."
 
-#: includes/admin/class-rest.php:940 src/admin/strings/tools-menu.js:178
+#: includes/admin/class-rest.php:946 src/admin/strings/tools-menu.js:178
 msgid "The file is larger than 2 MB."
 msgstr "Fișierul depășește 2 MB."
 
-#: includes/admin/class-rest.php:941
+#: includes/admin/class-rest.php:947
 msgid "Only .po files can be imported."
 msgstr "Poți importa doar fișiere .po."
 
-#: includes/admin/class-rest.php:942
+#: includes/admin/class-rest.php:948
 msgid "The file is not a valid PO file."
 msgstr "Fișierul nu este un fișier PO valid."
 
@@ -1644,13 +1645,13 @@ msgid "Fill empty option fields from the default language"
 msgstr "Completează câmpurile de opțiuni goale din limba implicită"
 
 #: includes/admin/class-upgrade-notices.php:78
-#: includes/integrations/woocommerce/class-upgrade.php:936
+#: includes/integrations/woocommerce/class-upgrade.php:969
 msgid "Got it, hide this notice"
 msgstr "Am înțeles, ascunde acest aviz"
 
 #: includes/admin/class-upgrade-notices.php:88
-#: includes/integrations/woocommerce/class-toggle.php:370
-#: includes/integrations/woocommerce/class-upgrade.php:947
+#: includes/integrations/woocommerce/class-toggle.php:421
+#: includes/integrations/woocommerce/class-upgrade.php:980
 msgid "Sorry, you are not allowed to do that."
 msgstr "Nu ai voie să faci asta."
 
@@ -2065,7 +2066,7 @@ msgstr[2] ""
 "nou cu --yes ca s-o oprești."
 
 #: includes/cli/class-integration-command.php:101
-#: src/admin/settings/integrations.js:122
+#: src/admin/settings/integrations.js:132
 msgid ""
 "While it is off, sales and edits are not synced between languages. Turning "
 "it back on aligns each product’s stock to the smallest of its translations "
@@ -3305,39 +3306,53 @@ msgstr "General"
 msgid "Appearance → Customize → WooCommerce → Store Notice"
 msgstr "Aspect → Personalizează → WooCommerce → Notificare magazin"
 
-#: includes/integrations/woocommerce/class-toggle.php:312
+#: includes/integrations/woocommerce/class-toggle.php:325
 msgid "DeVorbaWP found WooCommerce. Turn on shop translation?"
 msgstr "DeVorbaWP a găsit WooCommerce. Pornești traducerea magazinului?"
 
-#: includes/integrations/woocommerce/class-toggle.php:313
+#: includes/integrations/woocommerce/class-toggle.php:326
 msgid "Turn on"
 msgstr "Pornește"
 
-#: includes/integrations/woocommerce/class-toggle.php:314
+#: includes/integrations/woocommerce/class-toggle.php:327
 msgid "Not now"
 msgstr "Nu acum"
 
-#: includes/integrations/woocommerce/class-toggle.php:315
+#: includes/integrations/woocommerce/class-toggle.php:328
 msgid "You can change this later in DeVorbaWP → Settings → Integrations."
 msgstr "Poți schimba asta mai târziu în DeVorbaWP → Setări → Integrări."
 
-#: includes/integrations/woocommerce/class-toggle.php:337
+#: includes/integrations/woocommerce/class-toggle.php:379
 msgid "Shop translation is on. DeVorbaWP prepares the shop in the background."
 msgstr ""
 "Traducerea magazinului e pornită. DeVorbaWP pregătește magazinul în fundal."
 
+#: includes/integrations/woocommerce/class-toggle.php:381
+msgid ""
+"Shop translation is off. Products of every language now show together in the "
+"shop."
+msgstr ""
+"Traducerea magazinului e oprită. Produsele din toate limbile apar acum "
+"împreună în magazin."
+
 #. translators: %d: number of products not listed.
-#: includes/integrations/woocommerce/class-upgrade.php:904
+#: includes/integrations/woocommerce/class-upgrade.php:933
 #, php-format
 msgid "and %d more"
 msgstr "și încă %d"
 
-#: includes/integrations/woocommerce/class-upgrade.php:922
+#. translators: %s: date and time of the alignment, in the site's formats and timezone.
+#: includes/integrations/woocommerce/class-upgrade.php:953
+#, php-format
+msgid "DeVorbaWP aligned the stock of your translated products on %s."
+msgstr "DeVorbaWP a aliniat stocul produselor tale traduse pe %s."
+
+#: includes/integrations/woocommerce/class-upgrade.php:954
 msgid "DeVorbaWP aligned the stock of your translated products."
 msgstr "DeVorbaWP a aliniat stocul produselor tale traduse."
 
 #. translators: %d: number of products and variations.
-#: includes/integrations/woocommerce/class-upgrade.php:926
+#: includes/integrations/woocommerce/class-upgrade.php:959
 #, php-format
 msgid ""
 "The stock of %d product or variation was different in its translations. Each "
@@ -3366,7 +3381,7 @@ msgstr[2] ""
 "valorile vechi sunt păstrate în câmpul personalizat "
 "_devorba_stock_before_align."
 
-#: includes/integrations/woocommerce/class-upgrade.php:933
+#: includes/integrations/woocommerce/class-upgrade.php:966
 msgid ""
 "Some translated products have variations that match no variation of the "
 "original product. They were left as they are, with a stock of their own: "
@@ -3570,7 +3585,7 @@ msgstr "Migrat din WPML pe %s."
 msgid "See the report"
 msgstr "Vezi raportul"
 
-#: src/admin/screens/overview.js:258 src/admin/screens/settings.js:308
+#: src/admin/screens/overview.js:258 src/admin/screens/settings.js:319
 msgid "Loading…"
 msgstr "Se încarcă…"
 
@@ -3583,50 +3598,50 @@ msgstr ""
 msgid "How far the translation of the site has come, and what is left to do."
 msgstr "Cât de avansată este traducerea site-ului și ce mai rămâne de făcut."
 
-#: src/admin/screens/settings.js:98
+#: src/admin/screens/settings.js:99
 msgid "Settings sections"
 msgstr "Secțiunile setărilor"
 
-#: src/admin/screens/settings.js:275
+#: src/admin/screens/settings.js:286
 msgid "Settings saved."
 msgstr "Setările au fost salvate."
 
-#: src/admin/screens/settings.js:282
+#: src/admin/screens/settings.js:293
 msgid "The settings could not be saved. Check your connection and try again."
 msgstr ""
 "Setările nu au putut fi salvate. Verifică-ți conexiunea și încearcă din nou."
 
-#: src/admin/screens/settings.js:297
+#: src/admin/screens/settings.js:308
 msgid "The settings could not be loaded. Reload the page to try again."
 msgstr ""
 "Setările nu au putut fi încărcate. Reîncarcă pagina ca să încerci din nou."
 
-#: src/admin/screens/settings.js:329
+#: src/admin/screens/settings.js:340
 msgid "You have unsaved changes."
 msgstr "Ai modificări nesalvate."
 
-#: src/admin/screens/settings.js:342
+#: src/admin/screens/settings.js:353
 msgid "Discard changes"
 msgstr "Renunță la modificări"
 
-#: src/admin/screens/settings.js:350
+#: src/admin/screens/settings.js:361
 msgid "Save changes"
 msgstr "Salvează modificările"
 
-#: src/admin/screens/settings.js:384
+#: src/admin/screens/settings.js:396
 msgid "Leave without saving"
 msgstr "Pleacă fără să salvezi"
 
-#: src/admin/screens/settings.js:388
+#: src/admin/screens/settings.js:400
 msgid "Stay"
 msgstr "Rămâi"
 
 #. translators: 1: a settings section, 2: another settings section.
-#: src/admin/screens/settings.js:393
+#: src/admin/screens/settings.js:405
 msgid "You have unsaved changes in %1$s. Open %2$s without saving them?"
 msgstr "Ai modificări nesalvate în %1$s. Deschizi %2$s fără să le salvezi?"
 
-#: src/admin/screens/settings.js:409
+#: src/admin/screens/settings.js:421
 msgid "Languages, translatable content and how the site switches between them."
 msgstr ""
 "Limbile, conținutul de tradus și cum trece site-ul de la o limbă la alta."
@@ -4335,11 +4350,11 @@ msgstr ""
 "Ce fac traducerile cu câmpurile personalizate și ACF: le copiază, le traduc "
 "sau le lasă deoparte."
 
-#: src/admin/settings/integrations.js:80
+#: src/admin/settings/integrations.js:82
 msgid "Translate the WooCommerce shop"
 msgstr "Tradu magazinul WooCommerce"
 
-#: src/admin/settings/integrations.js:84
+#: src/admin/settings/integrations.js:86
 msgid ""
 "Products, categories, attributes, cart, checkout and emails in every "
 "language. Off: the shop stays in one language and DeVorbaWP loads none of "
@@ -4349,12 +4364,16 @@ msgstr ""
 "fiecare limbă. Oprit: magazinul rămâne într-o singură limbă și DeVorbaWP nu "
 "încarcă nimic din codul lui pentru magazin."
 
-#: src/admin/settings/integrations.js:106
+#: src/admin/settings/integrations.js:104
+msgid "Turn off shop translation?"
+msgstr "Oprești traducerea magazinului?"
+
+#: src/admin/settings/integrations.js:116
 msgid "Turn off"
 msgstr "Oprește"
 
 #. translators: %d: number of translated shop items (products, categories, attributes).
-#: src/admin/settings/integrations.js:112
+#: src/admin/settings/integrations.js:122
 msgid ""
 "%d translated shop item will stay saved, but products of every language will "
 "show together in the shop until you turn this back on."
@@ -4372,11 +4391,11 @@ msgstr[2] ""
 "toate limbile vor apărea împreună în magazin până când pornești din nou "
 "traducerea."
 
-#: src/admin/settings/integrations.js:134
+#: src/admin/settings/integrations.js:144
 msgid "Integrations"
 msgstr "Integrări"
 
-#: src/admin/settings/integrations.js:136
+#: src/admin/settings/integrations.js:146
 msgid "Translation of other plugins, such as a WooCommerce shop."
 msgstr "Traducerea altor pluginuri, de exemplu un magazin WooCommerce."
 

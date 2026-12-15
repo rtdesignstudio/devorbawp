@@ -15,7 +15,7 @@
  *   variations are resynced (as Resync products does for one product), so every translated
  *   variable product gets its variations without pressing the button;
  * - once (option ALIGNED, R4): the stock of every translation group is set to the smallest stock
- *   of the group, the old values kept in _devorba_stock_before_align (never overwritten), and
+ *   of the group, the old values kept in _devorba_stock_before_align (the values before the latest alignment), and
  *   the admin notice lists the products changed;
  * - the review figures of every group are recounted (R14);
  * - (the WooCommerce switch turned on again after a time off, Toggle::on_enabled()) the old-site
@@ -56,7 +56,9 @@ class Upgrade {
 
 	/**
 	 * The admin notice: [ 'stock' => ids whose stock the alignment changed, 'unmatched' => hand-made
-	 * variations linked to no original ].
+	 * variations linked to no original, 'time' => when the last of them was noted ]. Each run of
+	 * the alignment (and of the linking) replaces its own list (fresh_start()), and turning the
+	 * switch off deletes it (Toggle::on_disabled()): an old notice never reads as a new alignment.
 	 */
 	const NOTICE = 'devorba_notice_woo_stock_aligned';
 
@@ -313,6 +315,7 @@ class Upgrade {
 				Attributes::register_labels();
 				return true;
 			case 'link':
+				self::fresh_start( 'link', 'unmatched' );
 				return self::steps( 'link', array( __CLASS__, 'translated_products' ), array( __CLASS__, 'link_product' ), $deadline );
 			case 'variations':
 				// Resync products creates variations too: never both at once (duplicates). While a
@@ -329,6 +332,11 @@ class Upgrade {
 			case 'align':
 				if ( get_option( self::ALIGNED ) ) {
 					return true;
+				}
+				if ( self::fresh_start( 'align', 'stock' ) ) {
+					// The backups say what the stock was before this alignment (the notice says so):
+					// those of an earlier one go. A resumed run keeps the ones it wrote.
+					delete_metadata( 'post', 0, self::BACKUP_META, '', true );
 				}
 				$done = self::steps( 'align', array( __CLASS__, 'stock_groups' ), array( __CLASS__, 'align_and_note' ), $deadline );
 				if ( $done ) {
@@ -349,6 +357,30 @@ class Upgrade {
 				} finally {
 					self::unlock( $token, self::RESYNC_LOCK );
 				}
+		}
+		return true;
+	}
+
+	/**
+	 * A run of $task that starts from the first item (no cursor stored: never run, finished
+	 * before, or reset) drops the $list of the notice left by an earlier run: the notice then
+	 * lists only what this run changes. A run continued after an interruption keeps it. Returns
+	 * whether the run starts from the first item.
+	 */
+	private static function fresh_start( string $task, string $list ): bool {
+		$state = get_option( self::STATE, array() );
+		if ( is_array( $state ) && isset( $state[ $task ] ) ) {
+			return false;
+		}
+		$notice = self::notice_lists();
+		if ( ! $notice[ $list ] ) {
+			return true;
+		}
+		$notice[ $list ] = array();
+		if ( $notice['stock'] || $notice['unmatched'] ) {
+			update_option( self::NOTICE, $notice, false );
+		} else {
+			delete_option( self::NOTICE );
 		}
 		return true;
 	}
@@ -621,7 +653,8 @@ class Upgrade {
 	/**
 	 * Set the stock of every member of each translation group (products, variations) that
 	 * manages its stock to the smallest stock of the group. Each member changed keeps its old
-	 * stock in BACKUP_META (written once: a run repeated after an interruption keeps the true old
+	 * stock in BACKUP_META (written once per alignment, the queued run dropping those of an earlier
+	 * alignment when it starts over: a run repeated after an interruption keeps the true old
 	 * value). Returns [ 'changed' => [ id => [ before, after ] ], 'groups' => groups changed ].
 	 */
 	public static function align_stock(): array {
@@ -868,11 +901,13 @@ class Upgrade {
 		}
 		$notice          = self::notice_lists();
 		$notice[ $list ] = array_values( array_unique( array_merge( $notice[ $list ], array_map( 'intval', $ids ) ) ) );
+		$notice['time']  = time();
 		update_option( self::NOTICE, $notice, false );
 	}
 
 	/**
-	 * The lists of the notice: [ 'stock' => ids, 'unmatched' => ids ].
+	 * The lists of the notice: [ 'stock' => ids, 'unmatched' => ids, 'time' => timestamp, 0 when
+	 * unknown (a notice stored by 0.8.0) ].
 	 */
 	public static function notice_lists(): array {
 		$stored = get_option( self::NOTICE, array() );
@@ -880,6 +915,7 @@ class Upgrade {
 		return array(
 			'stock'     => isset( $stored['stock'] ) ? array_map( 'intval', (array) $stored['stock'] ) : array(),
 			'unmatched' => isset( $stored['unmatched'] ) ? array_map( 'intval', (array) $stored['unmatched'] ) : array(),
+			'time'      => isset( $stored['time'] ) ? (int) $stored['time'] : 0,
 		);
 	}
 
@@ -919,7 +955,11 @@ class Upgrade {
 		$html    = '<div class="notice notice-warning devorba-woo-stock-aligned">';
 		if ( $lists['stock'] ) {
 			$count = count( $lists['stock'] );
-			$html .= '<p><strong>' . esc_html__( 'DeVorbaWP aligned the stock of your translated products.', 'devorba' ) . '</strong> '
+			$title = $lists['time'] > 0
+				/* translators: %s: date and time of the alignment, in the site's formats and timezone. */
+				? sprintf( __( 'DeVorbaWP aligned the stock of your translated products on %s.', 'devorba' ), wp_date( get_option( 'date_format' ) . ' ' . get_option( 'time_format' ), $lists['time'] ) )
+				: __( 'DeVorbaWP aligned the stock of your translated products.', 'devorba' );
+			$html .= '<p><strong>' . esc_html( $title ) . '</strong> '
 				. esc_html(
 					sprintf(
 						/* translators: %d: number of products and variations. */

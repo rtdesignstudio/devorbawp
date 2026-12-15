@@ -46,6 +46,16 @@ class Toggle {
 	const DISMISS_ACTION = 'devorba_woo_dismiss';
 
 	/**
+	 * User meta: a one-time flag for the next admin screen of the user who switched the shop
+	 * translation on or off (the offer's "Turn on", a Settings save), [ 'state' => 'on'|'off',
+	 * 'time' => timestamp, 'blog' => site id (user meta is network-wide on multisite) ]. Shown once by render_done(), then deleted; ignored after FLASH_TTL.
+	 * User meta, not a transient: the current user's meta is already loaded, so the check on every
+	 * admin screen costs no query.
+	 */
+	const FLASH     = 'devorba_woo_switched';
+	const FLASH_TTL = 600;
+
+	/**
 	 * Whether the switch is on. Reads the memoised settings: no query of its own.
 	 */
 	public static function enabled(): bool {
@@ -221,6 +231,9 @@ class Toggle {
 	 * and WAS_OFF asks for a resync of every original.
 	 */
 	private static function on_disabled(): void {
+		// An alignment notice not dismissed would come back after the next turn on and look like
+		// a new alignment: that one writes its own.
+		delete_option( Upgrade::NOTICE );
 		delete_option( Upgrade::ALIGNED );
 		Upgrade::reset_cursors();
 		update_option( self::WAS_OFF, 1, false );
@@ -327,26 +340,70 @@ class Toggle {
 	}
 
 	/**
-	 * The screen after "Turn on": a success notice, while the switch is on.
+	 * Leave the current user a one-time message about the switch, now $on, for their next admin
+	 * screen (render_done()).
 	 */
-	public static function render_done(): void {
-		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- display only.
-		if ( ! isset( $_GET['devorba_woo'] ) || 'on' !== $_GET['devorba_woo'] || ! current_user_can( 'manage_options' ) || ! self::enabled() ) {
-			return;
+	public static function flash( bool $on ): void {
+		$user = get_current_user_id();
+		if ( $user > 0 ) {
+			update_user_meta(
+				$user,
+				self::FLASH,
+				array(
+					'state' => $on ? 'on' : 'off',
+					'time'  => time(),
+					// User meta is shared by a multisite network: the message is for this site.
+					'blog'  => get_current_blog_id(),
+				)
+			);
 		}
-		echo '<div class="notice notice-success is-dismissible"><p>' . esc_html__( 'Shop translation is on. DeVorbaWP prepares the shop in the background.', 'devorba' ) . '</p></div>';
 	}
 
 	/**
-	 * admin-post "Turn on": turn the switch on, then go back with a success notice.
+	 * admin_notices: the message left by flash(), once (the flag is deleted when read), and only
+	 * while it is still true (a flag "on" with the switch turned off meanwhile shows nothing).
+	 */
+	public static function render_done(): void {
+		$user = get_current_user_id();
+		if ( $user <= 0 || ! Loader::woocommerce_class_exists() ) {
+			return;
+		}
+		$flag = get_user_meta( $user, self::FLASH, true );
+		if ( ! $flag ) {
+			return;
+		}
+		if ( is_array( $flag ) && isset( $flag['blog'] ) && (int) $flag['blog'] !== get_current_blog_id() ) {
+			// Another site of the network: left for it (it expires there after FLASH_TTL).
+			return;
+		}
+		delete_user_meta( $user, self::FLASH );
+		if ( ! is_array( $flag ) || ! isset( $flag['state'], $flag['time'] ) || time() - (int) $flag['time'] > self::FLASH_TTL || ! current_user_can( 'manage_options' ) ) {
+			return;
+		}
+		$on = self::enabled();
+		if ( 'on' === $flag['state'] && $on ) {
+			$text = __( 'Shop translation is on. DeVorbaWP prepares the shop in the background.', 'devorba' );
+		} elseif ( 'off' === $flag['state'] && ! $on ) {
+			$text = __( 'Shop translation is off. Products of every language now show together in the shop.', 'devorba' );
+		} else {
+			return;
+		}
+		echo '<div class="notice notice-success is-dismissible"><p>' . esc_html( $text ) . '</p></div>';
+	}
+
+	/**
+	 * admin-post "Turn on": turn the switch on, then go back, with a one-time success message
+	 * (flash(); not a URL parameter, which a reload or another notice's redirect back would show
+	 * again).
 	 *
 	 * @param bool $redirect Redirect back (false in tests).
 	 */
 	public static function enable( $redirect = true ): void {
 		self::guard( self::ENABLE_ACTION );
 		self::set( true );
+		self::flash( true );
 		if ( false !== $redirect ) {
-			wp_safe_redirect( add_query_arg( 'devorba_woo', 'on', self::back() ) );
+			wp_safe_redirect( self::back() );
 			exit;
 		}
 	}

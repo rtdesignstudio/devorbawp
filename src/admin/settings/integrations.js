@@ -54,14 +54,16 @@ function payload( draft ) {
 
 /**
  * The Integrations section: the WooCommerce switch. Turning off the saved "on" while shop items
- * are translated asks first (the shop then shows the products of every language together).
+ * are translated asks first (the shop then shows the products of every language together); "Turn
+ * off" saves it right away (then the page reloads, as after "Save changes").
  *
  * @param {Object}   props
- * @param {Object}   props.draft    Draft.
- * @param {Function} props.setDraft Draft setter.
- * @param {Object}   props.settings Saved settings.
+ * @param {Object}   props.draft     Draft.
+ * @param {Function} props.setDraft  Draft setter.
+ * @param {Function} props.saveDraft Save a draft now.
+ * @param {Object}   props.settings  Saved settings.
  */
-function Edit( { draft, setDraft, settings } ) {
+function Edit( { draft, setDraft, saveDraft, settings } ) {
 	const [ confirming, setConfirming ] = useState( false );
 	const { translated } = woocommerce();
 	// Only turning off a saved "on" asks: the shop was translated until now.
@@ -98,9 +100,17 @@ function Edit( { draft, setDraft, settings } ) {
 			</ul>
 			<ConfirmDialog
 				isOpen={ confirming }
+				// Passed on to the Modal: a visible title, which also names the dialog.
+				title={ __( 'Turn off shop translation?', 'devorba' ) }
+				__experimentalHideHeader={ false }
+				// The header's × button (it cancels too), named apart from the Cancel button.
+				closeButtonLabel={ __( 'Close', 'devorba' ) }
 				onConfirm={ () => {
 					setConfirming( false );
-					set( false );
+					saveDraft( {
+						...draft,
+						integrations: { ...draft.integrations, woocommerce: 0 },
+					} );
 				} }
 				onCancel={ () => setConfirming( false ) }
 				confirmButtonText={ __( 'Turn off', 'devorba' ) }
