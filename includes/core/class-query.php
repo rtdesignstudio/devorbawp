@@ -356,6 +356,19 @@ class Query {
 	}
 
 	/**
+	 * Whether a term query is the one _get_term_hierarchy() runs (get all, fields id=>parent) to
+	 * build the parent => children map WordPress stores in the {taxonomy}_children option. That map
+	 * is shared by every language (term ids are distinct per language), so the query is never
+	 * language-filtered: filtered, it kept the parents of the language that rebuilt it last, and in
+	 * the other languages child_of and the child categories of a category archive found nothing.
+	 *
+	 * @param array $args Term query arguments.
+	 */
+	public static function is_term_hierarchy_query( array $args ): bool {
+		return isset( $args['get'], $args['fields'] ) && 'all' === $args['get'] && 'id=>parent' === $args['fields'];
+	}
+
+	/**
 	 * @param array    $pieces
 	 * @param string[] $taxonomies
 	 * @param array    $args
@@ -367,7 +380,7 @@ class Query {
 			return $pieces;
 		}
 		// Terms looked up by explicit relation or id (e.g. the terms of a post) are not language-filtered.
-		if ( ! empty( $args['object_ids'] ) || ! empty( $args['include'] ) ) {
+		if ( ! empty( $args['object_ids'] ) || ! empty( $args['include'] ) || self::is_term_hierarchy_query( $args ) ) {
 			return $pieces;
 		}
 		$translatable = array();

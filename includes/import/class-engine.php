@@ -41,6 +41,7 @@ use DeVorba\Core\Links;
 use DeVorba\Core\Router;
 use DeVorba\Core\Settings;
 use DeVorba\Installer;
+use DeVorba\Plugin;
 use DeVorba\Strings\Options;
 use DeVorba\Strings\Scanner;
 use DeVorba\Strings\Store;
@@ -501,6 +502,8 @@ class Engine {
 	private function finish( array $state ): void {
 		self::clear_caches();
 		Router::flush();
+		// The stored term hierarchies were built before the import (by WPML or an older version).
+		Plugin::clear_term_hierarchies();
 		Maintenance::off();
 		Verify::store( self::REPORT, Verify::build_report( $state ) );
 		self::register_site_strings();

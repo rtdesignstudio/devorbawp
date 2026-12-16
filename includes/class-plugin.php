@@ -73,6 +73,27 @@ class Plugin {
 		Integrations\Woocommerce\Upgrade::after_update( is_string( $previous ) ? $previous : '' );
 		// WordPress regenerates the rules on the next request, with the language prefixes.
 		delete_option( 'rewrite_rules' );
+		self::clear_term_hierarchies();
+	}
+
+	/**
+	 * Delete the parent => children map WordPress stores per hierarchical taxonomy
+	 * ({taxonomy}_children) of every translatable one; WordPress rebuilds it on demand. Before
+	 * 0.9.0 its query was language-filtered, so the stored map may hold one language's parents
+	 * only. Run once the taxonomies are registered: now after init, otherwise on wp_loaded.
+	 */
+	public static function clear_term_hierarchies(): void {
+		if ( ! did_action( 'init' ) ) {
+			if ( false === has_action( 'wp_loaded', array( __CLASS__, 'clear_term_hierarchies' ) ) ) {
+				add_action( 'wp_loaded', array( __CLASS__, 'clear_term_hierarchies' ) );
+			}
+			return;
+		}
+		foreach ( get_taxonomies( array( 'hierarchical' => true ) ) as $taxonomy ) {
+			if ( is_string( $taxonomy ) && devorba_is_translatable_taxonomy( $taxonomy ) ) {
+				delete_option( $taxonomy . '_children' );
+			}
+		}
 	}
 
 	/**
@@ -191,6 +212,7 @@ class Plugin {
 			Integrations\Woocommerce\Upgrade::after_update( is_string( $previous ) ? $previous : '' );
 			self::keep_previous_defaults();
 			Core\Router::flush();
+			self::clear_term_hierarchies();
 			self::$register_strings = true;
 		}
 		if ( ! self::$register_strings ) {

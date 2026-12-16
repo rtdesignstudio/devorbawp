@@ -466,6 +466,7 @@ function test_finish_flushes_rules_and_caches() {
 	$seen = array();
 	$http = devorba_impf_http( $seen );
 	update_option( 'rewrite_rules', array( 'stale/?$' => 'index.php' ) );
+	update_option( 'category_children', array( 999991 => array( 999992 ) ) );
 	$version = Store::version();
 	try {
 		$engine = new Engine();
@@ -476,6 +477,7 @@ function test_finish_flushes_rules_and_caches() {
 	}
 	$rules = get_option( 'rewrite_rules' );
 	devorba_assert( ! is_array( $rules ) || ! isset( $rules['stale/?$'] ), 'the rewrite rules were regenerated' );
+	devorba_assert( ! isset( ( (array) get_option( 'category_children', array() ) )[999991] ), 'the stored category hierarchy was cleared' );
 	devorba_assert( Store::version() !== $version, 'the strings cache version moved' );
 	devorba_assert_eq( Store::map( 'en' )['theme']['']['hello'] ?? null, 'Hello', 'imported strings are served' );
 }
