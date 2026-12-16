@@ -3,8 +3,11 @@
  * WPML import scenario for bin/smoke.sh, in two phases (after tests/smoke/setup.php):
  *
  *   wp --path=.dev/smoke eval-file tests/smoke/seed-wpml.php site
- *     Turns the smoke site into the stand-in for a two-language WPML site (ro, en): the ru
- *     content is deleted and ru is no longer active. capture-urls then reads its URLs.
+ *     Turns the smoke site into the stand-in for a WPML site with two shown languages (ro, en):
+ *     the ru content is deleted and ru is no longer active (in WPML it stays active, hidden). A
+ *     category "Știri" (stiri) with its en translation "News" (news) gets one post in each
+ *     language (the [smoke_news] shortcode of tests/smoke/mu-integrations.php lists the posts of
+ *     the category asked by its ro slug). capture-urls then reads its URLs.
  *
  *   wp --path=.dev/smoke eval-file tests/smoke/seed-wpml.php data
  *     Writes the WPML data of that site (the icl_* tables must exist, see
@@ -12,7 +15,10 @@
  *     settings, one translation group per DeVorbaWP group (pages with a shared slug, the CPT
  *     item, the menu, the forms), one orphan row (its post is gone), strings with
  *     values that differ from the DeVorbaWP ones (so the HTTP checks prove they come from the
- *     import), the translated CPT slug, an untranslated string and the dropdown switcher. Then
+ *     import), the translated CPT slug, an untranslated string, a string of a plugin that is not
+ *     installed (wordfence, skipped), ru active and hidden, and the dropdown switcher with a
+ *     menu slot on the ro menu (converted into a DeVorbaWP switcher item in the menu and its
+ *     translation). Then
  *     the DeVorbaWP settings are removed, as on a site where DeVorbaWP was just activated: what
  *     the site shows after the import comes from the WPML data only.
  *
@@ -45,6 +51,27 @@ if ( 'site' === $phase ) {
 	$settings['languages'] = array( 'ro', 'en' );
 	\DeVorba\Core\Settings::update( $settings );
 	\DeVorba\Core\Context::reset();
+
+	// A category asked by its ro slug in theme code ([smoke_news]): one post per language.
+	devorba_switch_language( 'ro' );
+	$cat_ro = wp_insert_term( 'Știri', 'category', array( 'slug' => 'stiri' ) );
+	devorba_switch_language( null );
+	is_array( $cat_ro ) || devorba_smoke_wpml_fail( 'category ro' );
+	$cat_ro_tt = (int) get_term( (int) $cat_ro['term_id'], 'category' )->term_taxonomy_id;
+	\DeVorba\Core\Translations::set( 'tax_category', $cat_ro_tt, 'ro' );
+	$cat_en_tt = \DeVorba\Core\Duplicator::duplicate_term( $cat_ro_tt, 'en' );
+	is_int( $cat_en_tt ) || devorba_smoke_wpml_fail( 'category en' );
+	$cat_en = get_term_by( 'term_taxonomy_id', $cat_en_tt );
+	wp_update_term( (int) $cat_en->term_id, 'category', array( 'name' => 'News', 'slug' => 'news' ) );
+	'news' === get_term( (int) $cat_en->term_id, 'category' )->slug || devorba_smoke_wpml_fail( 'category en slug' );
+	$news_ro = wp_insert_post( array( 'post_title' => 'Stire RO', 'post_name' => 'stire', 'post_status' => 'publish', 'post_category' => array( (int) $cat_ro['term_id'] ) ), true );
+	is_int( $news_ro ) || devorba_smoke_wpml_fail( 'news ro' );
+	\DeVorba\Core\Translations::set( 'post_post', $news_ro, 'ro' );
+	$news_en = devorba_duplicate_post( $news_ro, 'en' );
+	is_int( $news_en ) || devorba_smoke_wpml_fail( 'news en' );
+	wp_update_post( array( 'ID' => $news_en, 'post_title' => 'News EN', 'post_name' => 'news-en', 'post_status' => 'publish' ) );
+	wp_set_post_categories( $news_en, array( (int) $cat_en->term_id ) );
+
 	if ( 0 !== (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$table} WHERE lang NOT IN (%s, %s)", 'ro', 'en' ) ) ) {
 		devorba_smoke_wpml_fail( 'content in other languages is left' );
 	}
@@ -62,9 +89,11 @@ if ( $missing ) {
 	devorba_smoke_wpml_fail( 'missing tables ' . implode( ', ', $missing ) );
 }
 
+// ru: active in WPML and hidden (no content left).
 Seed::site(
-	array( 'ro', 'en' ),
+	array( 'ro', 'en', 'ru' ),
 	array(
+		'hidden_languages'         => array( 'ru' ),
 		'custom_posts_sync_option' => array(
 			'post'               => '1',
 			'page'               => '1',
@@ -108,7 +137,13 @@ Seed::string( 'WP', 'Blog Title', (string) get_option( 'blogname' ), array( 'en'
 Seed::string( 'WordPress', 'URL slug: proiect', 'proiect', array( 'en' => 'project' ) );
 Seed::string( 'smoke-theme', md5( 'Not translated' ), 'Not translated', array(), array( 'language' => 'en' ) );
 
-Seed::switcher( 'wpml-legacy-dropdown' );
+// A string of a plugin that is not installed: skipped (missing_domain).
+Seed::string( 'wordfence', md5( 'Wordfence text' ), 'Wordfence text', array( 'en' => 'Wordfence EN' ) );
+
+// The dropdown for the shortcode, and a switcher slot on the ro menu.
+$menu = get_term_by( 'name', 'Meniu', 'nav_menu' );
+$menu || devorba_smoke_wpml_fail( 'no ro menu' );
+Seed::switcher_menus( array( (int) $menu->term_id => array() ), array(), false, 'wpml-legacy-dropdown' );
 
 // DeVorbaWP as just activated: no settings of its own.
 delete_option( \DeVorba\Core\Settings::OPTION );

@@ -191,3 +191,102 @@ function test_language_specific_menu_items_unchanged() {
 	$ro_items = wp_get_nav_menu_items( $f['menu'] );
 	devorba_assert_eq( count( (array) $ro_items ), 5, 'a menu with a translation in the current language is not translated item by item' );
 }
+
+/**
+ * Renders the menu asked by `menu` (any form), with no location.
+ *
+ * @param mixed $menu
+ */
+function devorba_menus_render_arg( $menu, array $extra = array() ): string {
+	return (string) wp_nav_menu( array_merge( array( 'menu' => $menu, 'echo' => false, 'fallback_cb' => '__return_empty_string' ), $extra ) );
+}
+
+function devorba_menus_assert_en( string $html, string $what ) {
+	devorba_assert( false !== strpos( $html, 'Home EN' ), $what . ': the en menu is rendered' );
+	devorba_assert( false === strpos( $html, 'Acasa RO' ), $what . ': the ro items are not rendered' );
+}
+
+function test_menu_arg_by_slug_translated() {
+	$m = devorba_menus_fixture();
+	devorba_test_go( home_url_raw( '/en/' ) );
+	devorba_menus_assert_en( devorba_menus_render_arg( get_term( $m['ro'], 'nav_menu' )->slug ), 'slug' );
+}
+
+function test_menu_arg_by_name_translated() {
+	devorba_menus_fixture();
+	devorba_test_go( home_url_raw( '/en/' ) );
+	devorba_menus_assert_en( devorba_menus_render_arg( 'Meniu RO' ), 'name' );
+}
+
+function test_menu_arg_by_id_translated() {
+	$m = devorba_menus_fixture();
+	devorba_test_go( home_url_raw( '/en/' ) );
+	devorba_menus_assert_en( devorba_menus_render_arg( $m['ro'] ), 'id' );
+}
+
+function test_menu_arg_by_term_object_translated() {
+	$m = devorba_menus_fixture();
+	devorba_test_go( home_url_raw( '/en/' ) );
+	devorba_menus_assert_en( devorba_menus_render_arg( get_term( $m['ro'], 'nav_menu' ) ), 'term object' );
+}
+
+function test_menu_arg_with_location_prefers_requested_menu_translation() {
+	$m     = devorba_menus_fixture();
+	$other = (int) wp_create_nav_menu( 'Other menu' );
+	wp_update_nav_menu_item( $other, 0, array( 'menu-item-title' => 'Other item', 'menu-item-url' => 'https://example.org/o', 'menu-item-status' => 'publish' ) );
+	set_theme_mod( 'nav_menu_locations', array( 'primary' => $other ) );
+	devorba_test_go( home_url_raw( '/en/' ) );
+	$html = devorba_menus_render_arg( $m['ro'], array( 'theme_location' => 'primary' ) );
+	devorba_menus_assert_en( $html, 'menu and location' );
+	devorba_assert( false === strpos( $html, 'Other item' ), 'the location menu is not rendered' );
+}
+
+function test_menu_arg_of_other_secondary_language() {
+	$m  = devorba_menus_fixture();
+	$ru = (int) wp_create_nav_menu( 'Menu RU' );
+	wp_update_nav_menu_item( $ru, 0, array( 'menu-item-title' => 'Glavnaya RU', 'menu-item-url' => 'https://example.org/ru', 'menu-item-status' => 'publish' ) );
+	Translations::set( 'tax_nav_menu', devorba_test_tt( $ru, 'nav_menu' ), 'ru', (int) Translations::row( 'tax_nav_menu', devorba_test_tt( $m['ro'], 'nav_menu' ) )['group_id'], 'ro' );
+	devorba_test_go( home_url_raw( '/ru/' ) );
+	$html = devorba_menus_render_arg( $m['en'] );
+	devorba_assert( false !== strpos( $html, 'Glavnaya RU' ), 'the ru translation of the requested en menu is rendered' );
+	devorba_assert( false === strpos( $html, 'Home EN' ), 'the en menu is not rendered on /ru/' );
+}
+
+function test_menu_arg_without_translation_keeps_requested() {
+	$m = devorba_menus_fixture( false );
+	devorba_test_go( home_url_raw( '/en/' ) );
+	$html = devorba_menus_render_arg( $m['ro'] );
+	devorba_assert( false !== strpos( $html, 'Acasa RO' ), 'no translation: the requested menu is rendered' );
+}
+
+function test_menu_arg_default_language_and_admin_untouched() {
+	$m = devorba_menus_fixture();
+	devorba_test_go( home_url_raw( '/' ) );
+	devorba_assert_eq( \DeVorba\Core\Menus::filter_nav_menu_args( array( 'menu' => $m['ro'] ) ), array( 'menu' => $m['ro'] ), 'default language untouched' );
+	devorba_test_go( home_url_raw( '/en/' ) );
+	set_current_screen( 'nav-menus' );
+	devorba_assert_eq( \DeVorba\Core\Menus::filter_nav_menu_args( array( 'menu' => $m['ro'] ) ), array( 'menu' => $m['ro'] ), 'admin untouched' );
+	unset( $GLOBALS['current_screen'] );
+}
+
+function test_menu_arg_unknown_menu_untouched() {
+	devorba_menus_fixture();
+	devorba_test_go( home_url_raw( '/en/' ) );
+	devorba_assert_eq( \DeVorba\Core\Menus::filter_nav_menu_args( array( 'menu' => 'no-such-menu' ) ), array( 'menu' => 'no-such-menu' ), 'unknown menu untouched' );
+	devorba_assert_eq( \DeVorba\Core\Menus::filter_nav_menu_args( array( 'menu' => 999999 ) ), array( 'menu' => 999999 ), 'unknown id untouched' );
+}
+
+function test_menu_arg_costs_nothing_without_menu() {
+	devorba_menus_fixture();
+	devorba_test_go( home_url_raw( '/en/' ) );
+	$count = 0;
+	$spy   = static function ( $q ) use ( &$count ) {
+		++$count;
+		return $q;
+	};
+	add_filter( 'query', $spy );
+	$args = \DeVorba\Core\Menus::filter_nav_menu_args( array( 'theme_location' => 'primary' ) );
+	remove_filter( 'query', $spy );
+	devorba_assert_eq( $args, array( 'theme_location' => 'primary' ), 'args unchanged' );
+	devorba_assert_eq( $count, 0, 'no query without a menu argument' );
+}

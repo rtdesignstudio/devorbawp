@@ -33,6 +33,7 @@ use DeVorba\Core\Settings;
 use DeVorba\Core\Translations;
 use DeVorba\Import\Engine;
 use DeVorba\Import\Source;
+use DeVorba\Import\SwitcherMenus;
 use DeVorba\Installer;
 
 defined( 'ABSPATH' ) || exit;
@@ -125,7 +126,10 @@ class TranslationsStep {
 						$report['normalized']
 					)
 				);
-				$state['step_complete'] = true;
+				// The menu slots of the WPML language switcher become switcher items (idempotent:
+				// the items of this import are found again when this batch runs again).
+				$state['report']['switcher'] = SwitcherMenus::convert( new Source(), (string) (int) ( $state['started'] ?? 0 ) );
+				$state['step_complete']      = true;
 				return $state;
 			}
 		}

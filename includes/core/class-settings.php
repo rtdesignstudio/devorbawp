@@ -61,6 +61,9 @@ class Settings {
 		return array(
 			'languages'        => array( 'ro' ),
 			'default_language' => 'ro',
+			// Active languages visitors do not see (0.9.0): sent to the default language, out of the
+			// switcher, hreflang and sitemaps. Users who can edit still see them (HiddenLanguages).
+			'hidden_languages' => array(),
 			'url'              => array(
 				'mode'           => 'directory',
 				'prefix_default' => 0,
@@ -241,6 +244,15 @@ class Settings {
 
 		$default = isset( $in['default_language'] ) ? strtolower( (string) $in['default_language'] ) : '';
 		$out['default_language'] = in_array( $default, $languages, true ) ? $default : $languages[0];
+
+		// Hidden languages: active ones only, never the default, in the order of the languages.
+		$hidden = self::codes( isset( $in['hidden_languages'] ) ? $in['hidden_languages'] : null );
+		$out['hidden_languages'] = array();
+		foreach ( $languages as $code ) {
+			if ( $code !== $out['default_language'] && in_array( $code, $hidden, true ) ) {
+				$out['hidden_languages'][] = $code;
+			}
+		}
 
 		if ( isset( $in['url'] ) && is_array( $in['url'] ) ) {
 			$mode                     = isset( $in['url']['mode'] ) ? (string) $in['url']['mode'] : '';

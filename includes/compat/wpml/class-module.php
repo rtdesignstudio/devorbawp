@@ -112,6 +112,8 @@ class Module {
 		add_filter( 'wpml_string_id', array( $c, 'string_id_filter' ), 10, 2 );
 		add_action( 'wpml_register_single_string', array( $c, 'register_string_action' ), 10, 5 );
 		add_action( 'wpml_add_string_translation', array( $c, 'add_string_translation_action' ), 10, 4 );
+		// Term slugs of the default language in queries (migrated sites only).
+		TermSlugs::maybe_init();
 	}
 
 	/**

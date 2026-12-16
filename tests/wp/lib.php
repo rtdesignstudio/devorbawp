@@ -197,3 +197,17 @@ function devorba_switcher_by_code( array $items ): array {
 function devorba_test_enable_woo(): void {
 	\DeVorba\Integrations\Woocommerce\Toggle::set( true );
 }
+
+/**
+ * Mark these WPML string domains as present on the site for the import (made-up fixture
+ * domains standing for installed plugins and themes). The runner removes the filter after
+ * each test.
+ */
+function devorba_test_present_domains( array $domains ): void {
+	add_filter(
+		'devorba/import/present_string_domains',
+		static function ( array $present ) use ( $domains ): array {
+			return $present + array_fill_keys( $domains, true );
+		}
+	);
+}

@@ -3,7 +3,15 @@
  * Test-only mu-plugin for bin/smoke.sh (not part of the plugin): an ACF/SCF options page with a
  * `phone` field, and a footer marker that prints the value read for the current language, a gettext call
  * from a "theme" text domain (string translation), and the language switcher of a theme written
- * for WPML (do_action( 'wpml_add_language_selector' ), compatibility layer).
+ * for WPML (do_action( 'wpml_add_language_selector' ), compatibility layer). Also, as theme code
+ * written for WPML does: the menu "Meniu" asked by its name (DeVorbaWP shows its translation) and
+ * [smoke_news], the posts of the category asked by its ro slug (stiri; on a migrated site the
+ * WPML compatibility layer gives the current language's category).
+ *
+ * Its Text Domain header makes smoke-theme an installed domain: the import keeps the WPML strings
+ * of that domain (the strings of missing plugins and themes are skipped).
+ *
+ * Text Domain: smoke-theme
  */
 
 add_action(
@@ -50,5 +58,37 @@ add_action(
 		echo '<div id="smoke-wpml-switcher">';
 		do_action( 'wpml_add_language_selector' );
 		echo '</div>';
+	}
+);
+
+add_shortcode(
+	'smoke_news',
+	static function (): string {
+		$query = new WP_Query(
+			array(
+				'category_name'  => 'stiri',
+				'posts_per_page' => 10,
+				'no_found_rows'  => true,
+			)
+		);
+		$out = '<ul id="smoke-news">';
+		foreach ( $query->posts as $post ) {
+			$out .= '<li>[news:' . esc_html( get_the_title( $post ) ) . ']</li>';
+		}
+		return $out . '</ul>';
+	}
+);
+
+add_action(
+	'wp_footer',
+	static function () {
+		echo do_shortcode( '[smoke_news]' );
+		wp_nav_menu(
+			array(
+				'menu'         => 'Meniu',
+				'container_id' => 'smoke-menu',
+				'fallback_cb'  => false,
+			)
+		);
 	}
 );

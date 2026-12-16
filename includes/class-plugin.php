@@ -251,6 +251,7 @@ class Plugin {
 		Cli\DuplicateCommand::register();
 		Cli\CheckUpdatesCommand::register();
 		Cli\IntegrationCommand::register();
+		Cli\LanguageCommand::register();
 		Cli\ImportCommand::register();
 		Cli\CollationCommand::register();
 		Import\Steps\SettingsStep::register();
@@ -275,6 +276,8 @@ class Plugin {
 		Core\Query::init();
 		Core\Slugs::init();
 		Core\Front::init();
+		// Registers nothing unless a language is hidden.
+		Core\HiddenLanguages::init();
 		// After the locale filter: front-end plugin strings follow the request language.
 		self::load_textdomain();
 		add_action( 'devorba/language_ready', array( __CLASS__, 'load_textdomain' ), 10, 0 );

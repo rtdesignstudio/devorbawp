@@ -400,6 +400,151 @@ class Source {
 	}
 
 	/**
+	 * wpml_language_switcher, unserialized without classes (its slots stay incomplete objects; see
+	 * slot_properties()). Empty when missing or unreadable.
+	 */
+	public function switcher_option(): array {
+		$value = self::unserialize( $this->raw_option( 'wpml_language_switcher' ) );
+		return is_array( $value ) ? $value : array();
+	}
+
+	/**
+	 * Properties of a switcher slot: an object of a WPML class keeps them in its private (or
+	 * protected) "properties"; an older value may be the array itself. Empty when unreadable.
+	 *
+	 * @param mixed $slot
+	 */
+	private static function slot_properties( $slot ): array {
+		if ( is_object( $slot ) ) {
+			$slot = (array) $slot;
+			foreach ( array( "\0WPML_LS_Slot\0properties", "\0*\0properties" ) as $key ) {
+				if ( isset( $slot[ $key ] ) && is_array( $slot[ $key ] ) ) {
+					return $slot[ $key ];
+				}
+			}
+			return array();
+		}
+		if ( ! is_array( $slot ) ) {
+			return array();
+		}
+		foreach ( array( "\0WPML_LS_Slot\0properties", "\0*\0properties" ) as $key ) {
+			if ( isset( $slot[ $key ] ) ) {
+				return is_array( $slot[ $key ] ) ? $slot[ $key ] : array();
+			}
+		}
+		return $slot;
+	}
+
+	/**
+	 * Whether a slot is shown (its "show" property is set and not 0).
+	 */
+	private static function slot_shown( array $props ): bool {
+		return isset( $props['show'] ) && is_scalar( $props['show'] ) && 0 !== (int) $props['show'];
+	}
+
+	/**
+	 * The shown menu slots of the language switcher, in their stored order: [ menu term_id => [
+	 * 'position' => 'before'|'after', 'hierarchical' => 0|1, 'flags' => [ display_flags,
+	 * display_names_in_native_lang, display_names_in_current_lang, display_link_for_current_lang
+	 * => 0|1 ] ] ].
+	 */
+	public function switcher_menu_slots(): array {
+		$option = $this->switcher_option();
+		$menus  = isset( $option['menus'] ) && is_array( $option['menus'] ) ? $option['menus'] : array();
+		$out    = array();
+		foreach ( $menus as $menu => $slot ) {
+			$props = self::slot_properties( $slot );
+			if ( (int) $menu <= 0 || ! self::slot_shown( $props ) ) {
+				continue;
+			}
+			$flags = array();
+			foreach ( array( 'display_flags', 'display_names_in_native_lang', 'display_names_in_current_lang', 'display_link_for_current_lang' ) as $flag ) {
+				$flags[ $flag ] = isset( $props[ $flag ] ) && is_scalar( $props[ $flag ] ) && (int) $props[ $flag ] ? 1 : 0;
+			}
+			$out[ (int) $menu ] = array(
+				'position'     => isset( $props['position_in_menu'] ) && 'before' === $props['position_in_menu'] ? 'before' : 'after',
+				'hierarchical' => isset( $props['is_hierarchical'] ) && is_scalar( $props['is_hierarchical'] ) && (int) $props['is_hierarchical'] ? 1 : 0,
+				'flags'        => $flags,
+			);
+		}
+		return $out;
+	}
+
+	/**
+	 * The places where WPML shows a language switcher that the import cannot convert: [ 'kind' =>
+	 * 'widget_area'|'footer'|'post_translations'|'widget'|'shortcode'|'block', 'where' => string ],
+	 * from the shown widget area slots, the shown footer and post translation slots, the WPML
+	 * language widgets placed in a widget area, the published posts that hold a WPML switcher
+	 * shortcode (at most 20), and the published posts of any type (templates, template parts and
+	 * navigation menus included) that hold a WPML switcher block (at most 20).
+	 */
+	public function switcher_other_places(): array {
+		global $wpdb, $wp_registered_sidebars;
+		$option   = $this->switcher_option();
+		$out      = array();
+		$sidebar  = static function ( string $id ) use ( &$wp_registered_sidebars ): string {
+			return isset( $wp_registered_sidebars[ $id ]['name'] ) && is_scalar( $wp_registered_sidebars[ $id ]['name'] ) && '' !== (string) $wp_registered_sidebars[ $id ]['name'] ? (string) $wp_registered_sidebars[ $id ]['name'] : $id;
+		};
+		$sidebars = isset( $option['sidebars'] ) && is_array( $option['sidebars'] ) ? $option['sidebars'] : array();
+		foreach ( $sidebars as $id => $slot ) {
+			if ( self::slot_shown( self::slot_properties( $slot ) ) ) {
+				$out[] = array(
+					'kind'  => 'widget_area',
+					'where' => $sidebar( (string) $id ),
+				);
+			}
+		}
+		$statics = isset( $option['statics'] ) && is_array( $option['statics'] ) ? $option['statics'] : array();
+		foreach ( array( 'footer', 'post_translations' ) as $kind ) {
+			if ( isset( $statics[ $kind ] ) && self::slot_shown( self::slot_properties( $statics[ $kind ] ) ) ) {
+				$out[] = array(
+					'kind'  => $kind,
+					'where' => $kind,
+				);
+			}
+		}
+		$widgets = self::unserialize( $this->raw_option( 'sidebars_widgets' ) );
+		foreach ( is_array( $widgets ) ? $widgets : array() as $id => $list ) {
+			if ( 'wp_inactive_widgets' === $id || ! is_array( $list ) ) {
+				continue;
+			}
+			foreach ( $list as $widget ) {
+				if ( is_string( $widget ) && 0 === strpos( $widget, 'icl_lang_sel_widget-' ) ) {
+					$out[] = array(
+						'kind'  => 'widget',
+						'where' => $sidebar( (string) $id ),
+					);
+				}
+			}
+		}
+		// Shortcodes, and the switcher blocks (posts, block theme templates and template parts,
+		// navigation menus): without WPML they show nothing.
+		$patterns = array(
+			'shortcode' => array( '[wpml_language_selector_widget', '[wpml_language_selector_footer', '[wpml_language_switcher' ),
+			'block'     => array( '<!-- wp:wpml/language-switcher', '<!-- wp:wpml/navigation-language-switcher' ),
+		);
+		foreach ( $patterns as $kind => $codes ) {
+			$like = array();
+			$args = array();
+			foreach ( $codes as $code ) {
+				$like[] = 'post_content LIKE %s';
+				$args[] = '%' . $wpdb->esc_like( $code ) . '%';
+			}
+			$posts = $wpdb->get_results(
+				$wpdb->prepare( "SELECT ID, post_title FROM {$wpdb->posts} WHERE post_status = 'publish' AND ( " . implode( ' OR ', $like ) . ' ) ORDER BY ID LIMIT 20', $args ), // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- placeholders built above.
+				ARRAY_A
+			);
+			foreach ( (array) $posts as $post ) {
+				$out[] = array(
+					'kind'  => $kind,
+					'where' => sprintf( '%s (#%d)', (string) $post['post_title'], (int) $post['ID'] ),
+				);
+			}
+		}
+		return $out;
+	}
+
+	/**
 	 * Names of the given languages in each of the given languages, from icl_languages_translations:
 	 * [ display code => [ code => name ] ], the language's own name included (display = code). Empty
 	 * when the table is missing.

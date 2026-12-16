@@ -11,8 +11,10 @@
  * (U7); the others are counted as skipped.
  *
  * Skipped and reported: the context WordPress (URL slugs, handled by the settings step),
- * acf-field-group-* and gutenberg-* contexts, strings of packages (never read), and strings whose
- * domain, context or name is longer than Store::MAX_KEY_LENGTH (never truncated).
+ * acf-field-group-* and gutenberg-* contexts, strings of packages (never read), strings of a
+ * plugin or theme that is not installed here (missing_domain, see StringDomains; the report
+ * lists them per domain in missing_domains; opts.all_string_domains imports them), and strings
+ * whose domain, context or name is longer than Store::MAX_KEY_LENGTH (never truncated).
  *
  * The id of every DeVorba string a WPML string landed on is logged in the import log (kind
  * string, trid = DeVorba string id): the verification counts those, not the whole table, since
@@ -33,6 +35,7 @@ use DeVorba\Core\Languages;
 use DeVorba\Core\Settings;
 use DeVorba\Import\Engine;
 use DeVorba\Import\Source;
+use DeVorba\Import\StringDomains;
 use DeVorba\Installer;
 use DeVorba\Strings\Store;
 
@@ -89,13 +92,21 @@ class StringsStep {
 			throw new \RuntimeException( $wpdb->last_error );
 		}
 		if ( $rows ) {
-			$result = self::import_rows( $rows );
+			// Once per batch; with all_string_domains every domain counts as present.
+			$present = empty( $state['opts']['all_string_domains'] ) ? StringDomains::present() : null;
+			$result  = self::import_rows( $rows, $present );
 			$report['strings']      += $result['strings'];
 			$report['translations'] += $result['translations'];
 			foreach ( $result['skipped'] as $reason => $n ) {
 				$report['skipped'][ $reason ] = ( isset( $report['skipped'][ $reason ] ) ? $report['skipped'][ $reason ] : 0 ) + $n;
 			}
 			ksort( $report['skipped'] );
+			foreach ( $result['missing_domains'] as $domain => $n ) {
+				$report['missing_domains'][ $domain ] = ( isset( $report['missing_domains'][ $domain ] ) ? $report['missing_domains'][ $domain ] : 0 ) + $n;
+			}
+			if ( ! empty( $report['missing_domains'] ) ) {
+				$report['missing_domains'] = StringDomains::sort_counts( $report['missing_domains'] );
+			}
 			$cursor = (int) end( $rows )['id'];
 		}
 		$state['report']['strings'] = $report;
@@ -126,10 +137,12 @@ class StringsStep {
 	/**
 	 * Import a batch of WPML strings.
 	 *
-	 * @param array[] $rows id, language, context, name, value, gettext_context, translations.
-	 * @return array strings (new), translations (written), skipped (reason => int).
+	 * @param array[]    $rows    id, language, context, name, value, gettext_context, translations.
+	 * @param array|null $present StringDomains::present(), or null to import every domain.
+	 * @return array strings (new), translations (written), skipped (reason => int),
+	 *               missing_domains (domain => int).
 	 */
-	private static function import_rows( array $rows ): array {
+	private static function import_rows( array $rows, ?array $present = null ): array {
 		global $wpdb;
 		$active  = array();
 		foreach ( (array) Settings::get()['languages'] as $code ) {
@@ -142,6 +155,7 @@ class StringsStep {
 		$count   = static function ( string $reason, int $n = 1 ) use ( &$skipped ): void {
 			$skipped[ $reason ] = ( isset( $skipped[ $reason ] ) ? $skipped[ $reason ] : 0 ) + $n;
 		};
+		$missing = array();
 		$strings = array();
 		foreach ( $rows as $row ) {
 			$domain  = (string) $row['context'];
@@ -156,6 +170,9 @@ class StringsStep {
 				$count( 'gutenberg' );
 			} elseif ( '' === $domain || '' === $name || '' === $lang ) {
 				$count( 'invalid' );
+			} elseif ( null !== $present && StringDomains::is_missing( $domain, $present ) ) {
+				$count( 'missing_domain' );
+				$missing[ $domain ] = ( isset( $missing[ $domain ] ) ? $missing[ $domain ] : 0 ) + 1;
 			} elseif ( ! Store::key_fits( $domain, $context, $name ) || mb_strlen( $lang, 'UTF-8' ) > self::MAX_LANG_LENGTH ) {
 				$count( 'too_long' );
 			} else {
@@ -179,9 +196,10 @@ class StringsStep {
 		}
 		if ( array() === $strings ) {
 			return array(
-				'strings'      => 0,
-				'translations' => 0,
-				'skipped'      => $skipped,
+				'strings'         => 0,
+				'translations'    => 0,
+				'skipped'         => $skipped,
+				'missing_domains' => $missing,
 			);
 		}
 
@@ -225,9 +243,10 @@ class StringsStep {
 			self::query( "INSERT INTO {$table} (string_id, lang, value, updated) VALUES " . implode( ',', $chunk ) . ' ON DUPLICATE KEY UPDATE value = VALUES(value), updated = VALUES(updated)' );
 		}
 		return array(
-			'strings'      => $new,
-			'translations' => count( $values ),
-			'skipped'      => $skipped,
+			'strings'         => $new,
+			'translations'    => count( $values ),
+			'skipped'         => $skipped,
+			'missing_domains' => $missing,
 		);
 	}
 

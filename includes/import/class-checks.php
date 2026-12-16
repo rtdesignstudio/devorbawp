@@ -59,6 +59,7 @@ class Checks {
 			self::not_migrated( ! empty( $args['reset'] ) ),
 			self::collation( ! empty( $args['fix'] ) ),
 			self::theme(),
+			SeoPlugins::check(),
 		);
 	}
 

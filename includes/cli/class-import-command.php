@@ -77,6 +77,9 @@ class ImportCommand {
 	 * [--reset]
 	 * : Allow a new import on a migrated site (asks its own confirmation).
 	 *
+	 * [--all-string-domains]
+	 * : Also import the strings of plugins and themes that are not installed on this site.
+	 *
 	 * [--yes]
 	 * : Answer yes to the confirmations.
 	 *
@@ -85,13 +88,14 @@ class ImportCommand {
 	 *     wp devorba import-wpml --dry-run
 	 *     wp devorba import-wpml --compare-urls=urls-before.txt
 	 *     wp devorba import-wpml --reset --yes
+	 *     wp devorba import-wpml --reset --all-string-domains
 	 *
 	 * @param array $args       Positional arguments (none).
 	 * @param array $assoc_args Flags.
 	 */
 	public function __invoke( $args = array(), $assoc_args = array() ): void {
 		if ( ! empty( $assoc_args['dry-run'] ) ) {
-			$this->dry_run_command();
+			$this->dry_run_command( $assoc_args );
 			return;
 		}
 		$yes = ! empty( $assoc_args['yes'] );
@@ -111,6 +115,9 @@ class ImportCommand {
 					if ( ! $yes ) {
 						\WP_CLI::confirm( __( 'Make a full backup of the database before you continue. The import replaces the DeVorbaWP languages, settings, translation links and strings of this site with the WPML data (WPML data is only read). Continue?', 'devorba' ) );
 					}
+				},
+				'warning'       => static function ( string $message ): void {
+					\WP_CLI::warning( $message );
 				},
 				'checks'        => static function ( array $checks ) use ( &$printed ): void {
 					if ( Checks::has_blocking( $checks ) ) {
@@ -160,10 +167,12 @@ class ImportCommand {
 	 * Any error ends in exit 1 with its message.
 	 *
 	 * @param array $a     Flags: reset, batch, no-maintenance (or maintenance => false, as WP-CLI
-	 *                     parses --no-maintenance), compare-urls.
+	 *                     parses --no-maintenance), compare-urls, all-string-domains.
 	 * @param array $hooks confirm_reset() (with reset) then confirm(): called after the checks
 	 *                     pass, before anything is written (they may exit or throw);
-	 *                     checks( array $checks ); progress( array $state ) after each batch.
+	 *                     checks( array $checks ); warning( string $message ) when the
+	 *                     compare list may be compared wrongly (Verify::compare_warning()), before
+	 *                     the confirmations; progress( array $state ) after each batch.
 	 * @return array exit (0 done and verified, 1 failed or refused, 2 done with problems),
 	 *               message, state, report (the saved report when done), checks.
 	 */
@@ -203,6 +212,10 @@ class ImportCommand {
 					$out['message'] = sprintf( __( 'Cannot read URLs from %s: give a readable file with one URL per line.', 'devorba' ), (string) $a['compare-urls'] );
 					return $out;
 				}
+				$warning = Verify::compare_warning( $compare );
+				if ( '' !== $warning && isset( $hooks['warning'] ) ) {
+					$hooks['warning']( $warning );
+				}
 			}
 			if ( $resume && ! self::align_collation( $out ) ) {
 				return $out;
@@ -224,9 +237,10 @@ class ImportCommand {
 				}
 				$maintenance = empty( $a['no-maintenance'] ) && ! ( array_key_exists( 'maintenance', $a ) && in_array( $a['maintenance'], array( false, 'false', '0', 0 ), true ) );
 				$opts        = array(
-					'batch'        => isset( $a['batch'] ) ? (int) $a['batch'] : self::CLI_BATCH,
-					'maintenance'  => $maintenance ? 1 : 0,
-					'compare_urls' => $compare,
+					'batch'              => isset( $a['batch'] ) ? (int) $a['batch'] : self::CLI_BATCH,
+					'maintenance'        => $maintenance ? 1 : 0,
+					'compare_urls'       => $compare,
+					'all_string_domains' => empty( $a['all-string-domains'] ) ? 0 : 1,
 				);
 				if ( $reset ) {
 					// Reset and start under one lock: a failed start keeps the migrated site as it was.
@@ -276,9 +290,12 @@ class ImportCommand {
 	 * Reads wp-sitemap.xml (WordPress), sitemap_index.xml (Yoast SEO, Rank
 	 * Math) or sitemap.xml over HTTP and follows sitemap indexes on the same
 	 * host. Run it before the migration, for example against the live site,
-	 * and give the file to `import-wpml --compare-urls` after. It works while
-	 * WPML is still active on this site, and from any site where DeVorbaWP
-	 * is active (such as a development copy) with --from set to the site.
+	 * and give the file to `import-wpml --compare-urls` after. It works from
+	 * any site where DeVorbaWP is active (such as a development copy) with
+	 * --from set to the site. On a site where WPML is still active, DeVorbaWP
+	 * cannot be activated: run `wp eval-file
+	 * wp-content/plugins/devorbawp/includes/cli/capture-urls.php <file>
+	 * [<from>]` there instead (it writes the same file).
 	 *
 	 * ## OPTIONS
 	 *
@@ -537,12 +554,12 @@ class ImportCommand {
 	/**
 	 * The dry run: checks and analysis tables; error exit when a check blocks.
 	 */
-	private function dry_run_command(): void {
-		$result = $this->run_dry_run();
+	private function dry_run_command( array $a = array() ): void {
+		$result = $this->run_dry_run( $a );
 		self::print_checks( $result['checks'] );
 		\WP_CLI::line( '' );
 		\WP_CLI::line( __( 'Analysis', 'devorba' ) );
-		\WP_CLI\Utils\format_items( 'table', self::analysis_rows( $result['analysis'] ), array( 'section', 'item', 'value' ) );
+		\WP_CLI\Utils\format_items( 'table', self::analysis_rows( $result['analysis'], $result['all_string_domains'] ), array( 'section', 'item', 'value' ) );
 		if ( 0 !== $result['exit'] ) {
 			\WP_CLI::error( __( 'Blocking checks failed: fix them before importing.', 'devorba' ) );
 			return;
@@ -575,14 +592,19 @@ class ImportCommand {
 	}
 
 	/**
-	 * Dry run: [ 'checks' => Checks::run(), 'analysis' => Analysis::run(), 'exit' => 0|1 ].
+	 * Dry run: [ 'checks' => Checks::run(), 'analysis' => Analysis::run(), 'exit' => 0|1,
+	 * 'all_string_domains' => whether --all-string-domains was given (the strings of missing
+	 * domains are then imported, not skipped) ].
+	 *
+	 * @param array $a Flags: all-string-domains.
 	 */
-	public function run_dry_run(): array {
+	public function run_dry_run( array $a = array() ): array {
 		$checks = Checks::run();
 		return array(
-			'checks'   => $checks,
-			'analysis' => Analysis::run(),
-			'exit'     => Checks::has_blocking( $checks ) ? 1 : 0,
+			'checks'             => $checks,
+			'analysis'           => Analysis::run(),
+			'exit'               => Checks::has_blocking( $checks ) ? 1 : 0,
+			'all_string_domains' => ! empty( $a['all-string-domains'] ),
 		);
 	}
 
@@ -595,8 +617,11 @@ class ImportCommand {
 
 	/**
 	 * Flatten Analysis::run() into [ section, item, value ] table rows.
+	 *
+	 * @param bool $all_domains --all-string-domains was given: the strings of missing domains are
+	 *                          imported, not skipped.
 	 */
-	public static function analysis_rows( array $a ): array {
+	public static function analysis_rows( array $a, bool $all_domains = false ): array {
 		$rows = array();
 		$add  = static function ( string $section, string $item, $value, string $lang = '' ) use ( &$rows ): void {
 			$row = array(
@@ -610,6 +635,8 @@ class ImportCommand {
 			}
 			$rows[] = $row;
 		};
+		$hidden = isset( $a['hidden_languages'] ) ? (array) $a['hidden_languages'] : array();
+		$add( __( 'Languages', 'devorba' ), __( 'hidden (stay hidden for visitors)', 'devorba' ), $hidden ? implode( ', ', $hidden ) : '-' );
 		foreach ( $a['links'] as $type => $langs ) {
 			foreach ( $langs as $lang => $n ) {
 				$add( __( 'Links', 'devorba' ), $type . ' / ' . $lang, $n, (string) $lang );
@@ -622,6 +649,12 @@ class ImportCommand {
 		$add( __( 'Groups to normalise', 'devorba' ), __( 'total', 'devorba' ), $a['normalize_groups'] );
 		foreach ( $a['strings'] as $domain => $n ) {
 			$add( __( 'Strings', 'devorba' ), $domain, $n );
+		}
+		$missing = $all_domains
+			? __( 'Strings of text domains that match no installed plugin or theme (imported: --all-string-domains)', 'devorba' )
+			: __( 'Strings skipped (text domain matches no installed plugin or theme: check the list)', 'devorba' );
+		foreach ( isset( $a['missing_domains'] ) ? (array) $a['missing_domains'] : array() as $domain => $n ) {
+			$add( $missing, (string) $domain, $n );
 		}
 		$add( __( 'Translated slugs', 'devorba' ), __( 'post types', 'devorba' ), $a['slugs']['post_type'] );
 		$add( __( 'Translated slugs', 'devorba' ), __( 'taxonomies', 'devorba' ), $a['slugs']['taxonomy'] );

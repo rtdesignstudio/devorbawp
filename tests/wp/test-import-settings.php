@@ -352,3 +352,69 @@ function test_wpml_import_leaves_the_options_fallback_on() {
 	devorba_run_settings_step();
 	devorba_assert_eq( Settings::get()['acf_options_fallback'], 1, 'a site imported from WPML has the options fallback on' );
 }
+
+function test_import_brings_hidden_languages() {
+	Seed::site( array( 'ro', 'en', 'ru' ), array( 'hidden_languages' => array( 'ru' ) ) );
+	$state = devorba_run_settings_step();
+	devorba_assert_eq( Settings::get()['hidden_languages'], array( 'ru' ), 'ru stays hidden' );
+	devorba_assert_eq( $state['report']['settings']['hidden_languages'] ?? null, array( 'ru' ), 'the report lists the hidden languages' );
+}
+
+function test_import_hidden_of_inactive_language_dropped() {
+	Seed::site( array( 'ro', 'en' ), array( 'hidden_languages' => array( 'ru', 'en', 'ro' ) ) );
+	$state = devorba_run_settings_step();
+	devorba_assert_eq( Settings::get()['hidden_languages'], array( 'en' ), 'an inactive language and the default one are not hidden' );
+	devorba_assert_eq( $state['report']['settings']['hidden_languages'] ?? null, array( 'en' ), 'the report lists what was saved' );
+
+	Seed::options( array( 'active_languages' => array( 'ro', 'en' ), 'languages_order' => array( 'ro', 'en' ) ) );
+	$state = devorba_run_settings_step();
+	devorba_assert_eq( $state['report']['settings']['hidden_languages'] ?? null, array( 'en' ), 'without hidden_languages in WPML the current value is kept' );
+}
+
+/**
+ * Malformed WPML hidden_languages (a nested array among the codes): the scalar codes are kept,
+ * without an "Array to string conversion" warning (final review, Task 2 m3).
+ */
+function test_import_hidden_languages_malformed_no_warning() {
+	Seed::site( array( 'ro', 'en', 'ru' ), array( 'hidden_languages' => array( array( 'en' ), 'ru', null ) ) );
+	$warnings = array();
+	// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_set_error_handler
+	set_error_handler(
+		static function ( $errno, $errstr ) use ( &$warnings ) {
+			$warnings[] = $errstr;
+			return true;
+		},
+		E_WARNING | E_NOTICE
+	);
+	try {
+		devorba_run_settings_step();
+	} finally {
+		restore_error_handler();
+	}
+	devorba_assert_eq( $warnings, array(), 'no PHP warning' );
+	devorba_assert_eq( Settings::get()['hidden_languages'], array( 'ru' ), 'the scalar code is kept' );
+}
+
+function test_analysis_lists_hidden_languages() {
+	Seed::site( array( 'ro', 'en', 'ru' ), array( 'hidden_languages' => array( 'ru' ) ) );
+	$a = \DeVorba\Import\Analysis::run();
+	devorba_assert_eq( $a['hidden_languages'] ?? null, array( 'ru' ), 'the analysis lists the hidden languages' );
+	$row = null;
+	foreach ( \DeVorba\Cli\ImportCommand::analysis_rows( $a ) as $r ) {
+		if ( 'Languages' === $r['section'] ) {
+			$row = $r;
+		}
+	}
+	devorba_assert_eq( $row, array( 'section' => 'Languages', 'item' => 'hidden (stay hidden for visitors)', 'value' => 'ru' ), 'a row for them' );
+
+	Seed::options( array( 'active_languages' => array( 'ro', 'en', 'ru' ), 'languages_order' => array( 'ro', 'en', 'ru' ) ) );
+	$a = \DeVorba\Import\Analysis::run();
+	devorba_assert_eq( $a['hidden_languages'], array(), 'none' );
+	$values = array();
+	foreach ( \DeVorba\Cli\ImportCommand::analysis_rows( $a ) as $r ) {
+		if ( 'Languages' === $r['section'] ) {
+			$values[] = $r['value'];
+		}
+	}
+	devorba_assert_eq( $values, array( '-' ), 'a dash when none' );
+}

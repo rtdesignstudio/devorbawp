@@ -171,6 +171,26 @@ check "/en/"               200 "after import: WPML site title translation" '<tit
 check "/"                  200 "after import: original string on the default language" '\[gettext:Hello from theme\]' 'WPML Title EN'
 check "/en/despre/"        200 "after import: WPML dropdown switcher template" 'class="wpml-ls-statics-shortcode_actions wpml-ls wpml-ls-legacy-dropdown"'
 
+# 0.9.0, the WPML compatibility gaps: ru (active and hidden in WPML) sends visitors to the default
+# language and is out of hreflang; the WPML switcher slot of the ro menu is a DeVorbaWP switcher
+# item in the menu and its translation (the menu is asked by name); theme code asking for the
+# category by its ro slug lists the en posts under /en/ (migrated site); the string of a plugin
+# that is not installed (wordfence) is skipped and counted in the report.
+RU="$(curl -s -o /dev/null -w '%{http_code} %{redirect_url}' "$BASE/ru/")"
+if [ "$RU" = "302 $BASE/" ]; then
+	ok "after import: hidden ru, /ru/ sends visitors to / (302)"
+else
+	fail "after import: hidden ru, /ru/ expected 302 to $BASE/, got $RU"
+fi
+check "/en/"               200 "after import: hidden ru is out of hreflang" 'hreflang="en"' 'hreflang="ru"'
+check "/en/"               200 "after import: WPML menu slot converted, switcher item in the en menu" 'devorba-menu-switcher'
+check "/"                  200 "after import: WPML menu slot converted, switcher item in the ro menu" 'devorba-menu-switcher'
+check "/en/"               200 "after import: the category asked by its ro slug lists the en posts" '\[news:News EN\]' '\[news:Stire RO\]'
+check "/"                  200 "after import: the category asked by its ro slug lists the ro posts" '\[news:Stire RO\]' '\[news:News EN\]'
+expect_report '^Strings skipped, their text domain matches no installed plugin or theme: 1\.' "the string of a missing plugin is skipped: 1"
+expect_report '^  wordfence: 1$'                                           "the skipped domain is listed with its count"
+expect_report '^Hidden languages \(.*\): ru$'                              "hidden ru listed"
+
 # Delete the WPML data: the icl_* tables and WPML options go, the pages stay byte for byte the same.
 PAGES="/ /en/ /despre/ /en/despre/ /proiect/x/ /en/project/x/"
 snapshot() {

@@ -41,7 +41,9 @@ declared in the plugin header, and WordPress does not activate the plugin on old
 1. Back up the live site, then make a copy of it (staging).
 2. On the copy: deactivate WPML and every WPML add-on, then activate DeVorbaWP.
 3. From the copy, capture the URLs of the live site, which still runs WPML:
-   `wp devorba capture-urls --from=<live url>`. Do this **before you touch the live site**.
+   `wp devorba capture-urls --from=<live url>`. Do this **before you touch the live site**. (On
+   a site where WPML is still active, use the capture of section 3 that runs without activating
+   DeVorbaWP.)
 4. On the copy: import (WP-CLI or the admin screen).
 5. Read the report, check the site, fix what the report points at.
 6. Go live, in one of two ways (see "Going live" below):
@@ -119,7 +121,22 @@ captured on the live site can be checked on a copy at another address. The first
 file (`# home: <url>`) names the home of the captured site: its folder is replaced by the folder
 of the site being checked, so a site in a sub folder (`/old-site/`) can be checked on a copy in
 another folder or at the root. Keep that line when you edit the file; without it, only this
-site's own folder is recognised.
+site's own folder is recognised. When a list has no such line and none of its URLs is under the
+folder of the site being imported, the import warns before it compares (WP-CLI before its
+confirmation, and in the log of the import and of the report): each URL would otherwise be
+requested as it is and reported missing.
+
+**On a site where WPML is still active.** DeVorbaWP cannot be activated next to WPML, so its
+commands are not there. To capture on such a site (for example a copy of the site before the
+switch, read through its own address), run the same capture without activating DeVorbaWP; the
+plugin only has to be uploaded:
+
+```
+wp eval-file wp-content/plugins/devorbawp/includes/cli/capture-urls.php urls-before.txt [<site URL>] [<most URLs>]
+```
+
+It writes the same file as `capture-urls` (with the `# home:` line). Without a site URL it reads
+the site it runs on.
 
 ## 4. Import
 
@@ -130,19 +147,28 @@ admin screen. It runs in batches, in this order:
    synchronisation options, custom field modes (`custom_fields_translation`; only for keys that are
    not ACF fields), translated post type and taxonomy slugs, hreflang, the language of classic
    widgets, the "skip missing translations" switcher option and the switcher template (WPML's
-   legacy dropdown becomes the dropdown, anything else the list).
+   legacy dropdown becomes the dropdown, anything else the list), and the **hidden languages**:
+   a language WPML hid stays active and hidden (see [Hidden languages](#hidden-languages)).
 2. **Translation links** of posts and terms (`icl_translations`): pages, posts, custom post types,
    categories, tags, custom taxonomies, menus, block navigation menus, Contact Form 7 forms and
    attachments, as WPML linked them. Each translation group gets exactly one original: the member
    in the default language, otherwise the member WPML had as the original (the lowest ID if there
-   are several).
+   are several). Then the **menu language switchers** of WPML (WPML → Languages, "Menu language
+   switcher") become DeVorbaWP switcher items (a custom link to `#devorba-switcher`) in each of
+   those menus and in their translations, first or last as WPML placed them; the first menu slot
+   sets the look of the switcher (flags, names, current language, list or dropdown). WPML
+   switcher items already saved in a menu work as they are. The other places WPML shows a switcher
+   (widget areas, the footer, the post translations links, WPML language widgets, shortcodes in
+   posts, WPML switcher blocks in posts, templates and navigation menus) cannot be converted: the report lists them to redo by hand. Each created item carries
+   the import's marker: running a batch again does not add it twice, and a cancel removes it.
 3. **ACF field modes:** the ACFML preference (`wpml_cf_preferences`) of every field group saved in
    the database becomes the field's DeVorbaWP translation mode. Field groups from `acf-json` or
    PHP are not changed; while the WPML compatibility layer is on (the default after an import),
    their ACFML preference is still read. ACF options pages stay where they are: ACFML already
    stores them as `options_{lang}`, which DeVorbaWP reads.
 4. **Strings:** the WPML strings with at least one completed, non-empty translation, with those
-   translations.
+   translations. The strings of plugins and themes that are not installed are skipped (see
+   [Strings of missing plugins and themes](#strings-of-missing-plugins-and-themes)).
 5. **Verification** (see section 5).
 
 The import replaces the DeVorbaWP languages, settings, translation links and strings of the site.
@@ -229,6 +255,7 @@ wp devorba import-wpml --compare-urls=urls-before.txt
 | `--no-maintenance` | Keep the site open to visitors during the import (maintenance is on by default). |
 | `--compare-urls=<file>` | The URLs captured before the migration; the verification checks each one. |
 | `--reset` | Allow a new import on a migrated site (asks its own confirmation). |
+| `--all-string-domains` | Also import the strings of plugins and themes that are not installed on this site. |
 | `--yes` | Answer yes to the confirmations. |
 
 The command runs the checks, asks you to confirm that you made a backup, then shows a progress bar
@@ -246,7 +273,7 @@ after a batch succeeds. A lock keeps two batches from running at the same time (
 included); it expires after five minutes without activity. To cancel an import in progress, use
 the **Cancel the import** button on the admin screen. A cancelled import leaves the site not
 migrated. While a batch holds the lock (or for 5 minutes after a batch died, for example a killed
-process), the cancel asks you to try again within 5 minutes.
+process), the cancel asks you to try again in a few minutes (the lock expires after 5 minutes).
 
 ### From the admin
 
@@ -299,7 +326,13 @@ The report starts with `Verification: passed.` or `Verification: problems found.
   `WordPress` context; its slug translations are imported with the settings), `acf_field_group`
   (ACF field group labels), `gutenberg` and `package` (string packages), `inactive_language`,
   `invalid` (no domain, name or language), `too_long` (domain, context or name over 190
-  characters).
+  characters), `missing_domain` (the text domain matches no installed plugin or theme). The
+  skipped domains follow, one per line with their count (see
+  [Strings of missing plugins and themes](#strings-of-missing-plugins-and-themes)).
+- **Hidden languages:** the languages that stay hidden, when WPML hid some.
+- **Language switchers:** the menus that got a switcher item, the WPML switcher items kept in
+  menus, and the places to redo by hand.
+- **SEO plugins:** the warning of [SEO plugins](#seo-plugins), when one is active.
 - **Links (expected / imported)** per element type and language. Expected means WPML's rows
   minus the skipped ones; any difference is marked `mismatch` and fails the verification.
   Imported means the rows of the groups the import wrote: posts and terms created on the site
@@ -310,7 +343,9 @@ The report starts with `Verification: passed.` or `Verification: problems found.
 - **URLs answering 200:** up to 50 random published items per language (posts, pages, terms)
   are requested on this site. Each must answer 200 itself; a canonical URL that redirects is
   listed with its code. A language that has published items but yields no URL to check is marked
-  `nothing was checked`, and fails the verification.
+  `nothing was checked`, and fails the verification. A hidden language is not requested (its
+  visitors are redirected to the default language): its line says `hidden language, not
+  requested`.
 - **Database errors during the verification:** any query of the verification that failed, with
   the database's message. Any error fails the verification (a failed query returns no rows, which
   must not pass as "nothing to check").
@@ -325,12 +360,85 @@ The report starts with `Verification: passed.` or `Verification: problems found.
   - **Other status codes**, for example 500 or a redirect to another host;
   - **Redirected on this site:** URLs that still work through a redirect on the same host (at
     most 3 hops), with their final URL. Informative, they do not fail the verification;
+  - **Skipped, their language is hidden:** URLs under the prefix of a hidden language (for
+    example `/ru/...`) are not requested, since visitors are redirected. Listed, they do not fail
+    the verification;
   - **In the sitemap now but not in the list:** new URLs. Informative.
-- **Log:** the last operations.
+- **Log:** the last operations (and the warning about a URL list without a `# home:` line, when
+  there was one).
 
 The verification passes when the link and string counts match, no database query failed, every
 language with published items has a sample and every sampled URL answers 200, and the URL list
-(when given) was compared in full, with no URL missing or answering with another code.
+(when given) was compared in full, with no URL missing or answering with another code. Hidden
+languages are left out of both checks.
+
+### Hidden languages
+
+WPML can keep a language active but hidden (WPML → Languages, "Hidden languages"). DeVorbaWP
+does the same, and the import keeps the WPML setting:
+
+- a visitor asking for a hidden-language URL is sent (302) to the default-language translation of
+  that page, else to the default-language archive, else to the default-language home;
+- the language is left out of the switcher for visitors, and out of the hreflang links and the
+  WordPress sitemap (`/wp-sitemap.xml`) for everyone;
+- logged-in users who can edit posts still open its pages, with `noindex, nofollow` and a label
+  in the admin bar, to prepare the language before showing it.
+
+Change it on the language's row in **DeVorbaWP → Settings → Languages** ("Hidden from visitors"),
+or with `wp devorba language hide <code>` and `wp devorba language show <code>`
+(`wp devorba language list` lists the active languages and which are hidden).
+
+Limits:
+
+- a page cache filled before the language was hidden keeps serving its pages: purge it after you
+  hide a language;
+- REST and AJAX requests are not blocked: the content stays readable there;
+- the sitemaps of SEO plugins (Yoast SEO, Rank Math...) may still list hidden-language URLs; only
+  the WordPress sitemap leaves them out;
+- the redirect does not keep the query string of the URL.
+
+### Strings of missing plugins and themes
+
+Over the years WPML collects the strings of plugins and themes that were removed long ago (an old
+security plugin, a theme tried once). The import skips the strings whose text domain matches no
+plugin or theme installed on the site (active or not, must-use plugins included): reason
+`missing_domain`. The dry run and the report list each skipped domain with its count.
+
+Only slug-like domains (lowercase letters, digits, `_` and `-`) can be skipped. Custom contexts of
+the WPML string API, such as `Theme Options` or `Footer`, are always imported: code on the site may
+still read them.
+
+**Check the list.** The site's own code may use a slug-like domain that matches no installed
+plugin or theme (for example the domain of a theme framework, or of code pasted in
+`functions.php`). Its strings are skipped too. If a domain in the list is still used, run the
+import again with all the strings, before you delete the WPML data (afterwards they are gone):
+
+```
+wp devorba import-wpml --reset --all-string-domains
+```
+
+`--reset` is needed once the site is migrated; it replaces the DeVorbaWP translation links and
+strings with the WPML data again, so string translations edited in DeVorbaWP since the migration
+are lost. `wp devorba cleanup-wpml` and the admin screen warn with the
+number of skipped strings before they delete the WPML data.
+
+### SEO plugins
+
+Yoast SEO, Rank Math, All in One SEO and SEOPress have a WPML integration: under WPML, they may
+have relied on it for the languages of the site (per-language sitemaps, titles and descriptions,
+the language of their own data). Without WPML that integration stays off (DeVorbaWP does not
+pretend to be WPML, see section 6), so their sitemap may list only part of the other languages'
+addresses, it may still list the addresses of hidden languages (only the WordPress sitemap leaves
+them out), and per-language settings of the SEO plugin may no longer apply. The checks before the
+import and the report name the active ones (a warning, it does not block the import).
+
+What you can do:
+
+- after the import, compare their sitemap with the list from `capture-urls` and with the
+  WordPress sitemap (`/wp-sitemap.xml`);
+- to list every public language, turn off the SEO plugin's sitemap and submit the WordPress
+  sitemap to search engines: DeVorbaWP fills it with every language that is not hidden;
+- check the titles and descriptions of a few translated pages.
 
 ### Troubleshooting: translated pages answer 404 (database collation)
 
@@ -393,6 +501,24 @@ if ( defined( 'ICL_LANGUAGE_CODE' ) ) { ... }
 and replace calls on `$sitepress` with the public API, for example
 `apply_filters( 'wpml_current_language', null )`.
 
+Two more WPML behaviours that theme code relies on:
+
+- **Menus asked by name.** `wp_nav_menu( array( 'menu' => 'Main menu' ) )` (by ID, slug, name or
+  object) shows the menu's translation in the current language, as under WPML.
+- **Term slugs of the default language.** Under WPML, theme code often asks for a term by its
+  default-language slug (`new WP_Query( array( 'category_name' => 'stiri' ) )`, a `tax_query` by
+  slug, `get_term_by( 'slug', ... )`, `get_terms( array( 'slug' => ... ) )`) and still gets the
+  current language's term. On a migrated site, with the compatibility layer on, DeVorbaWP does the
+  same: the slug is replaced by the slug of its translation in the current language. The main
+  query of the page is left alone (`/en/category/stiri/` stays 404, so no duplicate URLs). It runs
+  on migrated sites only (`devorba_migrated_at`); the `devorba/compat/term_slugs` filter turns it on
+  or off elsewhere. The filter is read when the plugins load, before the theme: hook it from a
+  plugin or an mu-plugin, not from the theme's `functions.php`:
+
+  ```php
+  add_filter( 'devorba/compat/term_slugs', '__return_true' );
+  ```
+
 ## 7. What is not migrated
 
 - WPML translation jobs, the Translation Editor (ATE), translator roles and translation memory.
@@ -404,9 +530,15 @@ and replace calls on `$sitepress` with the public API, for example
 - Strings without a completed translation.
 - ACF field group labels (`acf-field-group-*` strings).
 - Translation links that are not posts or terms (comments, packages).
-- WPML's switcher positions (menu, footer, widget) and the settings of the add-ons (Media
-  Translation, WooCommerce Multilingual, ACFML options other than the field preferences...).
-  Place DeVorbaWP's switcher (`[devorba_switcher]`, the block or the function) where you need it.
+- WPML's switchers outside menus (widget areas, the footer, the post translations links, WPML
+  language widgets, shortcodes in posts, WPML switcher blocks): the report lists them; place DeVorbaWP's switcher
+  (`[devorba_switcher]`, the block or the function) there. The menu switchers are converted (see
+  section 4).
+- The settings of the add-ons (Media Translation, WooCommerce Multilingual, ACFML options other
+  than the field preferences...).
+- What SEO plugins received from WPML (see [SEO plugins](#seo-plugins)).
+- The strings of plugins and themes that are not installed, unless you import with
+  `--all-string-domains`.
 - WooCommerce Multilingual's own data: prices per currency (multi-currency is not supported), its
   settings and the language of existing orders (they use the default language). Products,
   variations, product categories, tags and attributes are imported; see
@@ -477,6 +609,10 @@ to confirm the backup, then to type `ȘTERGE`. `--yes` skips both questions. Exi
 - `0`: the data was deleted; with `--dry-run`, there is data to delete and nothing blocks;
 - `1`: refused, failed, or there is no WPML data left to delete. This also applies to `--dry-run`:
   a dry run on a site where everything was already deleted exits with `1`.
+
+When the last import skipped strings of missing plugins and themes, both entry points warn with
+their number first: their translations go with the WPML data (see
+[Strings of missing plugins and themes](#strings-of-missing-plugins-and-themes)).
 
 Every deleted item is recorded (option `devorba_wpml_cleanup`), so a run that stops halfway
 leaves a complete record; run it again to delete what is left.

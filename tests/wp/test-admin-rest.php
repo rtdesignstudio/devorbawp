@@ -61,6 +61,7 @@ function devorba_ar_rich_settings(): void {
 	devorba_test_langs( array( 'ro', 'en', 'ru' ) );
 	$s                                       = Settings::get();
 	$s['url']['prefix_default']              = 1;
+	$s['hidden_languages']                   = array( 'ru' );
 	$s['language_names']                     = array(
 		'en' => 'English (UK)',
 		'ru' => 'Русский язык',

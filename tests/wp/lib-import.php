@@ -57,6 +57,8 @@ function devorba_impf_site(): array {
 		wp_set_post_terms( $ids['post'][ $lang ], array( (int) $term['term_id'] ), 'category' );
 	}
 	Seed::group( 'tax_category', $ids['category'], 'ro' );
+	// 'theme' stands for an installed theme (strings of missing domains are skipped).
+	devorba_test_present_domains( array( 'theme' ) );
 	Seed::string( 'theme', 'hello', 'Salut', array( 'en' => 'Hello' ) );
 	Seed::string( 'theme', 'bye', 'Pa', array( 'en' => 'Bye' ) );
 	return $ids;

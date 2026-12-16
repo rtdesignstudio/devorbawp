@@ -2,18 +2,30 @@
     "format": 1,
     "slug": "devorbawp",
     "channel": "stable",
-    "version": "0.8.1",
-    "package": "https://github.com/rtdesignstudio/devorbawp/releases/download/v0.8.1/devorbawp.zip",
-    "sha256": "e6f1ea7e38835d9011281243b55ea41d48c307130326c15831f01cc7d1f3073d",
-    "signature": "WU7EiGP+zjC9nGwuUxjPktnkTvAjfwNuT+v5t2Ig38rZHunDftB+/0OiZBcbhUx/oYjc2WVACZvfYu/NtQCxDQ==",
+    "version": "0.8.2",
+    "package": "https://github.com/rtdesignstudio/devorbawp/releases/download/v0.8.2/devorbawp.zip",
+    "sha256": "e1d6ead38e125664e728f00450adba4764b14a840369ed383839c0f090c2b580",
+    "signature": "shIA6fRW9OoMyjZkpP8ZZAlsEubF3W9IE9Uj4xWV7+C6ybKC4x4Hponu5JCfjihrlu7M1DRpfpYaNMW2y74bBw==",
     "requires_wp": "6.5",
     "requires_php": "7.4",
     "tested_wp": "7.2",
-    "released": "2026-12-15T13:30:46Z",
-    "issued": "2026-12-15T13:37:03Z",
-    "expires": "2027-02-13T13:37:03Z",
+    "released": "2026-12-15T15:28:17Z",
+    "issued": "2026-12-15T15:57:40Z",
+    "expires": "2027-02-13T15:57:40Z",
     "revoked": [],
     "notes": [
+        {
+            "version": "0.8.2",
+            "date": "2026-12-15",
+            "items": [
+                "Translated pages answered 404 on sites whose tables use an older collation. On an old install the WordPress tables can be in utf8mb4_unicode_ci while DeVorbaWP created its tables in the collation WordPress uses for new tables (utf8mb4_unicode_520_ci); MySQL cannot compare the two, so every language query failed (Illegal mix of collations) and found nothing. DeVorbaWP now creates its tables in the collation of wp_posts, and the update (schema 8) converts the translations table, the only one joined with WordPress tables, once (ALTER TABLE … CONVERT TO, only between collations of the same character set, under a lock, logged; by the first admin screen, any WP-CLI command or WP-Cron, which a front-end update schedules; a visitor's request converts it itself only when its language queries really fail). The table, not the queries, is aligned, so the joins keep using their indexes. The post, term and comment query caches are invalidated after the conversion; purge the page cache too. New command: wp devorba collation [--fix].",
+                "Checks and notice. The checks before a WPML import compare the collations: the dry run warns, the import converts the table after its confirmation, and it is blocked when the language joins still fail (for example when wp_posts and wp_term_taxonomy differ: the host must convert the WordPress tables). Administrators (super admins on multisite) see a notice with the database error while the joins fail, or when a conversion failed, with a button that converts the table.",
+                "The import verification no longer passes when it checked nothing. It fails when a database query of the verification fails (the errors are in the report; errors of other code are reported without failing it), when a language has published items but its sample is empty, and when a URL list was given but not compared in full. A resumed wp devorba import-wpml now takes --compare-urls too (it was ignored before), as long as the verification has not started.",
+                "Compare list fixes from the pilot. URLs with unencoded non-ASCII characters (Cyrillic, U+202F) were corrupted (parse_url() turned some bytes into _) and the database then refused the whole list, silently: they are now percent-encoded before parsing and compared in both forms. capture-urls writes the home of the captured site on the first line (# home: <url>), and the import maps that folder to this site's folder, so a site in a sub folder is checked on its copy, not on the original. A list or import state the database refuses to save stops the import with the error (the pilot's verification looped forever on a state it could not save); the sitemap phase runs at most 3 times.",
+                "Cancel. While a batch holds the import lock (up to 5 minutes after a killed batch), the cancel answers \"try again within 5 minutes\" instead of an error, and a cancelled import leaves the site not migrated. A batch whose lock was taken over (it ran past 5 minutes) stops without saving its state.",
+                "Migration guide: a troubleshooting section about the collation."
+            ]
+        },
         {
             "version": "0.8.1",
             "date": "2026-12-15",
@@ -46,15 +58,6 @@
             "date": "2026-12-15",
             "items": [
                 "The cart no longer loses an item added while the cart or checkout page is open in another language than the cart's (seen on the pilot when both requests overlapped). A page that only shows the cart saves its translated copy only if no other request changed the cart meanwhile; otherwise the cart saved by the other request is kept."
-            ]
-        },
-        {
-            "version": "0.7.3",
-            "date": "2026-12-14",
-            "items": [
-                "The cart no longer loses an item added while another request was reading it in another language (seen once on the pilot: a variation added from an admin page was missing from the /en/ cart, without a message). Showing the cart in the current language now changes it only in memory; the cart, its language and a customer's saved cart are written only when WooCommerce saves the cart itself (the cart and checkout pages, the Store API, an item added, removed or changed). Admin screens, the heartbeat and requests such as /favicon.ico no longer rewrite the cart, so their copy, saved at the end of the request, can no longer undo a change made meanwhile.",
-                "The cart is mapped to the page language only when a page uses it (totals, the mini cart, the cart checks, an item added, a line removed or changed), once per request; product and category pages that do not show it run no extra queries. Admin screens, the heartbeat and 404 pages never map it.",
-                "New wp devorba check-updates: checks for an update now, without the 6-hour manifest cache, so wp plugin update devorbawp sees a version released minutes ago."
             ]
         }
     ]

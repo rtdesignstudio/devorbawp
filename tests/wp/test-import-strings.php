@@ -4,12 +4,18 @@
  * string translations (domain = WPML context, name as is, context = gettext_context).
  */
 
+use DeVorba\Cli\ImportCommand;
+use DeVorba\Import\Analysis;
 use DeVorba\Import\Engine;
+use DeVorba\Import\StringDomains;
 use DeVorba\Import\Steps\StringsStep;
+use DeVorba\Import\Verify;
+use DeVorba\Installer;
 use DeVorba\Strings\Store;
 use DeVorba\Tests\Wpml\Seed;
 
 require_once __DIR__ . '/../fixtures/wpml/class-seed.php';
+require_once __DIR__ . '/lib-import.php';
 
 function devorba_imps_site( array $langs = array( 'ro', 'en', 'ru' ) ): void {
 	global $wpdb;
@@ -17,7 +23,10 @@ function devorba_imps_site( array $langs = array( 'ro', 'en', 'ru' ) ): void {
 	devorba_test_langs( $langs );
 	$wpdb->query( 'DELETE FROM ' . Store::translations_table() );
 	$wpdb->query( 'DELETE FROM ' . Store::strings_table() );
+	$wpdb->query( 'DELETE FROM ' . Installer::import_log_table() );
 	wp_cache_flush();
+	// The made-up domains of these fixtures stand for installed plugins and themes.
+	devorba_test_present_domains( array( 'my-theme', 'd', 'd%', 'long', 'ok', 'perf' ) );
 }
 
 function devorba_imps_run( int $batch = 1000, array $state = array() ): array {
@@ -241,4 +250,266 @@ function test_strings_rerun_updates_translation_value() {
 	devorba_assert_eq( $state['report']['strings']['strings'], 0, 'the string itself is not new' );
 	Store::reset_state();
 	devorba_assert_eq( Store::map( 'ru' )['d']['']['n'] ?? null, 'Новый', 'the new value is served' );
+}
+
+/**
+ * Strings of two plugins that are not installed (wordfence, sucuri-scanner), one of the active
+ * theme's domain.
+ */
+function devorba_imps_missing_seed(): void {
+	Seed::string( 'wordfence', 'w1', 'Scanare', array( 'en' => 'Scan' ) );
+	Seed::string( 'wordfence', 'w2', 'Blocat', array( 'en' => 'Blocked' ) );
+	Seed::string( 'sucuri-scanner', 's1', 'Firewall RO', array( 'en' => 'Firewall' ) );
+	Seed::string( get_stylesheet(), 't1', 'Tema', array( 'en' => 'Theme' ) );
+}
+
+function devorba_imps_domains(): array {
+	global $wpdb;
+	return array_map( 'strval', (array) $wpdb->get_col( 'SELECT DISTINCT domain FROM ' . Store::strings_table() . ' ORDER BY domain' ) );
+}
+
+function test_strings_of_missing_plugin_skipped() {
+	devorba_imps_site();
+	devorba_imps_missing_seed();
+	$state = devorba_imps_run( 2 );
+	$s     = $state['report']['strings'];
+	devorba_assert_eq( $s['skipped']['missing_domain'] ?? null, 3, 'the strings of the plugins that are not installed are skipped' );
+	devorba_assert_eq( $s['missing_domains'] ?? null, array( 'wordfence' => 2, 'sucuri-scanner' => 1 ), 'missing domains reported, most strings first' );
+	devorba_assert_eq( devorba_imps_domains(), array( get_stylesheet() ), 'none of their strings is in the table; the active theme domain is imported' );
+	devorba_assert_eq( $s['strings'], 1, 'one string imported' );
+}
+
+function test_inactive_installed_plugin_domain_kept() {
+	devorba_imps_site();
+	if ( ! function_exists( 'get_plugins' ) ) {
+		require_once ABSPATH . 'wp-admin/includes/plugin.php';
+	}
+	$inactive = '';
+	foreach ( get_plugins() as $file => $data ) {
+		if ( ! is_plugin_active( $file ) && '' !== (string) $data['TextDomain'] ) {
+			$inactive = (string) $data['TextDomain'];
+			$folder   = dirname( $file );
+			break;
+		}
+	}
+	devorba_assert( '' !== $inactive, 'sanity: the test site has an inactive plugin with a text domain' );
+	Seed::string( $inactive, 'x', 'X RO', array( 'en' => 'X EN' ) );
+	$state = devorba_imps_run();
+	devorba_assert_eq( devorba_imps_domains(), array( $inactive ), 'the domain of an installed but inactive plugin is imported' );
+	devorba_assert( ! isset( $state['report']['strings']['skipped']['missing_domain'] ), 'nothing skipped as missing' );
+	$present = StringDomains::present();
+	devorba_assert( isset( $present[ $inactive ], $present['default'] ), 'present: the text domain and default' );
+	devorba_assert( '.' === $folder || isset( $present[ $folder ] ), 'present: the plugin folder' );
+	devorba_assert( isset( $present[ get_stylesheet() ] ), 'present: the theme stylesheet' );
+}
+
+function test_special_contexts_never_missing() {
+	devorba_imps_site();
+	Seed::string( 'admin_texts_blogname', 'blogname', 'Blog', array( 'en' => 'Blog EN' ) );
+	Seed::string( 'Widgets', 'widget title - x', 'Cautare', array( 'en' => 'Search' ) );
+	Seed::string( 'plugin akismet', 'p', 'P RO', array( 'en' => 'P EN' ) );
+	Seed::string( 'theme ' . get_stylesheet(), 't', 'T RO', array( 'en' => 'T EN' ) );
+	Seed::string( 'wpml-string-translation', 'w', 'W RO', array( 'en' => 'W EN' ) );
+	Seed::string( 'plugin gone-plugin', 'g', 'G RO', array( 'en' => 'G EN' ) );
+	Seed::string( 'gone-plugin', 'g', 'G RO', array( 'en' => 'G EN' ) );
+	$state = devorba_imps_run();
+	devorba_assert_eq(
+		devorba_imps_domains(),
+		array( 'admin_texts_blogname', 'plugin akismet', 'plugin gone-plugin', 'theme ' . get_stylesheet(), 'Widgets', 'wpml-string-translation' ),
+		'admin texts, widgets, wpml and the contexts that are not slugs (legacy plugin X / theme X included) are kept'
+	);
+	devorba_assert_eq( $state['report']['strings']['missing_domains'] ?? null, array( 'gone-plugin' => 1 ), 'a slug-like domain of no installed plugin is missing' );
+	$present = StringDomains::present();
+	devorba_assert_eq( StringDomains::is_missing( 'acf-options', $present ), false, 'acf- prefix kept' );
+	devorba_assert_eq( StringDomains::is_missing( 'WordPress', $present ), false, 'WordPress kept' );
+	devorba_assert_eq( StringDomains::is_missing( 'gutenberg-x', $present ), false, 'gutenberg- prefix kept' );
+	devorba_assert_eq( StringDomains::is_missing( 'WP', $present ), false, 'the title and tagline domain kept' );
+	devorba_assert_eq( StringDomains::is_missing( 'WooCommerce', $present ), false, 'the WooCommerce attribute domain kept' );
+	devorba_assert_eq( StringDomains::missing( array( 'wordfence', 'default', 'akismet', 'theme gone', 'AKISMET' ) ), array( 'wordfence' ), 'missing() lists the missing ones' );
+}
+
+function test_all_string_domains_option_imports_them() {
+	devorba_imps_site();
+	devorba_imps_missing_seed();
+	$state                              = Engine::defaults();
+	$state['opts']['all_string_domains'] = 1;
+	$state                              = devorba_imps_run( 1000, $state );
+	devorba_assert( ! isset( $state['report']['strings']['skipped']['missing_domain'] ), '0 strings skipped' );
+	devorba_assert_eq( count( devorba_imps_domains() ), 3, 'every domain imported' );
+	devorba_assert_eq( $state['report']['strings']['strings'], 4, 'every string imported' );
+}
+
+function test_verification_counts_skipped_domains() {
+	devorba_imps_site();
+	devorba_imps_missing_seed();
+	$state = devorba_imps_run();
+	$m     = new \ReflectionMethod( Verify::class, 'counts' );
+	$m->setAccessible( true );
+	$counts = $m->invoke( null, $state );
+	devorba_assert_eq( array( $counts['strings']['expected'], $counts['strings']['imported'] ), array( 1, 1 ), 'expected excludes the skipped domains' );
+	devorba_assert( $counts['strings']['ok'], 'strings.ok' );
+	devorba_assert( in_array( 'missing_domain', Verify::STRING_SKIPS, true ), 'missing_domain is an expected skip' );
+}
+
+function test_report_text_lists_missing_domains() {
+	devorba_imps_site();
+	devorba_imps_missing_seed();
+	$state = devorba_imps_run();
+	$state['report']['settings'] = array( 'hidden_languages' => array( 'ru' ) );
+	$text  = Verify::build_report( $state )['text'];
+	devorba_assert( false !== strpos( $text, "  wordfence: 2\n  sucuri-scanner: 1" ), 'the report lists each skipped domain with its count: ' . $text );
+	devorba_assert( false !== strpos( $text, 'matches no installed plugin or theme: 3' ), 'with their total, without claiming the plugin was removed' );
+	devorba_assert( false !== strpos( $text, 'Check the list' ), 'the owner is told to check the list' );
+	devorba_assert( false !== strpos( $text, 'wp devorba import-wpml --reset --all-string-domains' ) && false !== strpos( $text, 'the whole import' ), 'and what to run, saying it re-runs the whole import' );
+	devorba_assert( false !== strpos( $text, 'Hidden languages (visitors are redirected, editors see them): ru' ), 'hidden languages noted' );
+
+	$lines = \DeVorba\Import\ReportNotes::lines( array( 'strings' => array( 'strings' => 1 ), 'settings' => array( 'hidden_languages' => array() ) ) );
+	devorba_assert_eq( $lines, array(), 'no data, no lines' );
+	$many = array();
+	for ( $i = 1; $i <= 12; $i++ ) {
+		$many[ 'p' . $i ] = 13 - $i;
+	}
+	$lines = \DeVorba\Import\ReportNotes::lines( array( 'strings' => array( 'missing_domains' => $many ) ) );
+	devorba_assert_eq( count( $lines ), 13, 'one line, then one per domain' );
+	devorba_assert_eq( $lines[12], '  p12: 1', 'every domain is listed' );
+	devorba_assert( false !== strpos( $lines[0], ': 78' ), 'the total counts them all' );
+}
+
+function test_cli_all_string_domains_flag() {
+	global $wpdb;
+	devorba_impf_steps();
+	devorba_impf_site();
+	Seed::string( 'wordfence', 'w1', 'Scanare', array( 'en' => 'Scan' ) );
+	$http = static function () {
+		return array(
+			'headers'  => array(),
+			'body'     => '',
+			'response' => array(
+				'code'    => 200,
+				'message' => 'OK',
+			),
+			'cookies'  => array(),
+			'filename' => null,
+		);
+	};
+	add_filter( 'pre_http_request', $http, 10, 3 );
+	try {
+		$r = ( new ImportCommand() )->run_import( array( 'all-string-domains' => true, 'yes' => true, 'no-maintenance' => true ) );
+	} finally {
+		remove_filter( 'pre_http_request', $http, 10 );
+	}
+	devorba_assert_eq( $r['exit'], 0, 'the import exits 0: ' . $r['message'] );
+	devorba_assert_eq( $r['state']['opts']['all_string_domains'] ?? null, 1, 'the flag is kept in the state' );
+	devorba_assert_eq( (int) $wpdb->get_var( 'SELECT COUNT(*) FROM ' . Store::strings_table() . " WHERE domain = 'wordfence'" ), 1, 'the strings of the missing plugin are imported' );
+	devorba_assert_eq( Engine::defaults()['opts']['all_string_domains'] ?? null, 0, 'off by default' );
+}
+
+function test_analysis_lists_missing_domains() {
+	devorba_imps_site();
+	devorba_imps_missing_seed();
+	$a = Analysis::run();
+	devorba_assert_eq( $a['missing_domains'] ?? null, array( 'wordfence' => 2, 'sucuri-scanner' => 1 ), 'missing domains in the analysis' );
+	$rows = ImportCommand::analysis_rows( $a );
+	$hits = array_values(
+		array_filter(
+			$rows,
+			static function ( $row ) {
+				return 'Strings skipped (text domain matches no installed plugin or theme: check the list)' === $row['section'];
+			}
+		)
+	);
+	devorba_assert_eq( array_map( static function ( $row ) { return $row['item'] . '=' . $row['value']; }, $hits ), array( 'wordfence=2', 'sucuri-scanner=1' ), 'the dry run lists them' );
+}
+
+/**
+ * The dry run with --all-string-domains does not say the strings will be skipped: their domains
+ * are listed as imported (final review m1).
+ */
+function test_dry_run_all_string_domains_says_imported() {
+	devorba_imps_site();
+	devorba_imps_missing_seed();
+	$r        = ( new ImportCommand() )->run_dry_run( array( 'all-string-domains' => true ) );
+	$sections = array_unique( array_column( ImportCommand::analysis_rows( $r['analysis'], ! empty( $r['all_string_domains'] ) ), 'section' ) );
+	devorba_assert( ! in_array( 'Strings skipped (text domain matches no installed plugin or theme: check the list)', $sections, true ), 'nothing is said to be skipped: ' . implode( ' | ', $sections ) );
+	$rows = array_values(
+		array_filter(
+			ImportCommand::analysis_rows( $r['analysis'], true ),
+			static function ( $row ) {
+				return 'Strings of text domains that match no installed plugin or theme (imported: --all-string-domains)' === $row['section'];
+			}
+		)
+	);
+	devorba_assert_eq( array_map( static function ( $row ) { return $row['item'] . '=' . $row['value']; }, $rows ), array( 'wordfence=2', 'sucuri-scanner=1' ), 'they are listed as imported' );
+	$plain = ( new ImportCommand() )->run_dry_run();
+	devorba_assert( empty( $plain['all_string_domains'] ), 'without the flag, the dry run is as before' );
+}
+
+function test_present_domains_filter() {
+	devorba_imps_site();
+	devorba_imps_missing_seed();
+	add_filter(
+		'devorba/import/present_string_domains',
+		static function ( array $present ) {
+			$present['wordfence'] = true;
+			return $present;
+		}
+	);
+	$state = devorba_imps_run();
+	devorba_assert_eq( devorba_imps_domains(), array( get_stylesheet(), 'wordfence' ), 'a domain added by the filter is imported' );
+	devorba_assert_eq( $state['report']['strings']['missing_domains'] ?? null, array( 'sucuri-scanner' => 1 ), 'the other one is still missing' );
+}
+
+function test_custom_api_contexts_kept() {
+	devorba_imps_site();
+	Seed::string( 'Theme Options', 'footer_text', 'Subsol', array( 'en' => 'Footer text' ) );
+	Seed::string( 'Footer', 'copyright', 'Drepturi', array( 'en' => 'Rights' ) );
+	Seed::string( 'My Site Code', 'x', 'X', array( 'en' => 'X EN' ) );
+	Seed::string( 'wordfence', 'w1', 'Scanare', array( 'en' => 'Scan' ) );
+	$state = devorba_imps_run();
+	devorba_assert_eq( devorba_imps_domains(), array( 'Footer', 'My Site Code', 'Theme Options' ), 'contexts that are not slugs (custom WPML API contexts) are kept' );
+	devorba_assert_eq( $state['report']['strings']['missing_domains'] ?? null, array( 'wordfence' => 1 ), 'a slug-like domain of no installed plugin is still skipped' );
+	devorba_assert_eq( Store::map( 'en' )['Theme Options']['']['footer_text'] ?? null, 'Footer text', 'the compat layer can serve it' );
+}
+
+function test_domains_compared_case_insensitively() {
+	devorba_imps_site();
+	devorba_test_present_domains( array( 'Site-Core' ) );
+	Seed::string( 'site-core', 'x', 'X', array( 'en' => 'X EN' ) );
+	Seed::string( strtolower( get_stylesheet() ), 'y', 'Y', array( 'en' => 'Y EN' ) );
+	$state = devorba_imps_run();
+	devorba_assert_eq( count( devorba_imps_domains() ), 2, 'a domain present in another case is imported' );
+	devorba_assert( empty( $state['report']['strings']['missing_domains'] ), 'nothing missing' );
+}
+
+function test_mu_plugin_subfolder_domain_present() {
+	$dir     = WPMU_PLUGIN_DIR;
+	$created = ! is_dir( $dir );
+	$sub     = $dir . '/devorba-test-sub';
+	try {
+		if ( $created ) {
+			mkdir( $dir );
+		}
+		mkdir( $sub );
+		file_put_contents( $sub . '/main.php', "<?php\n/**\n * Plugin Name: DeVorba test sub\n * Text Domain: devorba-sub-domain\n */\n" );
+		$present = StringDomains::present();
+		devorba_assert( isset( $present['devorba-sub-domain'] ), 'the Text Domain of a plugin in an mu-plugins subfolder is present' );
+		devorba_assert( isset( $present['devorba-test-sub'] ), 'and its folder' );
+	} finally {
+		@unlink( $sub . '/main.php' );
+		@rmdir( $sub );
+		if ( $created ) {
+			@rmdir( $dir );
+		}
+	}
+}
+
+function test_cleanup_warns_about_skipped_strings() {
+	update_option( Engine::REPORT, array( 'steps' => array( 'strings' => array( 'missing_domains' => array( 'wordfence' => 2, 'sucuri-scanner' => 1 ) ) ) ), false );
+	$text = implode( "\n", \DeVorba\Import\Cleanup::description() );
+	devorba_assert( false !== strpos( $text, 'skipped 3 strings' ), 'the cleanup says how many skipped strings are lost: ' . $text );
+	devorba_assert( false !== strpos( $text, 'wordfence 2, sucuri-scanner 1' ), 'with each domain' );
+	devorba_assert( false !== strpos( $text, 'wp devorba import-wpml --reset --all-string-domains' ), 'and what to run first' );
+	devorba_assert( false !== strpos( $text, 'string translations edited in DeVorbaWP since the migration are lost' ), 'and what the reset costs (final review m2)' );
+	update_option( Engine::REPORT, array( 'steps' => array( 'strings' => array( 'strings' => 4 ) ) ), false );
+	devorba_assert( false === strpos( implode( "\n", \DeVorba\Import\Cleanup::description() ), 'skipped' ), 'no warning when nothing was skipped' );
 }

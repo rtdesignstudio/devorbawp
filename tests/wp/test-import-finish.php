@@ -622,6 +622,40 @@ function test_capture_urls_from_sitemap() {
 }
 
 /**
+ * 0.8.2 pilot: DeVorbaWP refuses to activate next to WPML, so `wp devorba capture-urls` was not
+ * there on the copy before the switch. includes/cli/capture-urls.php does the same with
+ * `wp eval-file`, without the plugin being active (here: --skip-plugins=devorbawp), and writes the
+ * same file.
+ */
+function test_capture_urls_script_runs_without_the_plugin_active() {
+	$script = DEVORBA_PATH . 'includes/cli/capture-urls.php';
+	$boot   = wp_tempnam( 'devorba-boot' ) . '.php';
+	$file   = wp_tempnam( 'devorba-capture' );
+	// The sitemap of https://src.example, answered before WordPress loads (no network).
+	file_put_contents(
+		$boot,
+		'<?php $GLOBALS["wp_filter"]["pre_http_request"][10][] = array( "accepted_args" => 3, "function" => static function ( $pre, $args, $url ) {'
+		. ' $ok = "https://src.example/wp-sitemap.xml" === $url;'
+		. ' return array( "headers" => array(), "cookies" => array(), "filename" => null, "response" => array( "code" => $ok ? 200 : 404, "message" => "" ),'
+		. ' "body" => $ok ? "<urlset><url><loc>https://src.example/a/</loc></url><url><loc>https://src.example/en/b/</loc></url></urlset>" : "" ); } );'
+	);
+	$wp  = 'wp --path=' . escapeshellarg( rtrim( ABSPATH, '/' ) ) . ' --skip-plugins=devorbawp --require=' . escapeshellarg( $boot );
+	$out = array();
+	exec( $wp . ' eval-file ' . escapeshellarg( $script ) . ' ' . escapeshellarg( $file ) . ' https://src.example 2>&1; echo "EXIT=$?"', $out );
+	$lines = file( $file, FILE_IGNORE_NEW_LINES );
+	$none  = array();
+	exec( $wp . ' eval-file ' . escapeshellarg( $script ) . ' 2>&1; echo "EXIT=$?"', $none );
+	unlink( $boot );
+	unlink( $file );
+	$out  = implode( "\n", $out );
+	$none = implode( "\n", $none );
+	devorba_assert( false !== strpos( $out, 'EXIT=0' ) && false !== strpos( $out, 'Wrote 2 URLs' ), 'the script captures without the plugin: ' . $out );
+	devorba_assert_eq( $lines, array( '# home: https://src.example', 'https://src.example/a/', 'https://src.example/en/b/' ), 'the same file as capture-urls' );
+	devorba_assert( false !== strpos( $none, 'EXIT=1' ) && false !== strpos( $none, 'capture-urls.php <file>' ), 'without a file: the usage, exit 1: ' . $none );
+	devorba_assert( ! preg_match( '/(Fatal error|Warning|Notice|Deprecated): .* on line \d+/', $out . $none ), 'no PHP errors' );
+}
+
+/**
  * A pilot migration (site in a sub folder): a WordPress in a sub folder serves its sitemap under that
  * folder, not at the root of the host.
  */
@@ -1385,6 +1419,58 @@ function test_compare_list_maps_the_source_home_to_this_home() {
 }
 
 /**
+ * 0.8.2 pilot: a list without the "# home:" line of capture-urls, none of whose URLs is under this
+ * site's folder, came back as N "Missing" with no explanation. It is now warned about before the
+ * comparison: by Verify::compare_warning(), in the engine log at the start, and by the CLI before
+ * its confirmation.
+ */
+function test_compare_list_without_home_line_is_warned_about() {
+	devorba_impf_steps();
+	devorba_impf_site();
+	$origin  = untrailingslashit( (string) get_option( 'home' ) );
+	$foreign = array( 'http://localhost:8888/oldsite/en/despre-noi/', 'http://localhost:8888/oldsite/' );
+	update_option( 'home', $origin . '/copy' );
+
+	$warning = Verify::compare_warning( $foreign );
+	devorba_assert( false !== strpos( $warning, '# home:' ) && false !== strpos( $warning, '/copy/' ), 'no home line, no URL under /copy/: warned (' . $warning . ')' );
+	devorba_assert_eq( Verify::compare_warning( array_merge( array( '# home: http://localhost:8888/oldsite' ), $foreign ) ), '', 'with the home line: no warning' );
+	devorba_assert_eq( Verify::compare_warning( array_merge( $foreign, array( $origin . '/copy/impf-post-ro/' ) ) ), '', 'one URL under this folder: no warning' );
+	devorba_assert_eq( Verify::compare_warning( array( '/copy' ) ), '', 'this folder itself: no warning' );
+	devorba_assert_eq( Verify::compare_warning( array() ), '', 'no list: no warning' );
+
+	$seen = array();
+	$http = devorba_impf_http( $seen );
+	$file = wp_tempnam( 'devorba-urls' );
+	file_put_contents( $file, implode( "\n", $foreign ) . "\n" );
+	$warned = array();
+	try {
+		$engine = new Engine();
+		$engine->start( array( 'compare_urls' => $foreign ) );
+		devorba_assert( (bool) preg_grep( '/# home:/', $engine->state()['log'] ), 'the engine log says it at the start' );
+		( new Engine() )->cancel();
+		$r = ( new ImportCommand() )->run_import(
+			array( 'compare-urls' => $file ),
+			array(
+				'warning' => static function ( string $message ) use ( &$warned ) {
+					$warned[] = $message;
+				},
+				'confirm' => static function () use ( &$warned ) {
+					$warned[] = 'confirm';
+				},
+			)
+		);
+	} finally {
+		remove_filter( 'pre_http_request', $http, 10 );
+		unlink( $file );
+	}
+	devorba_assert_eq( $warned, array( $warning, 'confirm' ), 'the CLI warns once, before its confirmation' );
+	devorba_assert( false !== strpos( (string) $r['report']['text'], '# home:' ), 'and the report keeps it (log)' );
+
+	update_option( 'home', $origin );
+	devorba_assert_eq( Verify::compare_warning( $foreign ), '', 'a site at the root of its host: every URL is under its folder' );
+}
+
+/**
  * Pilot: the "extra" phase restarted forever (its state could not be saved). It now runs at most
  * MAX_EXTRA_RUNS times, then ends without the sitemap.
  */
@@ -1452,7 +1538,7 @@ function test_cancel_while_locked_and_unmarks_the_site() {
 	} catch ( ImportError $caught ) {
 		$e = $caught;
 	}
-	devorba_assert( null !== $e && 'locked' === $e->reason() && false !== strpos( $e->getMessage(), 'within 5 minutes' ), 'locked, with a message' );
+	devorba_assert( null !== $e && 'locked' === $e->reason() && false !== strpos( $e->getMessage(), 'try the cancel again in a few minutes (the lock expires after 5 minutes)' ), 'locked, with a message' );
 	devorba_assert_eq( ( new Engine() )->state()['step'], 'settings', 'nothing cancelled, the lock kept' );
 
 	// The lock is older than LOCK_TTL: lock() reclaims it, the cancel works.
@@ -1501,4 +1587,95 @@ function test_verify_prepare_resets_the_extra_runs() {
 	Verify::run( array( 'log' => array(), 'opts' => array() ) );
 	devorba_assert_eq( get_option( Verify::EXTRA_RUNS ), false, 'reset by prepare' );
 	Verify::cleanup();
+}
+
+/**
+ * A hidden language with published content (final review I1): visitors of its URLs get a 302 to
+ * the default language, so the verification's anonymous loopbacks would all "fail". Its URLs are
+ * not requested (sample and listed URLs): the report says the language is hidden, and the
+ * verification passes.
+ */
+function test_verify_skips_hidden_languages() {
+	devorba_impf_steps();
+	Seed::site( array( 'ro', 'en', 'ru' ), array( 'hidden_languages' => array( 'ru' ), 'taxonomies_sync_option' => array( 'category' => '1' ) ) );
+	$ids = array();
+	foreach ( array( 'ro', 'en', 'ru' ) as $lang ) {
+		$ids[ $lang ] = (int) wp_insert_post(
+			array(
+				'post_title'  => "Impf hidden {$lang}",
+				'post_name'   => "impf-hidden-{$lang}",
+				'post_status' => 'publish',
+				'post_type'   => 'page',
+			)
+		);
+	}
+	Seed::group( 'post_page', $ids, 'ro' );
+	$home = untrailingslashit( (string) get_option( 'home' ) );
+	$seen = array();
+	// What an anonymous visitor gets: a 302 to the default language for every ru URL.
+	$http = devorba_impf_http(
+		$seen,
+		static function ( string $url ) use ( $home ) {
+			if ( false !== strpos( $url, '/ru/' ) ) {
+				return array( 302, '', array( 'location' => $home . '/' ) );
+			}
+			if ( false !== strpos( $url, '/wp-sitemap.xml' ) ) {
+				return array( 200, '<urlset><url><loc>' . $home . '/impf-hidden-ro/</loc></url></urlset>' );
+			}
+			return 200;
+		}
+	);
+	$engine = new Engine();
+	try {
+		$engine->start( array( 'batch' => 1000, 'compare_urls' => array( '/impf-hidden-ro/', '/ru/impf-hidden-ru/', '/ru/', '/rustic/' ) ) );
+		$state = devorba_impf_finish( $engine );
+	} finally {
+		remove_filter( 'pre_http_request', $http, 10 );
+	}
+	$v = $state['report']['verify'];
+	devorba_assert_eq( \DeVorba\Core\Settings::get()['hidden_languages'], array( 'ru' ), 'ru is hidden after the import' );
+	foreach ( $seen as $req ) {
+		devorba_assert( false === strpos( $req[0], '/ru/' ), 'no URL of the hidden language is requested: ' . $req[0] );
+	}
+	devorba_assert( ! empty( $v['urls']['ru']['hidden'] ), 'ru is marked hidden' );
+	devorba_assert_eq( array( $v['urls']['ru']['checked'], $v['urls']['ru']['ok'], $v['urls']['ru']['unsampled'] ), array( 0, 0, 0 ), 'ru: nothing checked, nothing unsampled' );
+	devorba_assert( $v['urls']['en']['checked'] > 0 && $v['urls']['en']['ok'] === $v['urls']['en']['checked'], 'en is sampled as before' );
+	$c = $v['compare'];
+	devorba_assert_eq( array( $c['total'], $c['checked'], $c['ok'], $c['hidden_count'] ), array( 4, 2, 2, 2 ), 'listed URLs under /ru/ are skipped, /rustic/ is not' );
+	devorba_assert_eq( $c['hidden'], array( '/ru/impf-hidden-ru', '/ru' ), 'the skipped URLs are listed' );
+	devorba_assert_eq( array( $c['missing_count'], $c['non_200_count'] ), array( 0, 0 ), 'none counts as missing or failed' );
+	devorba_assert( $v['ok'], 'the verification passes' );
+	$text = Verify::build_report( $state )['text'];
+	devorba_assert( false !== strpos( $text, 'Verification: passed.' ), 'the report says passed: ' . $text );
+	devorba_assert( false !== strpos( $text, '  ru: hidden language, not requested (visitors are redirected to the default language)' ), 'the sample line says ru is hidden' );
+	devorba_assert( false !== strpos( $text, 'Skipped, their language is hidden (visitors are redirected to the default language): 2' ), 'the compare part counts the skipped URLs' );
+	devorba_assert( false !== strpos( $text, "\n  /ru/impf-hidden-ru\n" ), 'and lists them' );
+}
+
+/**
+ * The migration marker is autoloaded whatever the site's default (final review, Task 8 M1):
+ * TermSlugs::active() reads it from the autoloaded options, so a marker written with
+ * autoload off (a wp_default_autoload_value filter, an autoload-tuning plugin) would turn the
+ * term slug compatibility off without a word.
+ */
+function test_migration_marker_is_autoloaded() {
+	devorba_impf_steps();
+	devorba_impf_site();
+	$seen = array();
+	$http = devorba_impf_http( $seen );
+	$off  = static function ( $autoload, $option ) {
+		return Checks::MIGRATED_OPTION === $option ? false : $autoload;
+	};
+	add_filter( 'wp_default_autoload_value', $off, 10, 2 );
+	try {
+		$engine = new Engine();
+		$engine->start( array() );
+		devorba_impf_finish( $engine );
+	} finally {
+		remove_filter( 'pre_http_request', $http, 10 );
+		remove_filter( 'wp_default_autoload_value', $off, 10 );
+	}
+	devorba_assert( in_array( devorba_impf_autoload( Checks::MIGRATED_OPTION ), array( 'yes', 'on' ), true ), 'the marker is autoloaded: ' . devorba_impf_autoload( Checks::MIGRATED_OPTION ) );
+	wp_cache_delete( 'alloptions', 'options' );
+	devorba_assert( isset( wp_load_alloptions()[ Checks::MIGRATED_OPTION ] ), 'and found among the autoloaded options' );
 }

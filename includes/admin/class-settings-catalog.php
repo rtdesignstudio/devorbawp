@@ -46,7 +46,7 @@ class SettingsCatalog {
 		}
 		$sync[] = 'media_duplicate';
 		return array(
-			'languages' => array( 'languages', 'default_language', 'url', 'language_names', 'language_display_names' ),
+			'languages' => array( 'languages', 'default_language', 'hidden_languages', 'url', 'language_names', 'language_display_names' ),
 			'content'   => array( 'post_types', 'taxonomies', 'slugs' ),
 			'fields'    => array( 'fields' ),
 			'sync'      => $sync,
@@ -140,6 +140,10 @@ class SettingsCatalog {
 			$post['language_names'] = $in['language_names'];
 		}
 		$result = self::save_languages( $settings, $post );
+		if ( is_array( $result ) && isset( $in['hidden_languages'] ) && is_array( $in['hidden_languages'] ) ) {
+			// The list sent becomes the hidden languages; Settings::sanitize() keeps active codes only, never the default.
+			$result['hidden_languages'] = array_values( $in['hidden_languages'] );
+		}
 		if ( is_array( $result ) && isset( $in['language_display_names'] ) && is_array( $in['language_display_names'] ) ) {
 			$result['language_display_names'] = self::merge_display_names( (array) $result['language_display_names'], $in['language_display_names'] );
 		}

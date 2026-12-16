@@ -83,6 +83,18 @@ class Front {
 	 * Empty on 404s, search results, paged listings and requests that have no per-language counterpart.
 	 */
 	public static function hreflang_links(): array {
+		/**
+		 * Filter the hreflang alternates of the current request (also when there are none).
+		 *
+		 * @param array $urls Language (or 'x-default') => URL.
+		 */
+		return (array) apply_filters( 'devorba/hreflang_links', self::collect_hreflang_links() );
+	}
+
+	/**
+	 * hreflang alternates before the devorba/hreflang_links filter.
+	 */
+	private static function collect_hreflang_links(): array {
 		// Paged listings get none, as in WPML_SEO_HeadLangs::must_render().
 		if ( ! self::is_front_request() || is_404() || is_search() || is_feed() || is_paged() ) {
 			return array();

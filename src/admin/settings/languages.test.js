@@ -298,6 +298,124 @@ describe( 'Languages section', () => {
 		} );
 	} );
 
+	it( 'languages: the hidden switch is on every row but the default one', async () => {
+		mockApi( settingsResponse( { languages: [ 'ro', 'en', 'ru' ] } ) );
+		await renderSettings();
+		const rows = within(
+			screen.getByRole( 'list', { name: 'Active languages' } )
+		).getAllByRole( 'listitem' );
+		expect(
+			within( rows[ 0 ] ).queryByRole( 'checkbox', {
+				name: /Hidden from visitors/,
+			} )
+		).toBeNull();
+		expect(
+			within( rows[ 1 ] ).getByRole( 'checkbox', {
+				name: /Hidden from visitors/,
+			} )
+		).not.toBeChecked();
+		expect(
+			within( rows[ 2 ] ).getByRole( 'checkbox', {
+				name: /Hidden from visitors/,
+			} )
+		).toBeInTheDocument();
+		expect(
+			screen.getAllByText(
+				'Only editors see it on the site; visitors are sent to the default language. Left out of the switcher, sitemaps and hreflang.'
+			)
+		).toHaveLength( 2 );
+	} );
+
+	it( 'languages: the hidden switch adds and removes the code in hidden_languages', async () => {
+		mockApi(
+			settingsResponse( {
+				languages: [ 'ro', 'en', 'ru' ],
+				hidden_languages: [ 'en' ],
+			} )
+		);
+		await renderSettings();
+		const toggle = ( name ) =>
+			screen.getByRole( 'checkbox', {
+				name: `Hidden from visitors: ${ name }`,
+			} );
+		expect( toggle( 'English' ) ).toBeChecked();
+		fireEvent.click( toggle( 'Русский' ) );
+		expect( toggle( 'Русский' ) ).toBeChecked();
+		fireEvent.click( toggle( 'English' ) );
+		expect( toggle( 'English' ) ).not.toBeChecked();
+
+		const request = await save( fireEvent );
+		expect( request.data.hidden_languages ).toEqual( [ 'ru' ] );
+	} );
+
+	it( 'languages: turning a hidden switch off and on again leaves no unsaved change', async () => {
+		mockApi(
+			settingsResponse( {
+				languages: [ 'ro', 'en', 'ru' ],
+				hidden_languages: [ 'en', 'ru' ],
+			} )
+		);
+		await renderSettings();
+		const toggle = screen.getByRole( 'checkbox', {
+			name: 'Hidden from visitors: English',
+		} );
+		fireEvent.click( toggle );
+		expect(
+			screen.getByRole( 'button', { name: 'Save changes' } )
+		).toBeEnabled();
+		fireEvent.click( toggle );
+		expect( toggle ).toBeChecked();
+		expect(
+			screen.getByRole( 'button', { name: 'Save changes' } )
+		).toBeDisabled();
+	} );
+
+	it( 'languages: a hidden language made the default leaves hidden_languages', async () => {
+		mockApi( settingsResponse( { hidden_languages: [ 'en' ] } ) );
+		await renderSettings();
+		fireEvent.click(
+			screen.getByRole( 'button', {
+				name: 'Make English the default language',
+			} )
+		);
+		fireEvent.click(
+			within( screen.getByRole( 'dialog' ) ).getByRole( 'button', {
+				name: 'Make English the default',
+			} )
+		);
+		// The new default has no switch; the former default has one, off.
+		expect(
+			screen.queryByRole( 'checkbox', {
+				name: 'Hidden from visitors: English',
+			} )
+		).toBeNull();
+		expect(
+			screen.getByRole( 'checkbox', {
+				name: 'Hidden from visitors: Română',
+			} )
+		).not.toBeChecked();
+
+		const request = await save( fireEvent );
+		expect( request.data.default_language ).toBe( 'en' );
+		expect( request.data.hidden_languages ).toEqual( [] );
+	} );
+
+	it( 'languages: a hidden language removed from the list leaves the payload', async () => {
+		mockApi(
+			settingsResponse( {
+				languages: [ 'ro', 'en', 'ru' ],
+				hidden_languages: [ 'en', 'ru' ],
+			} )
+		);
+		await renderSettings();
+		fireEvent.click(
+			screen.getByRole( 'button', { name: 'Remove English' } )
+		);
+		const request = await save( fireEvent );
+		expect( request.data.languages ).toEqual( [ 'ro', 'ru' ] );
+		expect( request.data.hidden_languages ).toEqual( [ 'ru' ] );
+	} );
+
 	it( 'shows the URL prefix of each language', async () => {
 		mockApi(
 			settingsResponse( {

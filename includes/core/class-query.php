@@ -14,7 +14,8 @@
  * Older cores run direct SQL, filtered by the result filter with the cached language rows.
  *
  * Explicit query argument `devorba_lang` ('all' or a language code) overrides the
- * current language for that query ('all' disables filtering).
+ * current language for that query ('all' disables filtering). On a query that shows every
+ * language, `devorba_lang_not` (array of codes) leaves those languages out.
  *
  * Comments (WP_Comment_Query, so get_comments() and the Recent Comments widget) are filtered on the
  * front end by the language of their post, unless the query names its post (post_id, post__in).
@@ -32,6 +33,13 @@ class Query {
 
 	const ARG   = 'devorba_lang';
 	const ALIAS = 'devorba_t';
+
+	/**
+	 * Query argument listing languages to leave out of a query that shows every language (the
+	 * sitemaps leave the hidden languages out). Only active codes other than the default language
+	 * count; a query filtered by one language ignores it.
+	 */
+	const EXCLUDE_ARG = 'devorba_lang_not';
 
 	/**
 	 * Alias of the translations table joined to comment queries.
@@ -247,6 +255,38 @@ class Query {
 	}
 
 	/**
+	 * Valid codes of an EXCLUDE_ARG value: active languages other than the default one.
+	 *
+	 * @param mixed $value
+	 * @return string[]
+	 */
+	private static function excluded_languages( $value ): array {
+		if ( ! is_array( $value ) || array() === $value ) {
+			return array();
+		}
+		$settings = Settings::get();
+		$out      = array();
+		foreach ( $value as $code ) {
+			if ( is_string( $code ) && $code !== $settings['default_language'] && in_array( $code, $settings['languages'], true ) && ! in_array( $code, $out, true ) ) {
+				$out[] = $code;
+			}
+		}
+		return $out;
+	}
+
+	/**
+	 * SQL condition: element is in none of $codes (untagged elements are the default language, never
+	 * excluded), given the alias of the translations table.
+	 *
+	 * @param string[] $codes Non-empty, valid codes (excluded_languages()).
+	 */
+	private static function exclude_condition( array $codes ): string {
+		global $wpdb;
+		// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- placeholders built here.
+		return $wpdb->prepare( self::ALIAS . '.lang NOT IN (' . implode( ',', array_fill( 0, count( $codes ), '%s' ) ) . ')', $codes ) . ' OR ' . self::ALIAS . '.element_id IS NULL';
+	}
+
+	/**
 	 * Translatable post types among $types ('any' means every registered type).
 	 *
 	 * @param string[]|string $types
@@ -280,8 +320,9 @@ class Query {
 		if ( false !== strpos( (string) $clauses['join'], self::ALIAS ) ) {
 			return $clauses;
 		}
-		$lang = self::target_language( $query->get( self::ARG ) );
-		if ( null === $lang ) {
+		$lang    = self::target_language( $query->get( self::ARG ) );
+		$exclude = null === $lang ? self::excluded_languages( $query->get( self::EXCLUDE_ARG ) ) : array();
+		if ( null === $lang && array() === $exclude ) {
 			return $clauses;
 		}
 		// The posts page (page_for_posts) carries pagename/page_id but is a listing: filter it.
@@ -309,7 +350,8 @@ class Query {
 			. ' ON ' . self::ALIAS . '.element_type = CONCAT(\'post_\', ' . $wpdb->posts . '.post_type)'
 			. ' AND ' . self::ALIAS . '.element_id = ' . $wpdb->posts . '.ID';
 		$not_translatable = $wpdb->posts . '.post_type NOT IN (' . implode( ',', array_fill( 0, count( $translatable ), '%s' ) ) . ')';
-		$clauses['where'] .= ' AND (' . $wpdb->prepare( $not_translatable, $translatable ) . ' OR ' . self::lang_condition( $lang ) . ')'; // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
+		$condition         = null === $lang ? self::exclude_condition( $exclude ) : self::lang_condition( $lang );
+		$clauses['where'] .= ' AND (' . $wpdb->prepare( $not_translatable, $translatable ) . ' OR ' . $condition . ')'; // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
 		return $clauses;
 	}
 
@@ -337,15 +379,16 @@ class Query {
 		if ( array() === $translatable ) {
 			return $pieces;
 		}
-		$lang = self::target_language( $args[ self::ARG ] ?? null );
-		if ( null === $lang ) {
+		$lang    = self::target_language( $args[ self::ARG ] ?? null );
+		$exclude = null === $lang ? self::excluded_languages( $args[ self::EXCLUDE_ARG ] ?? null ) : array();
+		if ( null === $lang && array() === $exclude ) {
 			return $pieces;
 		}
 		$pieces['join'] .= ' LEFT JOIN ' . Installer::table() . ' AS ' . self::ALIAS
 			. ' ON ' . self::ALIAS . '.element_type = CONCAT(\'tax_\', tt.taxonomy)'
 			. ' AND ' . self::ALIAS . '.element_id = tt.term_taxonomy_id';
 		$not_translatable = 'tt.taxonomy NOT IN (' . implode( ',', array_fill( 0, count( $translatable ), '%s' ) ) . ')';
-		$condition        = '(' . $wpdb->prepare( $not_translatable, $translatable ) . ' OR ' . self::lang_condition( $lang ) . ')'; // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
+		$condition        = '(' . $wpdb->prepare( $not_translatable, $translatable ) . ' OR ' . ( null === $lang ? self::exclude_condition( $exclude ) : self::lang_condition( $lang ) ) . ')'; // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
 		$pieces['where']  = ( '' === trim( (string) $pieces['where'] ) ) ? $condition : $pieces['where'] . ' AND ' . $condition;
 		return $pieces;
 	}

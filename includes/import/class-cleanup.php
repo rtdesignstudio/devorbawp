@@ -375,7 +375,30 @@ class Cleanup {
 			$lines[] = sprintf( __( 'User meta: %s.', 'devorba' ), self::rule_text( 'user' ) );
 		}
 		$lines[] = __( 'Nothing else: the DeVorbaWP data, your content, the widget copies and the ACF field settings stay.', 'devorba' );
+		$skipped = self::skipped_strings();
+		if ( array() !== $skipped ) {
+			$named = array();
+			foreach ( $skipped as $domain => $n ) {
+				$named[] = $domain . ' ' . (int) $n;
+			}
+			$lines[] = sprintf(
+				/* translators: 1: number of strings, 2: comma-separated "domain count" pairs. */
+				__( 'Warning: the last import skipped %1$d strings whose text domain matches no installed plugin or theme (%2$s). Their translations are deleted with the WPML data. If a domain in the list is still used on this site, first run the whole import again with: wp devorba import-wpml --reset --all-string-domains (it replaces the DeVorbaWP translation links and strings with the WPML data again: string translations edited in DeVorbaWP since the migration are lost).', 'devorba' ),
+				(int) array_sum( array_map( 'intval', $skipped ) ),
+				implode( ', ', $named )
+			);
+		}
 		return $lines;
+	}
+
+	/**
+	 * The strings the last import skipped as missing_domain: [ domain => n ] (its report).
+	 *
+	 * @return array<string,int>
+	 */
+	private static function skipped_strings(): array {
+		$report = get_option( Engine::REPORT, array() );
+		return isset( $report['steps']['strings']['missing_domains'] ) && is_array( $report['steps']['strings']['missing_domains'] ) ? $report['steps']['strings']['missing_domains'] : array();
 	}
 
 	private static function rule_text( string $type ): string {

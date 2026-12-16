@@ -202,6 +202,67 @@ class Seed {
 	}
 
 	/**
+	 * Store wpml_language_switcher with menu slots ([ menu term_id => properties ]), widget area
+	 * slots ([ sidebar id => properties ]) and, with $footer, a shown footer slot: serialized
+	 * objects of WPML classes (WPML_LS_Menu_Slot, WPML_LS_Sidebar_Slot, WPML_LS_Footer_Slot), written
+	 * raw as by switcher(). Properties default to a shown slot; menu slots also to position_in_menu
+	 * 'after', not hierarchical, flags off, native names on, current language on. The shortcode
+	 * slot uses $shortcode_template.
+	 */
+	public static function switcher_menus( array $menus, array $sidebars = array(), bool $footer = false, string $shortcode_template = 'wpml-legacy-horizontal-list' ): void {
+		global $wpdb;
+		$slot = static function ( string $class, array $props ): string {
+			$key       = "\0WPML_LS_Slot\0properties";
+			$protected = "\0WPML_LS_Slot\0protected_properties";
+			// phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.serialize_serialize -- fixture.
+			return 'O:' . strlen( $class ) . ':"' . $class . '":2:{s:' . strlen( $key ) . ':"' . $key . '";' . serialize( $props )
+				. 's:' . strlen( $protected ) . ':"' . $protected . '";a:1:{i:0;s:9:"slot_slug";}}';
+		};
+		$base  = array(
+			'show'     => 1,
+			'template' => 'wpml-legacy-horizontal-list',
+		);
+		$menu  = array_merge(
+			$base,
+			array(
+				'slot_group'                    => 'menus',
+				'position_in_menu'              => 'after',
+				'is_hierarchical'               => 0,
+				'display_flags'                 => 0,
+				'display_names_in_native_lang'  => 1,
+				'display_names_in_current_lang' => 0,
+				'display_link_for_current_lang' => 1,
+			)
+		);
+		$part = static function ( array $slots, string $class, array $defaults, bool $int_keys ) use ( $slot ): string {
+			$out = 'a:' . count( $slots ) . ':{';
+			foreach ( $slots as $key => $props ) {
+				$props = array_merge( $defaults, array( 'slot_slug' => (string) $key ), (array) $props );
+				$out  .= ( $int_keys ? 'i:' . (int) $key . ';' : 's:' . strlen( (string) $key ) . ':"' . $key . '";' ) . $slot( $class, $props );
+			}
+			return $out . '}';
+		};
+		$raw = 'a:4:{s:10:"link_empty";i:0;'
+			. 's:5:"menus";' . $part( $menus, 'WPML_LS_Menu_Slot', $menu, true )
+			. 's:8:"sidebars";' . $part( $sidebars, 'WPML_LS_Sidebar_Slot', array_merge( $base, array( 'slot_group' => 'sidebars' ) ), false )
+			. 's:7:"statics";a:3:{'
+			. 's:6:"footer";' . $slot( 'WPML_LS_Footer_Slot', array_merge( $base, array( 'slot_slug' => 'footer', 'show' => $footer ? 1 : 0 ) ) )
+			. 's:17:"post_translations";' . $slot( 'WPML_LS_Post_Translations_Slot', array_merge( $base, array( 'slot_slug' => 'post_translations', 'show' => 0 ) ) )
+			. 's:17:"shortcode_actions";' . $slot( 'WPML_LS_Shortcode_Actions_Slot', array_merge( $base, array( 'slot_slug' => 'shortcode_actions', 'template' => $shortcode_template ) ) )
+			. '}}';
+		$wpdb->replace(
+			$wpdb->options,
+			array(
+				'option_name'  => 'wpml_language_switcher',
+				'option_value' => $raw,
+				'autoload'     => 'no',
+			)
+		);
+		wp_cache_delete( 'wpml_language_switcher', 'options' );
+		wp_cache_delete( 'notoptions', 'options' );
+	}
+
+	/**
 	 * Insert one row in icl_translate_job (a translation job, not imported).
 	 */
 	/**

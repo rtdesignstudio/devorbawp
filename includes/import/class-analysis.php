@@ -33,10 +33,13 @@ class Analysis {
 	 * - orphans, orphans_by_type: links whose post or term no longer exists;
 	 * - normalize_groups: groups whose original changes under V4;
 	 * - strings: [ domain => n ] importable strings;
+	 * - missing_domains: [ domain => n ] of those, the strings whose text domain matches no
+	 *   installed plugin or theme (skipped unless --all-string-domains), most strings first;
 	 * - slugs: [ post_type => n, taxonomy => n ] translated slugs;
 	 * - field_modes: [ non_acf => [ mode => n ], acf_db => n, acf_local => n ];
 	 * - widgets: widget instances with a language;
 	 * - switcher_template: the shortcode switcher template, or null;
+	 * - hidden_languages: the codes WPML hides from visitors (they stay hidden after the import);
 	 * - not_imported: [ packages, jobs, untranslated_strings, other_links ] (other_links: rows of
 	 *   icl_translations that are neither posts nor terms, e.g. comments and string packages).
 	 */
@@ -48,6 +51,7 @@ class Analysis {
 			'orphans_by_type'   => array(),
 			'normalize_groups'  => 0,
 			'strings'           => array(),
+			'missing_domains'   => array(),
 			'slugs'             => array(
 				'post_type' => 0,
 				'taxonomy'  => 0,
@@ -55,6 +59,7 @@ class Analysis {
 			'field_modes'       => self::field_modes( $source ),
 			'widgets'           => count( $source->widget_languages() ),
 			'switcher_template' => $source->switcher_template(),
+			'hidden_languages'  => self::hidden_languages( $source ),
 			'not_imported'      => array(
 				'packages'             => 0,
 				'jobs'                 => self::jobs( $source ),
@@ -72,6 +77,7 @@ class Analysis {
 		}
 		if ( $source->table_exists( 'strings' ) && $source->table_exists( 'string_translations' ) ) {
 			$out['strings']                              = self::strings( $source );
+			$out['missing_domains']                      = StringDomains::sort_counts( array_intersect_key( $out['strings'], array_flip( StringDomains::missing( array_map( 'strval', array_keys( $out['strings'] ) ) ) ) ) );
 			$out['slugs']                                = self::slugs( $source );
 			$out['not_imported']['packages']             = self::packages( $source );
 			$out['not_imported']['untranslated_strings'] = self::untranslated( $source );
@@ -156,6 +162,20 @@ class Analysis {
 			'post_type' => (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$s} s WHERE {$where} AND s.name LIKE 'URL slug: %'" ),
 			'taxonomy'  => (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$s} s WHERE {$where} AND s.name LIKE 'URL % tax slug'" ),
 		);
+	}
+
+	/**
+	 * Codes of WPML's hidden languages (settings hidden_languages), as stored.
+	 */
+	private static function hidden_languages( Source $source ): array {
+		$settings = $source->settings();
+		$out      = array();
+		foreach ( isset( $settings['hidden_languages'] ) && is_array( $settings['hidden_languages'] ) ? $settings['hidden_languages'] : array() as $code ) {
+			if ( is_scalar( $code ) && '' !== (string) $code ) {
+				$out[] = (string) $code;
+			}
+		}
+		return $out;
 	}
 
 	/**

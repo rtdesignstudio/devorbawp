@@ -12,6 +12,7 @@ use DeVorba\Core\Languages;
 use DeVorba\Core\Settings;
 use DeVorba\Import\Engine;
 use DeVorba\Import\Source;
+use DeVorba\Import\SwitcherMenus;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -119,6 +120,10 @@ class SettingsStep {
 		if ( '' !== $default ) {
 			$in['default_language'] = $default;
 		}
+		if ( isset( $wpml['hidden_languages'] ) && is_array( $wpml['hidden_languages'] ) ) {
+			// Active languages only; Settings::sanitize() also drops the default one.
+			$in['hidden_languages'] = array_values( array_intersect( array_map( 'strval', array_filter( $wpml['hidden_languages'], 'is_scalar' ) ), $in['languages'] ) );
+		}
 		if ( isset( $wpml['urls']['directory_for_default_language'] ) ) {
 			$in['url']['prefix_default'] = empty( $wpml['urls']['directory_for_default_language'] ) ? 0 : 1;
 		}
@@ -160,12 +165,14 @@ class SettingsStep {
 			$in['compat_switcher_template'] = self::TEMPLATES[ $template ] ?? 'list';
 		}
 		$in = self::switcher_options( $in, $source->switcher_slot_flags() );
+		$in = SwitcherMenus::settings_from_slots( $in, $source->switcher_menu_slots() );
 
 		$in = self::language_names( $in, $source->language_names_matrix( $languages ? $languages : $current['languages'] ) );
 
 		$saved   = Settings::update( $in );
 		$widgets = self::widgets( $source );
 
+		$report['hidden_languages']   = $saved['hidden_languages'];
 		$report['unknown_post_types'] = array_values( array_unique( $report['unknown_post_types'] ) );
 		$report['unknown_taxonomies'] = array_values( array_unique( $report['unknown_taxonomies'] ) );
 		sort( $report['unknown_post_types'] );

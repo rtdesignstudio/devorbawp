@@ -148,3 +148,106 @@ function test_get_pages_adds_no_query_when_repeated() {
 	devorba_assert_eq( count( array_filter( $first, static function ( $p ) { return 'Ro' === $p->post_title; } ) ), 0, 'get_pages keeps the current language' );
 	devorba_assert( 0 === $q, "repeated get_pages calls add no language query ({$q})" );
 }
+
+/**
+ * Count every query while $fn runs.
+ */
+function devorba_perf_all_queries( callable $fn ): int {
+	$count = 0;
+	$spy   = static function ( $sql ) use ( &$count ) {
+		$count++;
+		return $sql;
+	};
+	add_filter( 'query', $spy );
+	try {
+		$fn();
+	} finally {
+		remove_filter( 'query', $spy );
+	}
+	return $count;
+}
+
+/**
+ * 0.9.0: hidden languages and the term slugs of migrated sites cost nothing where they are not
+ * used. Without a hidden language and on a site that was not migrated from WPML, a front page with
+ * a loop and a menu shown by theme location makes exactly the queries it made before
+ * HiddenLanguages::init() and the WPML compatibility module ran, and none of their hooks is
+ * registered.
+ */
+function test_unused_features_add_no_front_queries() {
+	devorba_test_langs();
+	devorba_test_settings( array( 'hidden_languages' => array() ) );
+	delete_option( \DeVorba\Import\Checks::MIGRATED_OPTION );
+	register_nav_menu( 'perf', 'Perf' );
+	$posts = array();
+	for ( $i = 0; $i < 5; $i++ ) {
+		$posts[] = devorba_test_post( array( 'post_title' => 'Unused ' . $i ), 'en' );
+	}
+	devorba_switch_language( 'en' );
+	$menu = wp_create_nav_menu( 'Perf location en' );
+	devorba_switch_language( null );
+	foreach ( $posts as $post ) {
+		wp_update_nav_menu_item( $menu, 0, array( 'menu-item-type' => 'post_type', 'menu-item-object' => 'post', 'menu-item-object-id' => $post, 'menu-item-status' => 'publish' ) );
+	}
+	set_theme_mod( 'nav_menu_locations', array( 'perf' => $menu ) );
+
+	$hooks = static function (): array {
+		$h = \DeVorba\Core\HiddenLanguages::class;
+		$t = \DeVorba\Compat\Wpml\TermSlugs::class;
+		return array(
+			'template_redirect'                 => has_action( 'template_redirect', array( $h, 'redirect' ) ),
+			'devorba/switcher_items'            => has_filter( 'devorba/switcher_items', array( $h, 'filter_switcher_items' ) ),
+			'devorba/hreflang_links'            => has_filter( 'devorba/hreflang_links', array( $h, 'filter_hreflang' ) ),
+			'wp_sitemaps_posts_query_args'      => has_filter( 'wp_sitemaps_posts_query_args', array( $h, 'exclude_from_sitemap' ) ),
+			'wp_sitemaps_taxonomies_query_args' => has_filter( 'wp_sitemaps_taxonomies_query_args', array( $h, 'exclude_from_sitemap' ) ),
+			'wp_robots'                         => has_filter( 'wp_robots', array( $h, 'robots' ) ),
+			'admin_bar_menu'                    => has_action( 'admin_bar_menu', array( $h, 'admin_bar' ) ),
+			'wp_footer'                         => has_action( 'wp_footer', array( $h, 'badge' ) ),
+			'parse_tax_query'                   => has_action( 'parse_tax_query', array( $t, 'filter_tax_query' ) ),
+			'pre_get_terms'                     => has_action( 'pre_get_terms', array( $t, 'filter_term_query' ) ),
+			'devorba/translations/changed'      => has_action( 'devorba/translations/changed', array( $t, 'bump' ) ),
+		);
+	};
+	$render = static function (): int {
+		wp_cache_flush();
+		return devorba_perf_all_queries(
+			static function () {
+				devorba_test_go( home_url_raw( '/en/' ) );
+				foreach ( $GLOBALS['wp_query']->posts as $post ) {
+					get_permalink( $post );
+					get_the_terms( $post, 'category' );
+				}
+				$secondary = new WP_Query( array( 'category_name' => 'uncategorized', 'posts_per_page' => 5 ) );
+				foreach ( $secondary->posts as $post ) {
+					get_permalink( $post );
+				}
+				get_terms( array( 'taxonomy' => 'category', 'slug' => 'uncategorized', 'hide_empty' => false ) );
+				wp_nav_menu( array( 'theme_location' => 'perf', 'echo' => false, 'fallback_cb' => false ) );
+			}
+		);
+	};
+
+	try {
+		$before = $render();
+		devorba_assert( count( $GLOBALS['wp_query']->posts ) >= 5, 'setup: the loop has posts' );
+		// The inits themselves read no option that is not autoloaded (an absent option costs a query).
+		wp_cache_flush();
+		wp_load_alloptions();
+		$init = devorba_perf_all_queries(
+			static function () {
+				\DeVorba\Core\HiddenLanguages::init();
+				\DeVorba\Compat\Wpml\Module::init();
+			}
+		);
+		devorba_assert_eq( $init, 0, 'HiddenLanguages::init() and Module::init() make no query' );
+		foreach ( $hooks() as $hook => $registered ) {
+			devorba_assert( false === $registered, "no callback on {$hook} without a hidden language or a migration" );
+		}
+		$after = $render();
+		devorba_assert_eq( $after, $before, "same queries after HiddenLanguages::init() and Module::init() ({$before} / {$after})" );
+		devorba_assert_eq( $render(), $before, 'and again' );
+	} finally {
+		set_theme_mod( 'nav_menu_locations', array() );
+		unregister_nav_menu( 'perf' );
+	}
+}

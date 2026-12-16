@@ -167,6 +167,13 @@ class Rest {
 						'type'      => 'string',
 						'maxLength' => 20,
 					),
+					'hidden_languages'             => array(
+						'type'  => 'array',
+						'items' => array(
+							'type'      => 'string',
+							'maxLength' => 20,
+						),
+					),
 					'url'                          => $object,
 					'language_names'               => $object,
 					'language_display_names'       => $object,

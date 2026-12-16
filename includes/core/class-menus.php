@@ -22,6 +22,7 @@ class Menus {
 	public static function init(): void {
 		add_filter( 'theme_mod_nav_menu_locations', array( __CLASS__, 'filter_locations' ) );
 		add_filter( 'update_post_metadata_cache', array( __CLASS__, 'prime_menu_items' ), 10, 2 );
+		add_filter( 'wp_nav_menu_args', array( __CLASS__, 'filter_nav_menu_args' ) );
 		add_filter( 'wp_get_nav_menu_items', array( __CLASS__, 'translate_items' ), 10, 2 );
 	}
 
@@ -213,6 +214,39 @@ class Menus {
 			}
 		}
 		return $locations;
+	}
+
+	/**
+	 * Front end: a `wp_nav_menu()` call asking for a menu by `menu` (ID, slug, name or WP_Term)
+	 * shows that menu's translation in the current language, when there is one; otherwise the
+	 * requested menu (its items are translated by translate_items()). `theme_location` is left
+	 * alone. No query when there is no `menu` argument.
+	 *
+	 * @param mixed $args wp_nav_menu() arguments.
+	 * @return mixed
+	 */
+	public static function filter_nav_menu_args( $args ) {
+		if ( ! is_array( $args ) || empty( $args['menu'] ) || ! Front::is_front_request() ) {
+			return $args;
+		}
+		$lang = Context::current();
+		if ( Context::ALL === $lang ) {
+			return $args;
+		}
+		$menu = wp_get_nav_menu_object( $args['menu'] );
+		if ( ! $menu instanceof \WP_Term ) {
+			return $args;
+		}
+		// A menu already in the current language stays (the row is the one translate_items() reads).
+		$row = Translations::row( 'tax_nav_menu', (int) $menu->term_taxonomy_id );
+		if ( null !== $row && $row['lang'] === $lang ) {
+			return $args;
+		}
+		$translated = self::translated_menu( (int) $menu->term_id, $lang );
+		if ( null !== $translated ) {
+			$args['menu'] = $translated;
+		}
+		return $args;
 	}
 
 	/**

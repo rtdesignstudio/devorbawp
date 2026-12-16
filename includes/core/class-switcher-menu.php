@@ -24,6 +24,13 @@ class SwitcherMenu {
 	const URL = '#devorba-switcher';
 
 	/**
+	 * _menu_item_type of the language switcher items WPML saves in menus (shown as the DeVorbaWP
+	 * switcher; the import keeps them). Here, not in the import, so a front request needs no
+	 * import class.
+	 */
+	const WPML_ITEM_TYPE = 'wpml_ls_menu_item';
+
+	/**
 	 * Switcher entries of this request, by request key (see entries()).
 	 *
 	 * @var array
@@ -82,10 +89,16 @@ class SwitcherMenu {
 	/* ------------------------------------------------------------ classic menus */
 
 	/**
+	 * A link to #devorba-switcher, or a language switcher item saved by WPML (its type is
+	 * WPML_ITEM_TYPE): shown as the DeVorbaWP switcher, nothing is written.
+	 *
 	 * @param mixed $item Menu item object.
 	 */
 	private static function is_switcher_item( $item ): bool {
-		return is_object( $item ) && isset( $item->url ) && self::URL === trim( (string) $item->url );
+		return is_object( $item ) && (
+			( isset( $item->url ) && self::URL === trim( (string) $item->url ) )
+			|| ( isset( $item->type ) && self::WPML_ITEM_TYPE === $item->type )
+		);
 	}
 
 	/**

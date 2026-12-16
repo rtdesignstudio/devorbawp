@@ -45,6 +45,7 @@
 
 namespace DeVorba\Import;
 
+use DeVorba\Core\HiddenLanguages;
 use DeVorba\Core\Links;
 use DeVorba\Core\Settings;
 use DeVorba\Installer;
@@ -109,7 +110,7 @@ class Verify {
 	/**
 	 * String skip reasons of the strings step that concern a whole string (not a translation).
 	 */
-	const STRING_SKIPS = array( 'wordpress', 'acf_field_group', 'gutenberg', 'invalid', 'too_long' );
+	const STRING_SKIPS = array( 'wordpress', 'acf_field_group', 'gutenberg', 'invalid', 'missing_domain', 'too_long' );
 
 	public static function register(): void {
 		Engine::register_step( 'verify', array( __CLASS__, 'run' ) );
@@ -184,6 +185,37 @@ class Verify {
 			}
 		}
 		return '';
+	}
+
+	/**
+	 * Why a list may be compared wrongly: it has no HOME_HEADER line and none of its URLs is under
+	 * the folder of this site's home, so each one is requested as it is and may be reported
+	 * missing. '' when there is nothing to say (a header, a URL under this folder, a site at the
+	 * root of its host, no URL).
+	 *
+	 * @param string[] $lines
+	 */
+	public static function compare_warning( array $lines ): string {
+		if ( '' !== self::source_home( $lines ) ) {
+			return '';
+		}
+		$base = self::home_path( (string) get_option( 'home' ) );
+		$urls = self::url_lines( $lines );
+		if ( '' === $base || array() === $urls ) {
+			return '';
+		}
+		foreach ( $urls as $url ) {
+			$path = self::request_path( $url );
+			if ( $path === $base || 0 === strpos( $path, $base . '/' ) || 0 === strpos( $path, $base . '?' ) ) {
+				return '';
+			}
+		}
+		return sprintf(
+			/* translators: 1: folder of this site, such as /site/, 2: the line to add, such as "# home: https://www.example.com". */
+			__( 'The URL list has no "# home:" line and none of its URLs is under the folder of this site (%1$s): each URL is requested as it is, so they may all be reported missing. Capture the list with capture-urls, which writes that line, or add a first line such as %2$s with the address of the site the list comes from.', 'devorba' ),
+			$base . '/',
+			'"' . self::HOME_HEADER . 'https://www.example.com"'
+		);
 	}
 
 	/**
@@ -364,6 +396,9 @@ class Verify {
 		);
 		$urls   = array();
 		$queue  = array();
+		// Hidden languages: anonymous requests (the loopbacks) are redirected to the default
+		// language, so their URLs are not requested; the report says why.
+		$hidden = array_map( 'strtolower', array_map( 'strval', HiddenLanguages::codes() ) );
 		foreach ( $languages as $lang ) {
 			$urls[ $lang ] = array(
 				'checked'   => 0,
@@ -372,6 +407,10 @@ class Verify {
 				// Published items of the language when the sample found none (0 otherwise).
 				'unsampled' => 0,
 			);
+			if ( in_array( $lang, $hidden, true ) ) {
+				$urls[ $lang ]['hidden'] = 1;
+				continue;
+			}
 			$sample = self::watch_sql(
 				$errors,
 				static function () use ( $lang ): array {
@@ -399,9 +438,14 @@ class Verify {
 		// URLs of the list given at the start (engine option): a list given but gone is not compared.
 		$given = isset( $state['opts']['compare'] ) ? (int) $state['opts']['compare'] : 0;
 		// Listed paths are relative to the home: requested under this site's home (its folder).
-		$home = (string) get_option( 'home' );
-		$base = self::origin( $home ) . self::home_path( $home );
+		$home    = (string) get_option( 'home' );
+		$base    = self::origin( $home ) . self::home_path( $home );
+		$skipped = array();
 		foreach ( $compare as $key => $path ) {
+			if ( array() !== $hidden && in_array( self::path_language( (string) $key, $languages ), $hidden, true ) ) {
+				$skipped[] = (string) $key;
+				continue;
+			}
 			$queue[] = array(
 				'k' => 'c',
 				'p' => (string) $key,
@@ -438,9 +482,24 @@ class Verify {
 				'extra'          => array(),
 				'extra_count'    => 0,
 				'extra_complete' => false,
+				// Listed URLs under the prefix of a hidden language: not requested.
+				'hidden'         => array_slice( $skipped, 0, self::MAX_LISTED ),
+				'hidden_count'   => count( $skipped ),
 			),
 			'ok'         => false,
 		);
+	}
+
+	/**
+	 * Language of a listed URL key (a path relative to the home): the code of its first segment
+	 * when that is an active language, '' otherwise (the default language, unprefixed).
+	 *
+	 * @param string[] $languages Active codes, lowercase.
+	 */
+	private static function path_language( string $key, array $languages ): string {
+		$segments = explode( '/', ltrim( (string) preg_replace( '/[?#].*$/s', '', $key ), '/' ), 2 );
+		$first    = strtolower( rawurldecode( $segments[0] ) );
+		return '' !== $first && in_array( $first, $languages, true ) ? $first : '';
 	}
 
 	/**
@@ -896,7 +955,9 @@ class Verify {
 			// A list given at the start must have been compared.
 			return empty( $report['given'] );
 		}
-		return $c['checked'] === $c['total'] && $c['total'] >= (int) ( $report['given'] ?? 0 ) && 0 === $c['missing_count'] && 0 === $c['non_200_count'];
+		// URLs skipped because their language is hidden count as compared.
+		$skipped = (int) ( $c['hidden_count'] ?? 0 );
+		return $c['checked'] + $skipped === $c['total'] && $c['total'] >= (int) ( $report['given'] ?? 0 ) && 0 === $c['missing_count'] && 0 === $c['non_200_count'];
 	}
 
 	/**
@@ -1174,6 +1235,7 @@ class Verify {
 				$lines[] = '  ' . sprintf( '%s: %d', $reason, (int) $n );
 			}
 		}
+		$lines = array_merge( $lines, ReportNotes::lines( $steps ) );
 
 		$v = isset( $steps['verify'] ) && is_array( $steps['verify'] ) ? $steps['verify'] : null;
 		if ( null !== $v ) {
@@ -1199,6 +1261,11 @@ class Verify {
 			$lines[] = '';
 			$lines[] = __( 'URLs answering 200 (random sample per language):', 'devorba' );
 			foreach ( (array) $v['urls'] as $lang => $u ) {
+				if ( ! empty( $u['hidden'] ) ) {
+					/* translators: %s: language code. */
+					$lines[] = '  ' . sprintf( __( '%s: hidden language, not requested (visitors are redirected to the default language)', 'devorba' ), $lang );
+					continue;
+				}
 				$lines[] = sprintf( '  %s: %d / %d', $lang, $u['ok'], $u['checked'] );
 				if ( ! empty( $u['unsampled'] ) ) {
 					/* translators: %d: number of published items. */
@@ -1234,9 +1301,16 @@ class Verify {
 				$lines[] = '';
 				/* translators: 1: URLs answering 200, 2: URLs in the list. */
 				$lines[] = sprintf( __( 'URLs captured before the migration: %1$d of %2$d answer 200 without a redirect.', 'devorba' ), $c['ok'], $c['total'] );
-				if ( $c['checked'] < $c['total'] || $c['total'] < (int) ( $v['given'] ?? 0 ) ) {
+				if ( $c['checked'] + (int) ( $c['hidden_count'] ?? 0 ) < $c['total'] || $c['total'] < (int) ( $v['given'] ?? 0 ) ) {
 					/* translators: 1: URLs checked, 2: URLs given. */
 					$lines[] = sprintf( __( 'Only %1$d of the %2$d URLs given were checked.', 'devorba' ), (int) $c['checked'], max( (int) $c['total'], (int) ( $v['given'] ?? 0 ) ) );
+				}
+				if ( ! empty( $c['hidden_count'] ) ) {
+					/* translators: %d: number of URLs. */
+					$lines[] = sprintf( __( 'Skipped, their language is hidden (visitors are redirected to the default language): %d', 'devorba' ), (int) $c['hidden_count'] );
+					foreach ( (array) ( $c['hidden'] ?? array() ) as $path ) {
+						$lines[] = '  ' . self::display_path( (string) $path );
+					}
 				}
 				/* translators: %d: number of URLs. */
 				$lines[] = sprintf( __( 'Missing (404/410): %d', 'devorba' ), $c['missing_count'] );

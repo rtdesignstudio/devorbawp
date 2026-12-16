@@ -125,11 +125,13 @@ class Engine {
 			'updated' => 0,
 			'log'     => array(),
 			'opts'    => array(
-				'batch'       => self::DEFAULT_BATCH,
-				'maintenance' => 0,
+				'batch'              => self::DEFAULT_BATCH,
+				'maintenance'        => 0,
 				// URLs of the list captured before the migration: the verification fails when a
 				// list was given and not compared.
-				'compare'     => 0,
+				'compare'            => 0,
+				// 1: also import the strings of plugins and themes that are not installed.
+				'all_string_domains' => 0,
 			),
 			'error'   => '',
 		);
@@ -153,7 +155,8 @@ class Engine {
 	 * or while the lock is held.
 	 *
 	 * @param array $opts batch (rows per batch), maintenance (0/1), compare_urls (URLs captured
-	 *                    before the migration, checked by the verify step).
+	 *                    before the migration, checked by the verify step), all_string_domains
+	 *                    (0/1: also import the strings of plugins and themes not installed).
 	 * @throws ImportError
 	 */
 	public function start( array $opts ): void {
@@ -235,13 +238,18 @@ class Engine {
 				'step'    => self::STEPS[0],
 				'started' => time(),
 				'opts'    => array(
-					'batch'       => $batch > 0 ? min( $batch, self::MAX_BATCH ) : self::DEFAULT_BATCH,
-					'maintenance' => empty( $opts['maintenance'] ) ? 0 : 1,
-					'compare'     => $compare,
+					'batch'              => $batch > 0 ? min( $batch, self::MAX_BATCH ) : self::DEFAULT_BATCH,
+					'maintenance'        => empty( $opts['maintenance'] ) ? 0 : 1,
+					'compare'            => $compare,
+					'all_string_domains' => empty( $opts['all_string_domains'] ) ? 0 : 1,
 				),
 			)
 		);
-		$state = self::log( $state, __( 'Import started.', 'devorba' ) );
+		$state   = self::log( $state, __( 'Import started.', 'devorba' ) );
+		$warning = Verify::compare_warning( isset( $opts['compare_urls'] ) && is_array( $opts['compare_urls'] ) ? $opts['compare_urls'] : array() );
+		if ( '' !== $warning ) {
+			$state = self::log( $state, $warning );
+		}
 		$this->save( $state );
 		update_option( self::ACTIVE, 1, true );
 		if ( $state['opts']['maintenance'] ) {
@@ -393,7 +401,7 @@ class Engine {
 		try {
 			$this->lock();
 		} catch ( ImportError $e ) {
-			throw new ImportError( 'locked', __( 'An import batch is running (or stopped less than 5 minutes ago): try the cancel again within 5 minutes.', 'devorba' ), $e );
+			throw new ImportError( 'locked', __( 'An import batch is running (or stopped less than 5 minutes ago): try the cancel again in a few minutes (the lock expires after 5 minutes).', 'devorba' ), $e );
 		}
 		try {
 			// Read again under the lock: a batch may have finished the import meanwhile.
@@ -404,6 +412,14 @@ class Engine {
 			if ( ! empty( $state['done'] ) ) {
 				throw new ImportError( 'finished', __( 'The import is finished and cannot be cancelled. Use a reset to import again.', 'devorba' ) );
 			}
+			// The switcher items the import created in menus (also those of a batch whose state
+			// was not saved: they carry the import's marker).
+			SwitcherMenus::remove_created(
+				array_merge(
+					(array) ( $state['report']['switcher']['created'] ?? array() ),
+					SwitcherMenus::marked( (string) (int) ( $state['started'] ?? 0 ) )
+				)
+			);
 			$snapshot = get_option( self::SNAPSHOT, false );
 			if ( is_array( $snapshot ) ) {
 				// Restoring the settings may turn the WooCommerce switch off again (the import turned
@@ -492,7 +508,9 @@ class Engine {
 		if ( empty( $state['shop'] ) ) {
 			self::enable_shop();
 		}
-		update_option( Checks::MIGRATED_OPTION, time() );
+		// Autoloaded explicitly: Compat\Wpml\TermSlugs::active() reads it from the autoloaded
+		// options, and the site's default (wp_default_autoload_value) may say otherwise.
+		update_option( Checks::MIGRATED_OPTION, time(), true );
 		delete_option( self::SNAPSHOT );
 		delete_option( self::ACTIVE );
 		Verify::cleanup();

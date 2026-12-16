@@ -7,6 +7,7 @@ import {
 	ComboboxControl,
 	TextControl,
 	ToggleControl,
+	VisuallyHidden,
 	// Still experimental in @wordpress/components, and present in WordPress 6.5.
 	// eslint-disable-next-line @wordpress/no-unsafe-wp-apis
 	__experimentalConfirmDialog as ConfirmDialog,
@@ -41,6 +42,10 @@ function init( settings ) {
 	return {
 		languages: [ ...settings.languages ],
 		defaultLanguage: settings.default_language,
+		// In the order of the languages, as the switches keep it: the same set compares equal.
+		hidden: settings.languages.filter( ( code ) =>
+			( settings.hidden_languages || [] ).includes( code )
+		),
 		prefixDefault: settings.url && settings.url.prefix_default ? 1 : 0,
 		names: asMap( settings.language_names ),
 		displayNames,
@@ -68,6 +73,8 @@ function withCleared( saved, current ) {
  * POST /settings/languages. The server merges language_names and language_display_names
  * (SettingsCatalog::apply()): a name sent empty is removed, a name not sent is kept. The full
  * maps go back, names of languages that are not active included, with the cleared names empty.
+ * hidden_languages replaces the saved list: never the default language nor a removed one
+ * (the server drops them too), in the order of the languages.
  *
  * @param {Object} draft    Draft.
  * @param {Object} settings Saved settings.
@@ -87,6 +94,10 @@ function payload( draft, settings ) {
 	return {
 		languages: draft.languages,
 		default_language: draft.defaultLanguage,
+		hidden_languages: draft.languages.filter(
+			( code ) =>
+				code !== draft.defaultLanguage && draft.hidden.includes( code )
+		),
 		confirm_default: draft.defaultLanguage !== settings.default_language,
 		url: { prefix_default: draft.prefixDefault },
 		language_names: withCleared( settings.language_names, draft.names ),
@@ -365,6 +376,46 @@ function LanguageRow( {
 						} )
 					}
 				/>
+				{ ! isDefault && (
+					<ToggleControl
+						__nextHasNoMarginBottom
+						label={
+							<>
+								<span aria-hidden="true">
+									{ __( 'Hidden from visitors', 'devorba' ) }
+								</span>
+								<VisuallyHidden>
+									{ sprintf(
+										/* translators: %s: a language name. */
+										__(
+											'Hidden from visitors: %s',
+											'devorba'
+										),
+										name
+									) }
+								</VisuallyHidden>
+							</>
+						}
+						help={ __(
+							'Only editors see it on the site; visitors are sent to the default language. Left out of the switcher, sitemaps and hreflang.',
+							'devorba'
+						) }
+						checked={ draft.hidden.includes( code ) }
+						onChange={ ( on ) =>
+							setDraft( ( current ) => ( {
+								...current,
+								// In the order of the languages: switching a language off
+								// and on again gives the saved list back (no false
+								// "unsaved changes").
+								hidden: current.languages.filter( ( other ) =>
+									other === code
+										? on
+										: current.hidden.includes( other )
+								),
+							} ) )
+						}
+					/>
+				) }
 				<Button
 					variant="link"
 					aria-expanded={ open }
@@ -658,9 +709,13 @@ function Edit( { draft, setDraft, catalog } ) {
 				onConfirm={ () => {
 					// Its "Make default" button is gone: focus the row's handle.
 					focusAfterMove.current = askDefault;
+					// The default language is never hidden.
 					setDraft( ( current ) => ( {
 						...current,
 						defaultLanguage: askDefault,
+						hidden: current.hidden.filter(
+							( other ) => other !== askDefault
+						),
 					} ) );
 					setAskDefault( null );
 				} }
