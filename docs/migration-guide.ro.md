@@ -161,7 +161,11 @@ ecranul din admin. Rulează în loturi, în ordinea aceasta:
    switcher”) devin elemente de selector DeVorbaWP (un link custom spre `#devorba-switcher`) în
    fiecare dintre acele meniuri și în traducerile lor, primul sau ultimul, cum le punea WPML;
    primul meniu cu selector decide cum arată selectorul (drapele, nume, limba curentă, listă sau
-   dropdown). Elementele de selector WPML deja salvate într-un meniu merg așa cum sunt. Celelalte
+   dropdown). Elementele de selector WPML deja salvate într-un meniu merg așa cum sunt. Cu
+   compatibilitatea WPML pornită, pe un site migrat limbile acestor selectoare păstrează clasele
+   selectorului de meniu WPML (`wpml-ls-item`, `wpml-ls-menu-item`, `wpml-ls-item-{cod}`,
+   `wpml-ls-current-language`, `wpml-ls-first-item`, `wpml-ls-last-item`), așa că CSS-ul temei
+   scris pentru ele (un submeniu arătat la hover, de exemplu) merge în continuare. Celelalte
    locuri unde WPML arăta un selector (zone de widgeturi, footer-ul, linkurile spre traducerile
    articolului, widgeturile de limbă WPML, shortcode-uri în articole, blocurile de selector WPML
    din articole, șabloane și meniurile de navigare) nu pot fi convertite:
@@ -392,6 +396,9 @@ la fel, iar importul păstrează setarea WPML:
   din sitemap-ul WordPress (`/wp-sitemap.xml`);
 - utilizatorii logați care pot edita articole îi deschid în continuare paginile, cu
   `noindex, nofollow` și o etichetă în bara de admin, ca să pregătească limba înainte s-o arate.
+  `noindex, nofollow` e pus în meta robots, într-un header HTTP `X-Robots-Tag` și în filtrele
+  robots ale All in One SEO, Yoast SEO și Rank Math: un plugin SEO care înlocuiește meta robots
+  (All in One SEO scoate filtrele `wp_robots` ale WordPress) nu-l pierde.
 
 O schimbi pe rândul limbii din **DeVorbaWP → Setări → Limbi** („Ascunsă pentru vizitatori”) sau cu
 `wp devorba language hide <cod>` și `wp devorba language show <cod>` (`wp devorba language list`
@@ -412,6 +419,15 @@ Limite:
 temă încercată o dată). Importul omite textele al căror domeniu de text nu se potrivește cu niciun
 plugin sau temă instalată pe site (activă sau nu, inclusiv pluginurile must-use): motivul
 `missing_domain`. Rularea de probă și raportul listează fiecare domeniu omis, cu numărul lui.
+
+Un domeniu folosit de codul temei active (și al temei părinte) sau al unui plugin activ (inclusiv
+cele active în rețea și must-use) contează ca instalat, chiar dacă nu se potrivește cu niciun
+folder sau antet Text Domain: temele apelează des `__( 'Text', 'tema_mea_veche' )` cu un domeniu
+al lor. Importul caută domeniul scris literal în apelurile funcțiilor de traducere WordPress
+(`__()`, `_e()`, `_x()`, `_ex()`, `_n()`, `_nx()`, `_n_noop()`, `_nx_noop()`, `esc_html__()`,
+`esc_html_e()`, `esc_html_x()`, `esc_attr__()`, `esc_attr_e()`, `esc_attr_x()`, `translate()`);
+folderele `vendor` și `node_modules` și fișierele PHP de peste 1 MB nu sunt citite. Un domeniu
+construit la rulare (o variabilă sau o constantă) nu e văzut: verifică lista, ca mai jos.
 
 Pot fi omise doar domeniile de tip slug (litere mici, cifre, `_` și `-`). Contextele custom ale
 API-ului de texte WPML, de exemplu `Theme Options` sau `Footer`, se importă mereu: codul de pe

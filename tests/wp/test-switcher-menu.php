@@ -452,3 +452,74 @@ function test_switcher_menu_short_names() {
 	$ro   = devorba_sm_li( $html, 'ro' );
 	devorba_assert( false !== strpos( $ro, '>Ro</span>' ) && false !== strpos( $ro, 'aria-label="Ro – Română"' ) && false !== strpos( $ro, 'title="Română"' ) && false !== strpos( $ro, ' lang="ro"' ), 'navigation: Ro, named Română: ' . $ro );
 }
+
+/* ------------------------------------------------ Pilot fix: WPML classes on migrated sites */
+
+/**
+ * The class attribute of the <li> whose link has hreflang $code.
+ */
+function devorba_sm_classes( string $html, string $code ): array {
+	$li = devorba_sm_li( $html, $code );
+	return 1 === preg_match( '#^<li[^>]*class="([^"]*)"#', $li, $m ) ? preg_split( '/\s+/', trim( $m[1] ) ) : array();
+}
+
+function devorba_sm_wpml_classes( array $classes ): array {
+	return array_values( preg_grep( '/^wpml-ls-/', $classes ) );
+}
+
+function test_switcher_menu_wpml_classes_on_migrated_site() {
+	devorba_switcher_fixture();
+	devorba_test_settings( array( 'switcher_layout' => 'dropdown', 'compat_wpml' => 1 ) );
+	update_option( \DeVorba\Import\Checks::MIGRATED_OPTION, time(), true );
+	$menu = devorba_sm_menu();
+	devorba_test_go( home_url_raw( '/en/about/' ) );
+	$html = devorba_sm_render( $menu );
+	devorba_assert_eq( devorba_sm_wpml_classes( devorba_sm_classes( $html, 'en' ) ), array( 'wpml-ls-item', 'wpml-ls-menu-item', 'wpml-ls-item-en', 'wpml-ls-current-language', 'wpml-ls-first-item' ), 'the switcher item (current language) gets the WPML classes: ' . $html );
+	devorba_assert_eq( devorba_sm_wpml_classes( devorba_sm_classes( $html, 'ro' ) ), array( 'wpml-ls-item', 'wpml-ls-menu-item', 'wpml-ls-item-ro' ), 'a sub-item' );
+	devorba_assert_eq( devorba_sm_wpml_classes( devorba_sm_classes( $html, 'ru' ) ), array( 'wpml-ls-item', 'wpml-ls-menu-item', 'wpml-ls-item-ru', 'wpml-ls-last-item' ), 'the last sub-item' );
+	devorba_assert( in_array( 'devorba-menu-language-en', devorba_sm_classes( $html, 'en' ), true ) && in_array( 'menu-item-has-children', devorba_sm_classes( $html, 'en' ), true ), 'the DeVorbaWP classes stay' );
+
+	devorba_test_settings( array( 'switcher_layout' => 'list' ) );
+	devorba_test_go( home_url_raw( '/en/about/' ) );
+	$html = devorba_sm_render( $menu );
+	devorba_assert( in_array( 'wpml-ls-first-item', devorba_sm_classes( $html, 'ro' ), true ) && in_array( 'wpml-ls-last-item', devorba_sm_classes( $html, 'ru' ), true ), 'list: first and last in their order' );
+	devorba_assert( in_array( 'wpml-ls-current-language', devorba_sm_classes( $html, 'en' ), true ) && ! in_array( 'wpml-ls-current-language', devorba_sm_classes( $html, 'ro' ), true ), 'list: only the current language marked' );
+}
+
+function test_switcher_menu_wpml_classes_on_converted_item() {
+	devorba_switcher_fixture();
+	devorba_test_settings( array( 'compat_wpml' => 1 ) );
+	delete_option( \DeVorba\Import\Checks::MIGRATED_OPTION );
+	$menu = devorba_sm_menu();
+	foreach ( wp_get_nav_menu_items( $menu ) as $item ) {
+		if ( SwitcherMenu::URL === $item->url ) {
+			update_post_meta( (int) $item->ID, \DeVorba\Import\SwitcherMenus::MARK, (string) time() );
+		}
+	}
+	devorba_test_go( home_url_raw( '/en/about/' ) );
+	$html = devorba_sm_render( $menu );
+	devorba_assert( in_array( 'wpml-ls-item-ro', devorba_sm_classes( $html, 'ro' ), true ), 'an item the import created gets the WPML classes before the import ends' );
+	devorba_test_settings( array( 'compat_wpml' => 0 ) );
+	devorba_test_go( home_url_raw( '/en/about/' ) );
+	devorba_assert( false === strpos( devorba_sm_render( $menu ), 'wpml-ls-' ), 'not with the WPML compatibility off' );
+}
+
+function test_switcher_menu_markup_unchanged_on_new_site() {
+	devorba_switcher_fixture();
+	delete_option( \DeVorba\Import\Checks::MIGRATED_OPTION );
+	$menu = devorba_sm_menu();
+	foreach ( array( 'dropdown', 'list' ) as $layout ) {
+		devorba_test_settings( array( 'switcher_layout' => $layout, 'compat_wpml' => 0 ) );
+		devorba_test_go( home_url_raw( '/en/about/' ) );
+		$off = devorba_sm_render( $menu );
+		devorba_test_settings( array( 'compat_wpml' => 1 ) );
+		devorba_test_go( home_url_raw( '/en/about/' ) );
+		$on = devorba_sm_render( $menu );
+		devorba_assert( false === strpos( $on, 'wpml-ls-' ), "no WPML classes on a site never migrated ($layout)" );
+		// wp_nav_menu() makes the ids it already printed unique: they are left out.
+		$ids = static function ( string $html ): string {
+			return (string) preg_replace( '/ id="[^"]*"/', '', $html );
+		};
+		devorba_assert_eq( $ids( $on ), $ids( $off ), "the same markup with the WPML compatibility on or off ($layout)" );
+	}
+}

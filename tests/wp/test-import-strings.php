@@ -513,3 +513,172 @@ function test_cleanup_warns_about_skipped_strings() {
 	update_option( Engine::REPORT, array( 'steps' => array( 'strings' => array( 'strings' => 4 ) ) ), false );
 	devorba_assert( false === strpos( implode( "\n", \DeVorba\Import\Cleanup::description() ), 'skipped' ), 'no warning when nothing was skipped' );
 }
+
+/* ------------------------------------------------ Pilot fix: text domains used in the active code */
+
+/**
+ * Write $files ([ relative path => contents ]) under $dir.
+ */
+function devorba_imps_write_tree( string $dir, array $files ): void {
+	foreach ( $files as $path => $contents ) {
+		$file = $dir . '/' . $path;
+		if ( ! is_dir( dirname( $file ) ) ) {
+			mkdir( dirname( $file ), 0777, true );
+		}
+		file_put_contents( $file, $contents );
+	}
+}
+
+function devorba_imps_remove_tree( string $dir ): void {
+	if ( ! is_dir( $dir ) ) {
+		return;
+	}
+	$it = new RecursiveIteratorIterator( new RecursiveDirectoryIterator( $dir, FilesystemIterator::SKIP_DOTS ), RecursiveIteratorIterator::CHILD_FIRST );
+	foreach ( $it as $item ) {
+		$item->isDir() ? rmdir( (string) $item ) : unlink( (string) $item );
+	}
+	rmdir( $dir );
+}
+
+/**
+ * Run $fn with a made-up active theme whose code uses text domains unlike its folder and header.
+ */
+function devorba_imps_with_fixture_theme( callable $fn ): void {
+	$slug  = 'devorba-acme-theme';
+	$dir   = get_theme_root() . '/' . $slug;
+	$theme = static function () use ( $slug ) {
+		return $slug;
+	};
+	devorba_imps_write_tree(
+		$dir,
+		array(
+			'style.css'                 => "/*\nTheme Name: Acme test\nText Domain: acme-theme-header\n*/\n",
+			'functions.php'             => "<?php\n__( 'Select the activity', 'acme-found' );\nesc_html_e( \"Donate\", \"acme_fund\" );\necho _x( 'Post', 'noun', 'acme_pl' );\nprintf( _n( '%d item', '%d items', \$n, 'acme-fnd', ), \$n );\n\$o->__( 'Method', 'acme-method' );\n__( 'only-text-acme' );\n__( 'Dynamic', \$domain );\n__( 'Concat', 'acme-' . 'cat' );\n",
+			'inc/parts/footer.php'      => "<?php echo \\esc_attr__( 'Footer', 'acme-deep' ); ?>\n<p><?php _e( 'Inline', 'acme-inline' ); ?></p>\n",
+			'node_modules/pkg/x.php'    => "<?php __( 'Node', 'acme-node' );\n",
+			'vendor/lib/y.php'          => "<?php __( 'Vendor', 'acme-vendor' );\n",
+			'big.php'                   => "<?php __( 'Big', 'acme-big' );\n/*" . str_repeat( 'x', 1100000 ) . "*/\n",
+		)
+	);
+	add_filter( 'stylesheet', $theme );
+	add_filter( 'template', $theme );
+	StringDomains::reset();
+	try {
+		$fn();
+	} finally {
+		remove_filter( 'stylesheet', $theme );
+		remove_filter( 'template', $theme );
+		StringDomains::reset();
+		devorba_imps_remove_tree( $dir );
+	}
+}
+
+function test_active_theme_code_domains_imported() {
+	devorba_imps_with_fixture_theme(
+		static function () {
+			devorba_imps_site();
+			Seed::string( 'acme-found', 'Select the activity', 'Selectează activitatea', array( 'en' => 'Select the activity' ) );
+			Seed::string( 'acme_fund', 'Donate', 'Donează', array( 'en' => 'Donate' ) );
+			Seed::string( 'acme-nowhere', 'x', 'X RO', array( 'en' => 'X EN' ) );
+			$state = devorba_imps_run();
+			$domains = devorba_imps_domains();
+			sort( $domains );
+			devorba_assert_eq( $domains, array( 'acme-found', 'acme_fund' ), 'the domains used by the active theme code are imported' );
+			devorba_assert_eq( $state['report']['strings']['missing_domains'] ?? null, array( 'acme-nowhere' => 1 ), 'a domain used nowhere is still skipped' );
+			devorba_assert_eq( Store::map( 'en' )['acme-found']['']['Select the activity'] ?? null, 'Select the activity', 'and translated' );
+		}
+	);
+}
+
+function test_code_domain_scan_rules() {
+	devorba_imps_with_fixture_theme(
+		static function () {
+			$candidates = array( 'acme-found', 'acme_fund', 'acme_pl', 'acme-fnd', 'acme-deep', 'acme-inline', 'acme-method', 'only-text-acme', 'acme-cat', 'acme-node', 'acme-vendor', 'acme-big', 'acme-nowhere' );
+			devorba_assert_eq(
+				StringDomains::missing( $candidates ),
+				array( 'acme-method', 'only-text-acme', 'acme-cat', 'acme-node', 'acme-vendor', 'acme-big', 'acme-nowhere' ),
+				'gettext domain literals count (subfolders, double quotes, trailing comma, namespaced call); methods, text arguments, expressions, node_modules, vendor and files over 1 MB do not'
+			);
+			$present = StringDomains::present( array( 'acme-found' ) );
+			devorba_assert( isset( $present['acme-found'], $present['acme-deep'] ), 'every domain of a scanned file counts as present' );
+			devorba_assert( ! isset( StringDomains::present()['acme-found'] ), 'without candidates, no code is scanned' );
+		}
+	);
+}
+
+function test_code_domains_of_mu_plugin_present() {
+	$dir     = WPMU_PLUGIN_DIR;
+	$created = ! is_dir( $dir );
+	try {
+		if ( $created ) {
+			mkdir( $dir );
+		}
+		devorba_imps_write_tree(
+			$dir,
+			array(
+				'devorba-acme-loader.php'        => "<?php\n__( 'Loader', 'acme-mu-root' );\n",
+				'devorba-acme-sub/main.php'      => "<?php\n/**\n * Plugin Name: Acme sub\n */\n",
+				'devorba-acme-sub/inc/texts.php' => "<?php\n_e( 'Sub', 'acme-mu-sub' );\n",
+			)
+		);
+		StringDomains::reset();
+		devorba_assert_eq( StringDomains::missing( array( 'acme-mu-root', 'acme-mu-sub', 'acme-mu-none' ) ), array( 'acme-mu-none' ), 'domains used by must-use plugin code (root and one folder down) are present' );
+	} finally {
+		@unlink( $dir . '/devorba-acme-loader.php' );
+		devorba_imps_remove_tree( $dir . '/devorba-acme-sub' );
+		if ( $created ) {
+			@rmdir( $dir );
+		}
+		StringDomains::reset();
+	}
+}
+
+/* ------------------------------------------------ Review minors: a new run reads the code again */
+
+function test_new_run_reads_the_code_again() {
+	devorba_imps_with_fixture_theme(
+		static function () {
+			$file = get_theme_root() . '/devorba-acme-theme/inc/later.php';
+			devorba_assert_eq( StringDomains::missing( array( 'acme-later' ) ), array( 'acme-later' ), 'not used yet' );
+			devorba_assert( false !== get_transient( StringDomains::CACHE ), 'the lookup is cached across requests' );
+			file_put_contents( $file, "<?php\n__( 'Later', 'acme-later' );\n" );
+			devorba_assert_eq( StringDomains::missing( array( 'acme-later' ) ), array( 'acme-later' ), 'within a run the cache is kept' );
+
+			Seed::site( array( 'ro', 'en' ) );
+			devorba_test_langs( array( 'ro', 'en' ) );
+			Seed::string( 'acme-later', 'Later', 'Mai tarziu', array( 'en' => 'Later' ) );
+			$analysis = Analysis::run();
+			devorba_assert( ! isset( $analysis['missing_domains']['acme-later'] ), 'a new analysis or dry run reads the code again' );
+
+			set_transient( StringDomains::CACHE, array( 'stale' ), HOUR_IN_SECONDS );
+			( new Engine() )->start( array() );
+			devorba_assert_eq( get_transient( StringDomains::CACHE ), false, 'an import start forgets the cache' );
+			set_transient( StringDomains::CACHE, array( 'stale' ), HOUR_IN_SECONDS );
+			( new Engine() )->cancel();
+			( new Engine() )->reset( true );
+			devorba_assert_eq( get_transient( StringDomains::CACHE ), false, 'a reset forgets the cache' );
+		}
+	);
+}
+
+function test_code_scan_skips_only_an_unreadable_folder() {
+	devorba_imps_with_fixture_theme(
+		static function () {
+			$root = get_theme_root() . '/devorba-acme-theme';
+			devorba_imps_write_tree(
+				$root,
+				array(
+					'a-locked/x.php' => "<?php __( 'Locked', 'acme-locked' );\n",
+					'b-open/y.php'   => "<?php __( 'Open', 'acme-open-b' );\n",
+					'z-open/z.php'   => "<?php __( 'Open', 'acme-open-z' );\n",
+				)
+			);
+			chmod( $root . '/a-locked', 0000 );
+			try {
+				devorba_assert_eq( StringDomains::missing( array( 'acme-open-b', 'acme-open-z', 'acme-found', 'acme-deep' ) ), array(), 'the other folders of the theme are still read' );
+			} finally {
+				chmod( $root . '/a-locked', 0755 );
+			}
+		}
+	);
+}

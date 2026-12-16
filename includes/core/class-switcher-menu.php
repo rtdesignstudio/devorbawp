@@ -9,6 +9,11 @@
  * - dropdown: the current language, with the others as its submenu.
  * Each language links to the translation of the current page (Switcher::items()).
  *
+ * On a site migrated from WPML (or for an item the import created), with the WPML compatibility
+ * on, the language items also get the classes of WPML's menu switcher (wpml-ls-item,
+ * wpml-ls-menu-item, wpml-ls-item-{code}, wpml-ls-current-language, wpml-ls-first-item,
+ * wpml-ls-last-item), so the theme's CSS for them keeps working. Other sites: unchanged.
+ *
  * @package DeVorba
  */
 
@@ -29,6 +34,12 @@ class SwitcherMenu {
 	 * import class.
 	 */
 	const WPML_ITEM_TYPE = 'wpml_ls_menu_item';
+
+	/**
+	 * Post meta of the switcher items the WPML import created (Import\SwitcherMenus::MARK). Here,
+	 * not in the import, so a front request needs no import class.
+	 */
+	const IMPORT_MARK = '_devorba_import_switcher';
 
 	/**
 	 * Switcher entries of this request, by request key (see entries()).
@@ -218,7 +229,43 @@ class SwitcherMenu {
 		if ( null !== $parent && count( $out ) > 1 ) {
 			$parent->classes[] = 'menu-item-has-children';
 		}
+		if ( array() !== $out && self::wants_wpml_classes( $item ) ) {
+			$last = count( $out ) - 1;
+			foreach ( $out as $i => $copy ) {
+				$copy->classes[] = 'wpml-ls-item';
+				$copy->classes[] = 'wpml-ls-menu-item';
+				$copy->classes[] = 'wpml-ls-item-' . $copy->devorba_language;
+				if ( $copy->current ) {
+					$copy->classes[] = 'wpml-ls-current-language';
+				}
+				if ( 0 === $i ) {
+					$copy->classes[] = 'wpml-ls-first-item';
+				}
+				if ( $last === $i ) {
+					$copy->classes[] = 'wpml-ls-last-item';
+				}
+			}
+		}
 		return $out;
+	}
+
+	/**
+	 * Whether the language items of $item get WPML's menu switcher classes: the WPML compatibility
+	 * is on, and the site was migrated from WPML or the item comes from WPML (saved by WPML, or
+	 * created by the import). Read only for a menu with a switcher item; the migration marker is
+	 * autoloaded (no query).
+	 *
+	 * @param object $item The switcher item.
+	 */
+	private static function wants_wpml_classes( $item ): bool {
+		if ( ! \DeVorba\Compat\Wpml\Module::enabled() ) {
+			return false;
+		}
+		if ( isset( wp_load_alloptions()[ \DeVorba\Import\Checks::MIGRATED_OPTION ] ) || ( isset( $item->type ) && self::WPML_ITEM_TYPE === $item->type ) ) {
+			return true;
+		}
+		$id = isset( $item->db_id ) ? (int) $item->db_id : ( isset( $item->ID ) ? (int) $item->ID : 0 );
+		return $id > 0 && '' !== (string) get_post_meta( $id, self::IMPORT_MARK, true );
 	}
 
 	/**

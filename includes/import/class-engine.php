@@ -208,6 +208,8 @@ class Engine {
 	 * migrated without its DeVorba data (the deletion of the WPML data needs the marker).
 	 */
 	private function begin( array $opts, bool $restart ): void {
+		// The strings step reads the active code afresh (kept for the rest of this run).
+		StringDomains::reset();
 		// The compare list first: a list the database refuses stops the start before it writes
 		// anything else (never an import that silently skips the comparison).
 		Verify::cleanup();
@@ -559,6 +561,7 @@ class Engine {
 			if ( '' !== $state['step'] && empty( $state['done'] ) ) {
 				throw new ImportError( 'running', __( 'An import is in progress. Cancel it instead.', 'devorba' ) );
 			}
+			StringDomains::reset();
 			delete_option( Checks::MIGRATED_OPTION );
 			delete_option( self::SNAPSHOT );
 			delete_option( self::STATE );

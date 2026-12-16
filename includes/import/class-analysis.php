@@ -44,6 +44,8 @@ class Analysis {
 	 *   icl_translations that are neither posts nor terms, e.g. comments and string packages).
 	 */
 	public static function run(): array {
+		// A new analysis (or dry run) reads the active code again: it may have changed since.
+		StringDomains::reset();
 		$source = new Source();
 		$out    = array(
 			'links'             => array(),

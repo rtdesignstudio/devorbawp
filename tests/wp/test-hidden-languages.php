@@ -18,6 +18,10 @@ function devorba_hl_unhook(): void {
 	remove_filter( 'wp_sitemaps_posts_query_args', array( $c, 'exclude_from_sitemap' ), 20 );
 	remove_filter( 'wp_sitemaps_taxonomies_query_args', array( $c, 'exclude_from_sitemap' ), 20 );
 	remove_filter( 'wp_robots', array( $c, 'robots' ) );
+	remove_filter( 'wp_headers', array( $c, 'headers' ) );
+	remove_filter( 'aioseo_robots_meta', array( $c, 'aioseo_robots' ) );
+	remove_filter( 'wpseo_robots', array( $c, 'yoast_robots' ) );
+	remove_filter( 'rank_math/frontend/robots', array( $c, 'rank_math_robots' ) );
 	remove_action( 'admin_bar_menu', array( $c, 'admin_bar' ), 100 );
 	remove_action( 'wp_footer', array( $c, 'badge' ) );
 }
@@ -98,6 +102,8 @@ function test_no_hidden_languages_registers_no_hooks() {
 	devorba_assert_eq( has_action( 'template_redirect', array( HiddenLanguages::class, 'redirect' ) ), false, 'no redirect hook' );
 	devorba_assert_eq( has_filter( 'devorba/hreflang_links', array( HiddenLanguages::class, 'filter_hreflang' ) ), false, 'no hreflang hook' );
 	devorba_assert_eq( has_filter( 'wp_robots', array( HiddenLanguages::class, 'robots' ) ), false, 'no robots hook' );
+	devorba_assert_eq( has_filter( 'wp_headers', array( HiddenLanguages::class, 'headers' ) ), false, 'no headers hook' );
+	devorba_assert_eq( has_filter( 'wpseo_robots', array( HiddenLanguages::class, 'yoast_robots' ) ), false, 'no SEO plugin hook' );
 	devorba_assert_eq( HiddenLanguages::codes(), array(), 'no hidden codes' );
 }
 
@@ -391,4 +397,64 @@ function test_cli_refuses_default_and_unknown() {
 		devorba_assert_eq( $r['status'], 'error', 'refused: ' . implode( ' ', $call ) );
 	}
 	devorba_assert_eq( Settings::get(), $before, 'settings unchanged' );
+}
+
+/* ------------------------------------------------ Pilot fix: noindex when an SEO plugin drops wp_robots */
+
+/**
+ * The headers WordPress would send for the current request (WP::send_headers() filters them).
+ */
+function devorba_hl_headers(): array {
+	return (array) apply_filters( 'wp_headers', array(), $GLOBALS['wp'] );
+}
+
+function test_hidden_language_sends_noindex_header() {
+	devorba_hl_fixture();
+	devorba_hl_editor();
+	devorba_test_go( home_url_raw( '/ru/o-nas-hl/' ) );
+	devorba_assert( ! HiddenLanguages::should_redirect(), 'an editor stays on the hidden language' );
+	devorba_assert_eq( devorba_hl_headers()['X-Robots-Tag'] ?? null, 'noindex, nofollow', 'X-Robots-Tag on a hidden-language page' );
+	devorba_test_go( home_url_raw( '/ru/' ) );
+	devorba_assert_eq( devorba_hl_headers()['X-Robots-Tag'] ?? null, 'noindex, nofollow', 'X-Robots-Tag on the hidden-language home' );
+	devorba_test_go( home_url_raw( '/en/about-hl/' ) );
+	devorba_assert( ! isset( devorba_hl_headers()['X-Robots-Tag'] ), 'no X-Robots-Tag on a visible language' );
+	devorba_test_go( home_url_raw( '/despre-hl/' ) );
+	devorba_assert( ! isset( devorba_hl_headers()['X-Robots-Tag'] ), 'no X-Robots-Tag on the default language' );
+	devorba_hl_unhook();
+}
+
+function test_noindex_header_survives_removed_wp_robots() {
+	global $wp_filter;
+	devorba_hl_fixture();
+	devorba_hl_editor();
+	$saved = isset( $wp_filter['wp_robots'] ) ? clone $wp_filter['wp_robots'] : null;
+	// What AIOSEO does on every front request.
+	remove_all_filters( 'wp_robots' );
+	try {
+		devorba_test_go( home_url_raw( '/ru/o-nas-hl/' ) );
+		devorba_assert_eq( apply_filters( 'wp_robots', array() ), array(), 'wp_robots no longer adds noindex' );
+		devorba_assert_eq( devorba_hl_headers()['X-Robots-Tag'] ?? null, 'noindex, nofollow', 'the header still says noindex' );
+	} finally {
+		if ( null !== $saved ) {
+			$wp_filter['wp_robots'] = $saved;
+		}
+	}
+	devorba_hl_unhook();
+}
+
+function test_seo_plugin_robots_filters_get_noindex() {
+	devorba_hl_fixture();
+	devorba_hl_editor();
+	devorba_test_go( home_url_raw( '/ru/o-nas-hl/' ) );
+	$aioseo = apply_filters( 'aioseo_robots_meta', array( 'max-snippet' => 'max-snippet:-1' ) );
+	devorba_assert( 'noindex' === ( $aioseo['noindex'] ?? '' ) && 'nofollow' === ( $aioseo['nofollow'] ?? '' ), 'AIOSEO robots meta gets noindex, nofollow' );
+	devorba_assert_eq( $aioseo['max-snippet'] ?? '', 'max-snippet:-1', 'AIOSEO keeps its other directives' );
+	devorba_assert_eq( apply_filters( 'wpseo_robots', 'index, follow, max-snippet:-1' ), 'noindex, nofollow', 'Yoast robots string' );
+	$rank = apply_filters( 'rank_math/frontend/robots', array( 'index' => 'index', 'follow' => 'follow', 'max-snippet' => 'max-snippet:-1' ) );
+	devorba_assert( 'noindex' === ( $rank['index'] ?? '' ) && 'nofollow' === ( $rank['follow'] ?? '' ), 'Rank Math robots array' );
+
+	devorba_test_go( home_url_raw( '/en/about-hl/' ) );
+	devorba_assert_eq( apply_filters( 'wpseo_robots', 'index, follow' ), 'index, follow', 'Yoast untouched on a visible language' );
+	devorba_assert_eq( apply_filters( 'aioseo_robots_meta', array( 'noindex' => '' ) ), array( 'noindex' => '' ), 'AIOSEO untouched on a visible language' );
+	devorba_hl_unhook();
 }

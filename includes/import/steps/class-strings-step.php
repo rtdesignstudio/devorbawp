@@ -93,7 +93,7 @@ class StringsStep {
 		}
 		if ( $rows ) {
 			// Once per batch; with all_string_domains every domain counts as present.
-			$present = empty( $state['opts']['all_string_domains'] ) ? StringDomains::present() : null;
+			$present = empty( $state['opts']['all_string_domains'] ) ? StringDomains::present( array_unique( array_map( 'strval', array_column( $rows, 'context' ) ) ) ) : null;
 			$result  = self::import_rows( $rows, $present );
 			$report['strings']      += $result['strings'];
 			$report['translations'] += $result['translations'];

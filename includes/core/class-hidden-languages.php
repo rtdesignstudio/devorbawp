@@ -6,6 +6,10 @@
  * of the core sitemaps (for everyone), and its pages carry noindex. Logged-in users who can edit
  * posts see it normally, with a label saying it is hidden.
  *
+ * The noindex is sent three ways, because SEO plugins replace core's robots meta (AIOSEO even
+ * removes every wp_robots callback): the wp_robots filter, an X-Robots-Tag HTTP header (through
+ * wp_headers, which no SEO plugin owns), and the robots filters of AIOSEO, Yoast and Rank Math.
+ *
  * Nothing is registered while no language is hidden.
  *
  * @package DeVorba
@@ -23,6 +27,11 @@ class HiddenLanguages {
 	const NODE = 'devorba-hidden-language';
 
 	/**
+	 * The robots directives of a hidden-language page (as the wp_robots filter sets them).
+	 */
+	const ROBOTS = 'noindex, nofollow';
+
+	/**
 	 * Register the hooks, only when at least one language is hidden. Idempotent (WordPress does not
 	 * add an identical callback twice).
 	 */
@@ -36,6 +45,11 @@ class HiddenLanguages {
 		add_filter( 'wp_sitemaps_posts_query_args', array( __CLASS__, 'exclude_from_sitemap' ), 20 );
 		add_filter( 'wp_sitemaps_taxonomies_query_args', array( __CLASS__, 'exclude_from_sitemap' ), 20 );
 		add_filter( 'wp_robots', array( __CLASS__, 'robots' ) );
+		add_filter( 'wp_headers', array( __CLASS__, 'headers' ) );
+		// Hooks that only exist when the SEO plugin is active: registering them costs nothing otherwise.
+		add_filter( 'aioseo_robots_meta', array( __CLASS__, 'aioseo_robots' ) );
+		add_filter( 'wpseo_robots', array( __CLASS__, 'yoast_robots' ) );
+		add_filter( 'rank_math/frontend/robots', array( __CLASS__, 'rank_math_robots' ) );
 		add_action( 'admin_bar_menu', array( __CLASS__, 'admin_bar' ), 100 );
 		add_action( 'wp_footer', array( __CLASS__, 'badge' ) );
 	}
@@ -168,6 +182,59 @@ class HiddenLanguages {
 		if ( self::current_is_hidden() ) {
 			$robots['noindex']  = true;
 			$robots['nofollow'] = true;
+		}
+		return $robots;
+	}
+
+	/**
+	 * wp_headers (WP::send_headers(), before any output): X-Robots-Tag on a hidden-language
+	 * request, whatever an SEO plugin does to the robots meta.
+	 *
+	 * @param mixed $headers
+	 * @return mixed
+	 */
+	public static function headers( $headers ) {
+		if ( is_array( $headers ) && self::current_is_hidden() ) {
+			$headers['X-Robots-Tag'] = self::ROBOTS;
+		}
+		return $headers;
+	}
+
+	/**
+	 * aioseo_robots_meta: AIOSEO's directives, keyed by name (an empty value is left out).
+	 *
+	 * @param mixed $attributes
+	 * @return mixed
+	 */
+	public static function aioseo_robots( $attributes ) {
+		if ( is_array( $attributes ) && self::current_is_hidden() ) {
+			unset( $attributes['index'], $attributes['follow'] );
+			$attributes['noindex']  = 'noindex';
+			$attributes['nofollow'] = 'nofollow';
+		}
+		return $attributes;
+	}
+
+	/**
+	 * wpseo_robots: Yoast's robots meta content, as one string.
+	 *
+	 * @param mixed $robots
+	 * @return mixed
+	 */
+	public static function yoast_robots( $robots ) {
+		return self::current_is_hidden() ? self::ROBOTS : $robots;
+	}
+
+	/**
+	 * rank_math/frontend/robots: Rank Math's directives (index => index|noindex, follow => follow|nofollow).
+	 *
+	 * @param mixed $robots
+	 * @return mixed
+	 */
+	public static function rank_math_robots( $robots ) {
+		if ( is_array( $robots ) && self::current_is_hidden() ) {
+			$robots['index']  = 'noindex';
+			$robots['follow'] = 'nofollow';
 		}
 		return $robots;
 	}

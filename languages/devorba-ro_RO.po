@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: DeVorbaWP\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/RTranslate\n"
-"POT-Creation-Date: 2026-12-16T10:45:47+00:00\n"
+"POT-Creation-Date: 2026-12-16T12:11:07+00:00\n"
 "PO-Revision-Date: 2026-12-09 08:04+0000\n"
 "Last-Translator: RT.md\n"
 "Language-Team: ro_RO\n"
@@ -1187,7 +1187,7 @@ msgstr "Arată toate elementele"
 
 #: includes/admin/class-list-screens.php:347
 #: includes/cli/class-import-command.php:639
-#: includes/core/class-switcher-menu.php:61
+#: includes/core/class-switcher-menu.php:72
 #: includes/import/class-switcher-menus.php:269
 #: includes/import/class-switcher-menus.php:314
 #: src/admin/settings/languages.js:745
@@ -2121,7 +2121,7 @@ msgid "with a language"
 msgstr "cu o limbă"
 
 #: includes/cli/class-import-command.php:668
-#: includes/core/class-switcher-menu.php:53 blocks/switcher/editor.js:51
+#: includes/core/class-switcher-menu.php:64 blocks/switcher/editor.js:51
 #: src/admin/settings/switcher.js:525
 msgid "Language switcher"
 msgstr "Selector de limbă"
@@ -2374,12 +2374,12 @@ msgid "Language"
 msgstr "Limbă"
 
 #. translators: %s: name of the default language.
-#: includes/core/class-hidden-languages.php:181
+#: includes/core/class-hidden-languages.php:248
 #, php-format
 msgid "Hidden language: visitors are sent to %s"
 msgstr "Limbă ascunsă: vizitatorii sunt trimiși la %s"
 
-#: includes/core/class-switcher-menu.php:64
+#: includes/core/class-switcher-menu.php:75
 msgid ""
 "Adds the languages to the menu: each one links to the translation of the "
 "page being read. Its look is set in DeVorbaWP → Settings → Language switcher."
@@ -2387,7 +2387,7 @@ msgstr ""
 "Adaugă limbile în meniu: fiecare duce la traducerea paginii citite. Aspectul "
 "lui îl setezi în DeVorbaWP → Setări → Selector de limbă."
 
-#: includes/core/class-switcher-menu.php:81
+#: includes/core/class-switcher-menu.php:92
 msgid "Add to Menu"
 msgstr "Adaugă în meniu"
 

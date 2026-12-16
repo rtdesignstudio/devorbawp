@@ -157,7 +157,11 @@ admin screen. It runs in batches, in this order:
    switcher") become DeVorbaWP switcher items (a custom link to `#devorba-switcher`) in each of
    those menus and in their translations, first or last as WPML placed them; the first menu slot
    sets the look of the switcher (flags, names, current language, list or dropdown). WPML
-   switcher items already saved in a menu work as they are. The other places WPML shows a switcher
+   switcher items already saved in a menu work as they are. With the WPML compatibility on, the
+   languages of these switchers keep WPML's menu switcher classes on a migrated site
+   (`wpml-ls-item`, `wpml-ls-menu-item`, `wpml-ls-item-{code}`, `wpml-ls-current-language`,
+   `wpml-ls-first-item`, `wpml-ls-last-item`), so theme CSS written for them (a submenu shown on
+   hover, for example) keeps working. The other places WPML shows a switcher
    (widget areas, the footer, the post translations links, WPML language widgets, shortcodes in
    posts, WPML switcher blocks in posts, templates and navigation menus) cannot be converted: the report lists them to redo by hand. Each created item carries
    the import's marker: running a batch again does not add it twice, and a cancel removes it.
@@ -382,7 +386,10 @@ does the same, and the import keeps the WPML setting:
 - the language is left out of the switcher for visitors, and out of the hreflang links and the
   WordPress sitemap (`/wp-sitemap.xml`) for everyone;
 - logged-in users who can edit posts still open its pages, with `noindex, nofollow` and a label
-  in the admin bar, to prepare the language before showing it.
+  in the admin bar, to prepare the language before showing it. The `noindex, nofollow` is in the
+  robots meta, in an `X-Robots-Tag` HTTP header, and in the robots filters of All in One SEO,
+  Yoast SEO and Rank Math: an SEO plugin that replaces the robots meta (All in One SEO removes
+  WordPress's `wp_robots` filters) does not drop it.
 
 Change it on the language's row in **DeVorbaWP → Settings → Languages** ("Hidden from visitors"),
 or with `wp devorba language hide <code>` and `wp devorba language show <code>`
@@ -403,6 +410,15 @@ Over the years WPML collects the strings of plugins and themes that were removed
 security plugin, a theme tried once). The import skips the strings whose text domain matches no
 plugin or theme installed on the site (active or not, must-use plugins included): reason
 `missing_domain`. The dry run and the report list each skipped domain with its count.
+
+A domain used by the code of the active theme (and its parent theme) or of an active plugin
+(network-active and must-use ones included) counts as installed, even when it matches no folder
+or Text Domain header: themes often call `__( 'Text', 'my-theme_old' )` with a domain of their
+own. The import looks for the domain literal passed to the WordPress translation functions
+(`__()`, `_e()`, `_x()`, `_ex()`, `_n()`, `_nx()`, `_n_noop()`, `_nx_noop()`, `esc_html__()`,
+`esc_html_e()`, `esc_html_x()`, `esc_attr__()`, `esc_attr_e()`, `esc_attr_x()`, `translate()`);
+`vendor` and `node_modules` folders and PHP files over 1 MB are not read. A domain built at run
+time (a variable or a constant) is not seen: check the list as below.
 
 Only slug-like domains (lowercase letters, digits, `_` and `-`) can be skipped. Custom contexts of
 the WPML string API, such as `Theme Options` or `Footer`, are always imported: code on the site may

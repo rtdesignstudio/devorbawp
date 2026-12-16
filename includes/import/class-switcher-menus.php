@@ -27,7 +27,7 @@ class SwitcherMenus {
 	/**
 	 * Post meta of the items the import created: the start time of that import.
 	 */
-	const MARK = '_devorba_import_switcher';
+	const MARK = SwitcherMenu::IMPORT_MARK;
 
 	/**
 	 * Class of the created items (as the Language switcher box of Appearance → Menus gives).
