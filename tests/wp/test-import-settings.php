@@ -344,13 +344,157 @@ function test_wpml_media_duplication_imported() {
 	devorba_assert_eq( Settings::get()['media_duplicate'], 1, 'without WPML Media settings the current value stays' );
 }
 
-function test_wpml_import_leaves_the_options_fallback_on() {
+/**
+ * 0.9.1 (F2): with ACFML, WPML leaves an option field empty in a language that has no value of its
+ * own; the import turns the options fallback off to match. Without ACFML the setting is left as it is.
+ */
+function test_wpml_import_with_acfml_turns_the_options_fallback_off() {
 	delete_option( Settings::OPTION );
 	Settings::flush_cache();
-	Seed::site( array( 'ro', 'en' ) );
-	update_option( 'options_en_phone', '+44 1' );
+	Seed::site( array( 'ro', 'en', 'ru' ) );
+	devorba_test_settings( array( 'acf_options_fallback' => 1 ) );
+	$state = devorba_run_settings_step();
+	devorba_assert_eq( Settings::get()['acf_options_fallback'], 1, 'without ACFML: unchanged (on)' );
+	devorba_assert( empty( $state['report']['settings']['acf_options_fallback_off'] ), 'without ACFML: nothing reported' );
+	devorba_test_settings( array( 'acf_options_fallback' => 0 ) );
 	devorba_run_settings_step();
-	devorba_assert_eq( Settings::get()['acf_options_fallback'], 1, 'a site imported from WPML has the options fallback on' );
+	devorba_assert_eq( Settings::get()['acf_options_fallback'], 0, 'without ACFML: unchanged (off)' );
+
+	devorba_test_settings( array( 'acf_options_fallback' => 1 ) );
+	devorba_is_acfml_option( 'phone', 'field_is_phone', array( 'ro' => '+40 1', 'en' => '+44 1' ) );
+	$state = devorba_run_settings_step();
+	devorba_assert_eq( Settings::get()['acf_options_fallback'], 0, 'option values stored per language by ACFML (en only): the fallback is off, as with WPML' );
+	devorba_assert_eq( $state['report']['settings']['acf_options_fallback_off'] ?? null, 1, 'and reported' );
+	$text = implode( "\n", \DeVorba\Import\ReportNotes::lines( $state['report'] ) );
+	devorba_assert( false !== strpos( $text, 'languages without their own values stay empty, as with WPML' ) && false !== strpos( $text, 'ACF options fallback' ), 'the report says why and how to turn it on: ' . $text );
+	delete_option( 'options_en_phone' );
+	delete_option( '_options_en_phone' );
+
+	devorba_test_settings( array( 'acf_options_fallback' => 1 ) );
+	devorba_run_settings_step();
+	devorba_assert_eq( Settings::get()['acf_options_fallback'], 1, 'default-language values only: not ACFML' );
+
+	// A plain options field whose name starts with a language code ("en_title"): options_en_title,
+	// with its own field key, is not a per-language copy of another field.
+	devorba_is_acfml_option( 'en_title', 'field_is_en_title', array( 'ro' => 'Titlu' ) );
+	devorba_run_settings_step();
+	devorba_assert_eq( Settings::get()['acf_options_fallback'], 1, 'a field named en_* is not ACFML' );
+
+	update_option( 'acfml_example_setting', 1 );
+	devorba_run_settings_step();
+	devorba_assert_eq( Settings::get()['acf_options_fallback'], 0, 'an option of ACFML itself: off' );
+	delete_option( 'acfml_example_setting' );
+	devorba_test_settings( array( 'acf_options_fallback' => 1 ) );
+
+	wp_cache_set( 'plugins', array( '' => array( 'acfml/wpml-acf.php' => array( 'Name' => 'Advanced Custom Fields Multilingual' ) ) ), 'plugins' );
+	try {
+		devorba_run_settings_step();
+		devorba_assert_eq( Settings::get()['acf_options_fallback'], 0, 'ACFML installed (even inactive): off' );
+	} finally {
+		wp_cache_delete( 'plugins', 'plugins' );
+	}
+}
+
+/**
+ * An ACF options value as ACF stores it: options_{name} (default language) or options_{lang}_{name}
+ * (ACFML), each with its reference row (_options_...) holding the field key.
+ *
+ * @param array $values lang => value; the default language (ro) is stored without a language.
+ */
+function devorba_is_acfml_option( string $name, string $key, array $values ): void {
+	foreach ( $values as $lang => $value ) {
+		$prefix = 'ro' === $lang ? 'options_' : 'options_' . $lang . '_';
+		update_option( $prefix . $name, $value );
+		update_option( '_' . $prefix . $name, $key );
+	}
+}
+
+/**
+ * 0.9.1 (F1): WPML redirects untranslated content to the default language; the import sets the
+ * setting `untranslated` to redirect, and says so.
+ */
+function test_wpml_import_redirects_untranslated_content() {
+	Seed::site( array( 'ro', 'en', 'ru' ) );
+	devorba_test_settings( array( 'untranslated' => '404' ) );
+	$state = devorba_run_settings_step();
+	devorba_assert_eq( Settings::get()['untranslated'], 'redirect', 'untranslated content is redirected after a WPML import' );
+	devorba_assert_eq( $state['report']['settings']['untranslated'] ?? null, 'redirect', 'reported' );
+	$text = implode( "\n", \DeVorba\Import\ReportNotes::lines( $state['report'] ) );
+	devorba_assert( false !== strpos( $text, 'redirected (301) to the default language' ), 'a report note: ' . $text );
+}
+
+/**
+ * Store WPLANG even when its language pack is not installed (WordPress would keep the old value).
+ */
+function devorba_is_wplang( string $locale ): void {
+	$keep = static function ( $value, $option = '', $original = null ) {
+		return $original;
+	};
+	add_filter( 'sanitize_option_WPLANG', $keep, 10, 3 );
+	update_option( 'WPLANG', $locale );
+	remove_filter( 'sanitize_option_WPLANG', $keep, 10 );
+}
+
+/**
+ * 0.9.1 (F3): WPML forces the locale of the default language in the admin and on the login screen;
+ * WordPress reads WPLANG. When WPLANG is empty, the import sets it to the default language's locale.
+ */
+function test_wpml_import_sets_the_site_language() {
+	Seed::site( array( 'ro', 'en' ) );
+	update_option( 'WPLANG', '' );
+	$state = devorba_run_settings_step();
+	devorba_assert_eq( get_option( 'WPLANG' ), 'ro_RO', 'WPLANG becomes the default language locale' );
+	devorba_assert_eq( $state['report']['settings']['site_locale'] ?? null, array( 'locale' => 'ro_RO', 'installed' => in_array( 'ro_RO', get_available_languages(), true ) ), 'reported, with whether its language pack is installed' );
+	$text = implode( "\n", \DeVorba\Import\ReportNotes::lines( $state['report'] ) );
+	devorba_assert( false !== strpos( $text, 'Site language set to ro_RO' ), 'a report note: ' . $text );
+	if ( ! in_array( 'ro_RO', get_available_languages(), true ) ) {
+		devorba_assert( false !== strpos( $text, 'shows English until' ), 'a missing language pack is noted: ' . $text );
+		devorba_assert( false !== strpos( $text, 'the next save of Settings, General empties the site language' ), 'with what undoes it: ' . $text );
+	}
+
+	devorba_is_wplang( 'de_DE' );
+	$state = devorba_run_settings_step();
+	devorba_assert_eq( get_option( 'WPLANG' ), 'de_DE', 'a site language already set is kept' );
+	devorba_assert( empty( $state['report']['settings']['site_locale'] ), 'nothing reported then' );
+
+	Seed::site( array( 'en', 'ro' ) );
+	update_option( 'WPLANG', '' );
+	$state = devorba_run_settings_step();
+	devorba_assert_eq( get_option( 'WPLANG' ), '', 'English (en_US) is what an empty WPLANG means: left empty' );
+	devorba_assert( empty( $state['report']['settings']['site_locale'] ), 'nothing to report' );
+}
+
+/**
+ * The dry run lists the settings the import sets (F1, F2, F3), as the import does.
+ */
+function test_analysis_lists_the_settings_the_import_sets() {
+	Seed::site( array( 'ro', 'en', 'ru' ) );
+	update_option( 'WPLANG', '' );
+	devorba_is_acfml_option( 'phone', 'field_is_phone', array( 'ro' => '+40 1', 'ru' => '+7 1' ) );
+	$a = \DeVorba\Import\Analysis::run();
+	devorba_assert_eq( $a['settings'] ?? null, array( 'untranslated' => 'redirect', 'acf_options_fallback_off' => 1, 'site_locale' => 'ro_RO', 'site_locale_installed' => in_array( 'ro_RO', get_available_languages(), true ) ), 'the analysis has them' );
+	$rows = array();
+	foreach ( \DeVorba\Cli\ImportCommand::analysis_rows( $a ) as $r ) {
+		if ( 'Settings the import sets' === $r['section'] ) {
+			$rows[ $r['item'] ] = $r['value'];
+		}
+	}
+	devorba_assert_eq( array_keys( $rows ), array( 'Content that is not translated', 'ACF options fallback', 'Site language (WPLANG)' ), 'one row each' );
+	devorba_assert( 0 === strpos( $rows['Content that is not translated'], 'redirect' ), 'redirect: ' . $rows['Content that is not translated'] );
+	devorba_assert( false !== strpos( $rows['ACF options fallback'], 'stay empty, as with WPML' ), 'fallback off, with why: ' . $rows['ACF options fallback'] );
+	devorba_assert( 0 === strpos( $rows['Site language (WPLANG)'], 'ro_RO' ), 'the locale: ' . $rows['Site language (WPLANG)'] );
+
+	delete_option( 'options_ru_phone' );
+	delete_option( '_options_ru_phone' );
+	devorba_is_wplang( 'ro_RO' );
+	$a    = \DeVorba\Import\Analysis::run();
+	$rows = array();
+	foreach ( \DeVorba\Cli\ImportCommand::analysis_rows( $a ) as $r ) {
+		if ( 'Settings the import sets' === $r['section'] ) {
+			$rows[ $r['item'] ] = $r['value'];
+		}
+	}
+	devorba_assert_eq( array_keys( $rows ), array( 'Content that is not translated' ), 'without ACFML and with WPLANG set: only the redirect' );
 }
 
 function test_import_brings_hidden_languages() {

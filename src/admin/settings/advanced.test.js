@@ -88,6 +88,7 @@ describe( 'Advanced section', () => {
 		const request = await save( fireEvent );
 		expect( request.data ).toEqual( {
 			hreflang: 1,
+			untranslated: '404',
 			adjust_ids: 1,
 			compat_wpml: 1,
 			acf_options_fallback: 0,
@@ -95,6 +96,23 @@ describe( 'Advanced section', () => {
 			strings_autoregister: 0,
 			strings_autoregister_domains: [],
 		} );
+	} );
+
+	it( 'advanced: untranslated content is a 404 or a redirect', async () => {
+		mockApi( settingsResponse( { untranslated: 'redirect' } ) );
+		await renderSettings( 'advanced' );
+		const choice = screen.getByRole( 'combobox', {
+			name: 'Content that is not translated',
+		} );
+		expect( choice ).toHaveValue( 'redirect' );
+		expect( choice ).toHaveAccessibleDescription(
+			/redirected \(301\) to the page in the default language/
+		);
+		fireEvent.change( choice, { target: { value: '404' } } );
+		expect( choice ).toHaveAccessibleDescription( /answers “Not found”/ );
+		const request = await save( fireEvent );
+		expect( request.path ).toBe( '/devorba/v1/settings/advanced' );
+		expect( request.data.untranslated ).toBe( '404' );
 	} );
 
 	it( 'advanced: no product resync without WooCommerce', async () => {

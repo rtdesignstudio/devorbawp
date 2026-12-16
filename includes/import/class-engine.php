@@ -203,6 +203,30 @@ class Engine {
 	}
 
 	/**
+	 * Put the site language (WPLANG) back as it was before the import: absent (false) or its value.
+	 * Stored as it was, also a locale whose language pack is not installed (WordPress's sanitizing
+	 * would keep the import's value then).
+	 *
+	 * @param mixed $previous
+	 */
+	private static function restore_site_language( $previous ): void {
+		if ( false === $previous ) {
+			delete_option( 'WPLANG' );
+			return;
+		}
+		$previous = is_scalar( $previous ) ? (string) $previous : '';
+		$keep     = static function ( $value, $option = '', $original = null ) use ( $previous ) {
+			return $original === $previous ? $previous : $value;
+		};
+		add_filter( 'sanitize_option_WPLANG', $keep, 10, 3 );
+		try {
+			update_option( 'WPLANG', $previous );
+		} finally {
+			remove_filter( 'sanitize_option_WPLANG', $keep, 10 );
+		}
+	}
+
+	/**
 	 * The writes of a start (the caller holds the lock and checked the preconditions). With
 	 * $restart, the migration marker and the old report go right after the snapshot, before the
 	 * tables are emptied: a request that dies while emptying them never leaves a site marked
@@ -225,6 +249,8 @@ class Engine {
 				// that leaves the WooCommerce switch off puts it back.
 				'aligned'  => get_option( \DeVorba\Integrations\Woocommerce\Upgrade::ALIGNED, false ),
 				'was_off'  => get_option( \DeVorba\Integrations\Woocommerce\Toggle::WAS_OFF, false ),
+				// The settings step may set the site language (WPLANG, a core option): false when absent.
+				'wplang'   => get_option( 'WPLANG', false ),
 				'taken'    => time(),
 			),
 			false
@@ -435,6 +461,9 @@ class Engine {
 				}
 				if ( false === $dismissed ) {
 					delete_option( \DeVorba\Integrations\Woocommerce\Toggle::DISMISSED );
+				}
+				if ( array_key_exists( 'wplang', $snapshot ) ) {
+					self::restore_site_language( $snapshot['wplang'] );
 				}
 				Settings::flush_cache();
 				if ( ! \DeVorba\Integrations\Woocommerce\Toggle::enabled() ) {

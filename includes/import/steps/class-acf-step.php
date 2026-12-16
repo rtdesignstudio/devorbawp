@@ -90,15 +90,14 @@ class AcfStep {
 		$posts = (array) $posts;
 		foreach ( $posts as $post ) {
 			$settings = Source::unserialize( (string) $post['post_content'] );
-			$mode     = is_array( $settings ) ? self::preference_mode( $settings ) : '';
-			if ( '' === $mode || self::is_local( (string) $post['post_name'] ) ) {
-				continue;
-			}
-			if ( self::has_mode( $settings ) ) {
+			$action   = self::action( $post, $settings );
+			if ( 'kept' === $action ) {
 				$report['kept']++;
+			}
+			if ( 'update' !== $action ) {
 				continue;
 			}
-			$settings[ self::SETTING ] = $mode;
+			$settings[ self::SETTING ] = self::preference_mode( $settings );
 			// phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.serialize_serialize -- the format ACF stores.
 			$written = $wpdb->update( $wpdb->posts, array( 'post_content' => serialize( $settings ) ), array( 'ID' => (int) $post['ID'] ), array( '%s' ), array( '%d' ) );
 			if ( false === $written ) {
@@ -138,6 +137,64 @@ class AcfStep {
 		}
 		$state['report']['acf'] = $report;
 		return $state;
+	}
+
+	/**
+	 * What the step does with a database field: 'update' (a valid WPML preference and no mode of
+	 * its own), 'kept' (it has a mode), '' (no valid preference, or also defined locally: ACF uses
+	 * the local definition, counted by local_fields()).
+	 *
+	 * @param array $post     ID, post_name.
+	 * @param mixed $settings Unserialized post_content.
+	 */
+	private static function action( array $post, $settings ): string {
+		if ( ! is_array( $settings ) || '' === self::preference_mode( $settings ) || self::is_local( (string) $post['post_name'] ) ) {
+			return '';
+		}
+		return self::has_mode( $settings ) ? 'kept' : 'update';
+	}
+
+	/**
+	 * What the step would do, without writing (the dry run, Analysis): the same counts as its
+	 * report (updated, kept, local), and whether ACF/SCF is active (without it the step does
+	 * nothing and every count is 0).
+	 *
+	 * @return array active, updated, kept, local.
+	 */
+	public static function preview(): array {
+		global $wpdb;
+		$out = array(
+			'active'  => self::active(),
+			'updated' => 0,
+			'kept'    => 0,
+			'local'   => 0,
+		);
+		if ( ! $out['active'] ) {
+			return $out;
+		}
+		$cursor = 0;
+		do {
+			$posts = (array) $wpdb->get_results(
+				$wpdb->prepare(
+					"SELECT ID, post_name, post_content FROM {$wpdb->posts} WHERE post_type = 'acf-field' AND ID > %d AND post_content LIKE %s ORDER BY ID LIMIT %d",
+					$cursor,
+					'%' . $wpdb->esc_like( self::PREFERENCE ) . '%',
+					self::MAX_BATCH
+				),
+				ARRAY_A
+			);
+			foreach ( $posts as $post ) {
+				$action = self::action( $post, Source::unserialize( (string) $post['post_content'] ) );
+				if ( 'update' === $action ) {
+					$out['updated']++;
+				} elseif ( 'kept' === $action ) {
+					$out['kept']++;
+				}
+				$cursor = (int) $post['ID'];
+			}
+		} while ( count( $posts ) === self::MAX_BATCH );
+		$out['local'] = self::local_fields();
+		return $out;
 	}
 
 	/**

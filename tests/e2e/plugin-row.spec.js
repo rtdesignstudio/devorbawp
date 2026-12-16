@@ -1,7 +1,7 @@
 /**
  * Plugins screen: the DeVorbaWP row has "Settings" first, "Check for updates" and "View details", which opens
  * WordPress's plugin information window with the sections built from the plugin's own files
- * (no request leaves the site).
+ * (no request leaves the site, except the images of the Screenshots tab from the plugin's site).
  */
 const { test, expect } = require( './fixtures' );
 
@@ -10,14 +10,21 @@ test( 'the plugin row links to Settings and opens the details window', async ( {
 	loginAs,
 	baseURL,
 } ) => {
-	// Requests the browser sends off the site (the admin bar avatar from Gravatar aside).
+	// Requests the browser sends off the site (the admin bar avatar from Gravatar aside, and the
+	// images of the Screenshots tab, loaded from the plugin's own site, as WordPress.org's are).
 	const outside = [];
 	page.on( 'request', ( request ) => {
 		const url = request.url();
 		if (
 			! url.startsWith( baseURL ) &&
 			! /^(data|blob|about):/.test( url ) &&
-			! /^https?:\/\/([a-z0-9]+\.)?gravatar\.com\//.test( url )
+			! /^https?:\/\/([a-z0-9]+\.)?gravatar\.com\//.test( url ) &&
+			! (
+				'image' === request.resourceType() &&
+				/^https:\/\/devorba\.rt\.md\/assets\/shots\/[a-z0-9-]+\.webp$/.test(
+					url
+				)
+			)
 		) {
 			outside.push( url );
 		}
@@ -53,6 +60,7 @@ test( 'the plugin row links to Settings and opens the details window', async ( {
 		'Description',
 		'Installation',
 		'FAQ',
+		'Screenshots',
 		'Changelog',
 	] );
 

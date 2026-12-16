@@ -303,6 +303,64 @@ function test_cancel_restores_snapshot_keeps_wpml() {
 	devorba_assert_eq( get_option( Checks::MIGRATED_OPTION ), false, 'a cancelled import is not a migration' );
 }
 
+/**
+ * 0.9.1 review: the settings step writes WPLANG (a core option): a cancel puts back what was there,
+ * an empty value, no option at all, or a language already set. Returns the WPLANG rows after the
+ * cancel (get_var() would read '' as null) and the value the import had set.
+ */
+function devorba_impf_cancel_site_language( callable $before ): array {
+	global $wpdb;
+	devorba_impf_steps();
+	devorba_impf_site();
+	$before();
+	$engine = new Engine();
+	$engine->start( array( 'batch' => 2 ) );
+	for ( $i = 0; $i < 100 && 'settings' === $engine->state()['step']; $i++ ) {
+		$engine->run_batch();
+	}
+	$set = get_option( 'WPLANG' );
+	$engine->cancel();
+	wp_cache_delete( 'alloptions', 'options' );
+	wp_cache_delete( 'notoptions', 'options' );
+	wp_cache_delete( 'WPLANG', 'options' );
+	$rows = $wpdb->get_results( "SELECT option_value FROM {$wpdb->options} WHERE option_name = 'WPLANG'", ARRAY_A );
+	return array( array_column( (array) $rows, 'option_value' ), $set );
+}
+
+function test_cancel_restores_an_empty_site_language() {
+	list( $rows, $set ) = devorba_impf_cancel_site_language(
+		static function () {
+			update_option( 'WPLANG', '' );
+		}
+	);
+	devorba_assert_eq( $set, 'ro_RO', 'setup: the import set the site language' );
+	devorba_assert_eq( $rows, array( '' ), 'empty before: empty again after the cancel' );
+}
+
+function test_cancel_removes_a_site_language_that_was_absent() {
+	list( $rows, $set ) = devorba_impf_cancel_site_language(
+		static function () {
+			delete_option( 'WPLANG' );
+		}
+	);
+	devorba_assert_eq( $set, 'ro_RO', 'setup: the import set the site language' );
+	devorba_assert_eq( $rows, array(), 'absent before: no WPLANG option after the cancel' );
+}
+
+function test_cancel_keeps_a_site_language_set_before() {
+	list( $rows, $set ) = devorba_impf_cancel_site_language(
+		static function () {
+			$keep = static function ( $value, $option = '', $original = null ) {
+				return $original;
+			};
+			add_filter( 'sanitize_option_WPLANG', $keep, 10, 3 );
+			update_option( 'WPLANG', 'de_DE' );
+			remove_filter( 'sanitize_option_WPLANG', $keep, 10 );
+		}
+	);
+	devorba_assert_eq( array( $set, $rows ), array( 'de_DE', array( 'de_DE' ) ), 'a language set before: untouched by the import and the cancel' );
+}
+
 function test_cancel_rechecks_state_under_lock() {
 	global $wpdb;
 	devorba_impf_steps();
@@ -624,6 +682,167 @@ function test_capture_urls_from_sitemap() {
 }
 
 /**
+ * 0.9.1 (F4): a pilot's sitemap plugin answered the sitemap index for every sub-sitemap, and
+ * capture-urls wrote "0 URLs" as a success. No URL, or only indexes: a clear warning, exit 1.
+ */
+function test_capture_urls_warns_on_an_empty_or_broken_sitemap() {
+	$seen  = array();
+	$index = '<sitemapindex><sitemap><loc>https://src.example/post-sitemap.xml</loc></sitemap><sitemap><loc>https://src.example/page-sitemap.xml</loc></sitemap></sitemapindex>';
+	$http  = devorba_impf_http(
+		$seen,
+		static function ( string $url ) use ( $index ) {
+			// Every sitemap URL answers the index itself.
+			return false !== strpos( $url, 'sitemap' ) && false === strpos( $url, 'wp-sitemap' ) ? array( 200, $index ) : 404;
+		}
+	);
+	$file = wp_tempnam( 'devorba-capture' );
+	try {
+		$r   = Verify::capture( 'https://src.example' );
+		$cli = ( new ImportCommand() )->run_capture( array( 'file' => $file, 'from' => 'https://src.example' ) );
+	} finally {
+		remove_filter( 'pre_http_request', $http, 10 );
+	}
+	$written = (string) file_get_contents( $file );
+	unlink( $file );
+	devorba_assert_eq( array( $r['urls'], $r['indexes_only'] ), array( array(), true ), 'no URL, every sitemap was an index' );
+	devorba_assert_eq( $cli['exit'], 1, 'exit 1' );
+	devorba_assert( false !== strpos( $cli['message'], 'every sitemap answered a sitemap index' ) && false !== strpos( $cli['message'], 'from-db' ), 'the message says what happened and what to do: ' . $cli['message'] );
+	devorba_assert_eq( $written, '', 'no list written' );
+
+	$seen = array();
+	$http = devorba_impf_http(
+		$seen,
+		static function ( string $url ) {
+			return 'https://src.example/wp-sitemap.xml' === $url ? array( 200, '<urlset></urlset>' ) : 404;
+		}
+	);
+	$file = wp_tempnam( 'devorba-capture' );
+	try {
+		$cli = ( new ImportCommand() )->run_capture( array( 'file' => $file, 'from' => 'https://src.example' ) );
+	} finally {
+		remove_filter( 'pre_http_request', $http, 10 );
+	}
+	unlink( $file );
+	devorba_assert_eq( $cli['exit'], 1, 'an empty sitemap: exit 1' );
+	devorba_assert( false !== strpos( $cli['message'], 'no URL' ) && false !== strpos( $cli['message'], 'from-db' ), 'with a warning: ' . $cli['message'] );
+}
+
+/**
+ * 0.9.1 (F4): --from-db builds the list from the database on the copy where WPML still runs: the
+ * home of every active language, its published posts of the viewable types and its terms with
+ * posts of the viewable taxonomies (the languages WPML gives them), read-only. The URLs come from
+ * a resolver (WPML's own permalink functions on a real site; a stub here).
+ */
+function test_capture_urls_from_the_database() {
+	Seed::site( array( 'ro', 'en', 'ru' ) );
+	$page_ro  = (int) wp_insert_post( array( 'post_type' => 'page', 'post_title' => 'Db ro', 'post_status' => 'publish' ) );
+	$page_en  = (int) wp_insert_post( array( 'post_type' => 'page', 'post_title' => 'Db en', 'post_status' => 'publish' ) );
+	$draft    = (int) wp_insert_post( array( 'post_type' => 'page', 'post_title' => 'Db draft', 'post_status' => 'draft' ) );
+	$locked   = (int) wp_insert_post( array( 'post_title' => 'Db locked', 'post_status' => 'publish', 'post_password' => 'x' ) );
+	$post_ru  = (int) wp_insert_post( array( 'post_title' => 'Db ru', 'post_status' => 'publish' ) );
+	$post_fr  = (int) wp_insert_post( array( 'post_title' => 'Db fr', 'post_status' => 'publish' ) );
+	$media    = (int) wp_insert_post( array( 'post_type' => 'attachment', 'post_title' => 'Db media', 'post_status' => 'inherit' ) );
+	$nav      = (int) wp_insert_post( array( 'post_type' => 'nav_menu_item', 'post_title' => 'Db nav', 'post_status' => 'publish' ) );
+	$term     = wp_insert_term( 'Db cat', 'category' );
+	$empty    = wp_insert_term( 'Db empty', 'category' );
+	wp_set_post_categories( $post_ru, array( (int) $term['term_id'] ) );
+	Seed::group( 'post_page', array( 'ro' => $page_ro, 'en' => $page_en ) );
+	Seed::group( 'post_page', array( 'ro' => $draft ) );
+	Seed::group( 'post_post', array( 'ro' => $locked ) );
+	Seed::group( 'post_post', array( 'ru' => $post_ru ) );
+	Seed::group( 'post_post', array( 'fr' => $post_fr ) );
+	Seed::group( 'post_attachment', array( 'ro' => $media ) );
+	Seed::group( 'post_nav_menu_item', array( 'ro' => $nav ) );
+	Seed::group( 'tax_category', array( 'ru' => (int) $term['term_taxonomy_id'] ) );
+	Seed::group( 'tax_category', array( 'ro' => (int) $empty['term_taxonomy_id'] ) );
+
+	$switched = array();
+	$spy      = static function ( $lang = null ) use ( &$switched ) {
+		$switched[] = $lang;
+	};
+	add_action( 'wpml_switch_language', $spy, 1 );
+	try {
+		$urls = \DeVorba\Import\DbUrls::build(
+			static function ( string $kind, int $id, string $lang, string $taxonomy = '' ): string {
+				return 'https://src.example/' . $lang . '/' . $kind . '-' . $id . ( '' === $taxonomy ? '' : '-' . $taxonomy ) . '/';
+			}
+		);
+	} finally {
+		remove_action( 'wpml_switch_language', $spy, 1 );
+	}
+	devorba_assert_eq(
+		$urls,
+		array(
+			'https://src.example/ro/home-0/',
+			'https://src.example/ro/post-' . $page_ro . '/',
+			'https://src.example/en/home-0/',
+			'https://src.example/en/post-' . $page_en . '/',
+			'https://src.example/ru/home-0/',
+			'https://src.example/ru/post-' . $post_ru . '/',
+			'https://src.example/ru/term-' . $term['term_id'] . '-category/',
+		),
+		'per active language: its home, its published posts, its terms with posts; no draft, password, attachment, menu item or empty term'
+	);
+	devorba_assert_eq( $switched, array( 'ro', 'en', 'ru', null ), 'WPML switched to each language, then back' );
+
+	// Posts and terms are read in chunks (by ID, LIMIT), never all at once.
+	$reads = array();
+	$spy   = static function ( $sql ) use ( &$reads ) {
+		if ( false !== strpos( (string) $sql, 'icl_translations' ) && preg_match( '/JOIN \S+(posts|term_taxonomy) /', (string) $sql, $m ) ) {
+			$reads[] = array( $m[1], (bool) preg_match( '/ > \d+ ORDER BY \S+ LIMIT \d+$/', trim( (string) $sql ) ) );
+		}
+		return $sql;
+	};
+	add_filter( 'query', $spy );
+	try {
+		\DeVorba\Import\DbUrls::build( static function () { return ''; } );
+	} finally {
+		remove_filter( 'query', $spy );
+	}
+	devorba_assert( in_array( 'term_taxonomy', array_column( $reads, 0 ), true ) && in_array( 'posts', array_column( $reads, 0 ), true ), 'setup: posts and terms read' );
+	devorba_assert_eq( array_unique( array_column( $reads, 1 ) ), array( true ), 'every read is a chunk after a cursor' );
+	devorba_assert_eq( count( \DeVorba\Import\DbUrls::build( static function () { return 'https://src.example/same/'; } ) ), 1, 'duplicates are written once' );
+
+	$file = wp_tempnam( 'devorba-capture' );
+	$cli  = ( new ImportCommand() )->run_capture( array( 'file' => $file, 'from-db' => true ) );
+	unlink( $file );
+	devorba_assert_eq( $cli['exit'], 1, 'without WPML active: exit 1' );
+	devorba_assert( false !== strpos( $cli['message'], 'WPML is active' ), 'it says --from-db needs WPML running: ' . $cli['message'] );
+
+	// As on a copy where WPML runs: the list is written like the sitemap capture's.
+	\DeVorba\Import\DbUrls::$running_override = true;
+	$file = wp_tempnam( 'devorba-capture' );
+	try {
+		$cli = ( new ImportCommand() )->run_capture( array( 'file' => $file, 'from-db' => true ) );
+	} finally {
+		\DeVorba\Import\DbUrls::$running_override = null;
+	}
+	$lines = file( $file, FILE_IGNORE_NEW_LINES );
+	unlink( $file );
+	devorba_assert_eq( $cli['exit'], 0, 'with WPML running: exit 0' );
+	devorba_assert_eq( $lines[0], '# home: ' . untrailingslashit( (string) get_option( 'home' ) ), 'the home line first' );
+	devorba_assert( count( $lines ) - 1 === $cli['count'] && $cli['count'] >= 4, 'then the URLs (' . $cli['count'] . ')' );
+	devorba_assert( false !== strpos( $cli['message'], 'from the database' ), 'the message says where they come from: ' . $cli['message'] );
+}
+
+/**
+ * 0.9.1 review: `wp devorba capture-urls --from-db` can never read the URLs (DeVorbaWP never runs
+ * next to WPML): it prints the script command to run on the copy where WPML runs, exit 1, and never
+ * builds a list.
+ */
+function test_cli_capture_from_db_prints_the_script_command() {
+	$file = wp_tempnam( 'devorba-capture' );
+	$out  = array();
+	exec( 'wp --path=' . escapeshellarg( rtrim( ABSPATH, '/' ) ) . ' devorba capture-urls --file=' . escapeshellarg( $file ) . ' --from-db 2>&1; echo "EXIT=$?"', $out );
+	$written = (string) file_get_contents( $file );
+	unlink( $file );
+	$out = implode( "\n", $out );
+	devorba_assert( false !== strpos( $out, 'EXIT=1' ), 'exit 1: ' . $out );
+	devorba_assert( false !== strpos( $out, 'wp eval-file wp-content/plugins/devorbawp/includes/cli/capture-urls.php ' . $file . ' from-db' ), 'the exact script command, with the file: ' . $out );
+	devorba_assert_eq( $written, '', 'nothing written' );
+}
+
+/**
  * 0.8.2 pilot: DeVorbaWP refuses to activate next to WPML, so `wp devorba capture-urls` was not
  * there on the copy before the switch. includes/cli/capture-urls.php does the same with
  * `wp eval-file`, without the plugin being active (here: --skip-plugins=devorbawp), and writes the
@@ -647,6 +866,8 @@ function test_capture_urls_script_runs_without_the_plugin_active() {
 	$lines = file( $file, FILE_IGNORE_NEW_LINES );
 	$none  = array();
 	exec( $wp . ' eval-file ' . escapeshellarg( $script ) . ' 2>&1; echo "EXIT=$?"', $none );
+	$db = array();
+	exec( $wp . ' eval-file ' . escapeshellarg( $script ) . ' ' . escapeshellarg( $file ) . ' from-db 2>&1; echo "EXIT=$?"', $db );
 	unlink( $boot );
 	unlink( $file );
 	$out  = implode( "\n", $out );
@@ -654,7 +875,9 @@ function test_capture_urls_script_runs_without_the_plugin_active() {
 	devorba_assert( false !== strpos( $out, 'EXIT=0' ) && false !== strpos( $out, 'Wrote 2 URLs' ), 'the script captures without the plugin: ' . $out );
 	devorba_assert_eq( $lines, array( '# home: https://src.example', 'https://src.example/a/', 'https://src.example/en/b/' ), 'the same file as capture-urls' );
 	devorba_assert( false !== strpos( $none, 'EXIT=1' ) && false !== strpos( $none, 'capture-urls.php <file>' ), 'without a file: the usage, exit 1: ' . $none );
-	devorba_assert( ! preg_match( '/(Fatal error|Warning|Notice|Deprecated): .* on line \d+/', $out . $none ), 'no PHP errors' );
+	$db = implode( "\n", $db );
+	devorba_assert( false !== strpos( $db, 'EXIT=1' ) && false !== strpos( $db, 'WPML is active' ), 'from-db is passed on (here WPML is not active: refused, exit 1): ' . $db );
+	devorba_assert( ! preg_match( '/(Fatal error|Warning|Notice|Deprecated): .* on line \d+/', $out . $none . $db ), 'no PHP errors' );
 }
 
 /**
@@ -1652,6 +1875,56 @@ function test_verify_skips_hidden_languages() {
 	devorba_assert( false !== strpos( $text, '  ru: hidden language, not requested (visitors are redirected to the default language)' ), 'the sample line says ru is hidden' );
 	devorba_assert( false !== strpos( $text, 'Skipped, their language is hidden (visitors are redirected to the default language): 2' ), 'the compare part counts the skipped URLs' );
 	devorba_assert( false !== strpos( $text, "\n  /ru/impf-hidden-ru\n" ), 'and lists them' );
+}
+
+/**
+ * 0.9.1 (F1): with untranslated content redirected (WPML's behaviour, set by the import), a listed
+ * URL of another language that now redirects to the default language (the language home of an
+ * untranslated front page, a page only in the default language) is reported as such, apart from
+ * the other redirects, and never as a failure.
+ */
+function test_verify_reports_redirects_to_the_default_language() {
+	devorba_impf_steps();
+	Seed::site( array( 'ro', 'en', 'ru' ) );
+	$ro = (int) wp_insert_post( array( 'post_title' => 'Impf UT', 'post_name' => 'impf-ut-ro', 'post_status' => 'publish', 'post_type' => 'page' ) );
+	Seed::group( 'post_page', array( 'ro' => $ro ), 'ro' );
+	$home = untrailingslashit( (string) get_option( 'home' ) );
+	$seen = array();
+	$http = devorba_impf_http(
+		$seen,
+		static function ( string $url ) use ( $home ) {
+			if ( preg_match( '#/ru/?$#', $url ) ) {
+				return array( 301, '', array( 'location' => $home . '/' ) );
+			}
+			if ( false !== strpos( $url, '/ru/impf-ut-ro' ) ) {
+				return array( 301, '', array( 'location' => $home . '/impf-ut-ro/' ) );
+			}
+			if ( false !== strpos( $url, '/en/impf-moved' ) ) {
+				return array( 301, '', array( 'location' => $home . '/en/impf-new/' ) );
+			}
+			if ( false !== strpos( $url, '/wp-sitemap.xml' ) ) {
+				return array( 200, '<urlset><url><loc>' . $home . '/impf-ut-ro/</loc></url></urlset>' );
+			}
+			return 200;
+		}
+	);
+	$engine = new Engine();
+	try {
+		$engine->start( array( 'batch' => 1000, 'compare_urls' => array( '/impf-ut-ro/', '/ru/', '/ru/impf-ut-ro/', '/en/impf-moved/' ) ) );
+		$state = devorba_impf_finish( $engine );
+	} finally {
+		remove_filter( 'pre_http_request', $http, 10 );
+	}
+	devorba_assert_eq( \DeVorba\Core\Settings::get()['untranslated'], 'redirect', 'setup: the import redirects untranslated content' );
+	$c = $state['report']['verify']['compare'];
+	devorba_assert_eq( array( $c['checked'], $c['ok'], $c['untranslated_count'], $c['redirect_count'] ), array( 4, 1, 2, 1 ), 'two redirects to the default language, one other redirect' );
+	devorba_assert_eq( $c['untranslated'], array( array( '/ru', $home . '/' ), array( '/ru/impf-ut-ro', $home . '/impf-ut-ro/' ) ), 'listed with their target' );
+	devorba_assert_eq( $c['redirected'], array( array( '/en/impf-moved', $home . '/en/impf-new/' ) ), 'a redirect within en stays a redirect' );
+	devorba_assert( $state['report']['verify']['ok'], 'the verification passes' );
+	$text = Verify::build_report( $state )['text'];
+	devorba_assert( false !== strpos( $text, 'Redirect to the default language (not translated, as with WPML): 2' ), 'the report says so: ' . $text );
+	devorba_assert( false !== strpos( $text, "\n  /ru -> " . $home . "/\n" ), 'and lists them' );
+	devorba_assert( false !== strpos( $text, '1 of 4 answer 200 without a redirect, 2 redirect to the default language (not translated)' ), 'the summary counts them apart' );
 }
 
 /**

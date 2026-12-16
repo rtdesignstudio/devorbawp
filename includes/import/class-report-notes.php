@@ -23,6 +23,7 @@ class ReportNotes {
 		return array_merge(
 			self::missing_domains( $steps ),
 			self::hidden_languages( $steps ),
+			self::imported_behaviour( $steps ),
 			self::switchers( $steps ),
 			self::seo_plugins()
 		);
@@ -63,6 +64,54 @@ class ReportNotes {
 		}
 		/* translators: %s: comma-separated language codes. */
 		return array( sprintf( __( 'Hidden languages (visitors are redirected, editors see them): %s', 'devorba' ), implode( ', ', $codes ) ) );
+	}
+
+	/**
+	 * The settings the import set to behave as WPML (settings step, 0.9.1): untranslated content
+	 * redirected, the ACF options fallback turned off for ACFML, the site language.
+	 *
+	 * @return string[]
+	 */
+	private static function imported_behaviour( array $steps ): array {
+		$settings = isset( $steps['settings'] ) && is_array( $steps['settings'] ) ? $steps['settings'] : array();
+		$lines    = array();
+		if ( isset( $settings['untranslated'] ) && 'redirect' === $settings['untranslated'] ) {
+			$lines[] = self::untranslated_text();
+		}
+		if ( ! empty( $settings['acf_options_fallback_off'] ) ) {
+			$lines[] = self::acf_options_text();
+		}
+		if ( isset( $settings['site_locale']['locale'] ) && is_scalar( $settings['site_locale']['locale'] ) && '' !== (string) $settings['site_locale']['locale'] ) {
+			$lines[] = self::site_locale_text( (string) $settings['site_locale']['locale'], ! empty( $settings['site_locale']['installed'] ) );
+		}
+		return $lines;
+	}
+
+	/**
+	 * Untranslated content is redirected (report and dry run).
+	 */
+	public static function untranslated_text(): string {
+		return __( 'Content that is not translated: an address in another language whose content is not translated into it is redirected (301) to the default language, as with WPML (Settings, Advanced, "Content that is not translated").', 'devorba' );
+	}
+
+	/**
+	 * The ACF options fallback is off (report and dry run).
+	 */
+	public static function acf_options_text(): string {
+		return __( 'ACF options: languages without their own values stay empty, as with WPML (ACFML). Turn on "ACF options fallback" (Settings, Advanced, "Fill empty option fields from the default language") to show the default language\'s values.', 'devorba' );
+	}
+
+	/**
+	 * The site language was (or will be) set (report and dry run).
+	 */
+	public static function site_locale_text( string $locale, bool $installed ): string {
+		/* translators: %s: locale, e.g. ro_RO. */
+		$text = sprintf( __( 'Site language set to %s (the locale of the default language, used on the login screen and in the admin, as with WPML).', 'devorba' ), $locale );
+		if ( ! $installed ) {
+			/* translators: %s: locale, e.g. ro_RO. */
+			$text .= ' ' . sprintf( __( 'Its WordPress language pack is not installed: WordPress shows English until it is, and the next save of Settings, General empties the site language again. Install it (Dashboard, Updates, or: wp language core install %s).', 'devorba' ), $locale );
+		}
+		return $text;
 	}
 
 	/**

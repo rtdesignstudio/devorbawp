@@ -479,6 +479,9 @@ class Verify {
 				'non_200_count'  => 0,
 				'redirected'     => array(),
 				'redirect_count' => 0,
+				// Listed URLs of another language redirected to the default language (untranslated).
+				'untranslated'       => array(),
+				'untranslated_count' => 0,
 				'extra'          => array(),
 				'extra_count'    => 0,
 				'extra_complete' => false,
@@ -795,6 +798,12 @@ class Verify {
 		$report['compare']['checked']++;
 		if ( 200 === $code && 0 === $result['hops'] ) {
 			$report['compare']['ok']++;
+		} elseif ( 200 === $code && self::to_default_language( (string) $item['p'], $result['url'] ) ) {
+			// Not translated: sent to the default language, as WPML did (setting untranslated).
+			$report['compare']['untranslated_count'] = (int) ( $report['compare']['untranslated_count'] ?? 0 ) + 1;
+			if ( count( (array) ( $report['compare']['untranslated'] ?? array() ) ) < self::MAX_LISTED ) {
+				$report['compare']['untranslated'][] = array( (string) $item['p'], $result['url'] );
+			}
 		} elseif ( 200 === $code ) {
 			$report['compare']['redirect_count']++;
 			if ( count( $report['compare']['redirected'] ) < self::MAX_LISTED ) {
@@ -812,6 +821,23 @@ class Verify {
 			}
 		}
 		return $report;
+	}
+
+	/**
+	 * Whether a listed path of a non-default language was redirected to a URL of the default
+	 * language (by path: its language prefix, else the default language).
+	 */
+	private static function to_default_language( string $key, string $final ): bool {
+		$settings  = Settings::get();
+		$languages = array_map( 'strtolower', array_map( 'strval', (array) $settings['languages'] ) );
+		$default   = strtolower( (string) $settings['default_language'] );
+		$from      = self::path_language( $key, $languages );
+		if ( '' === $from || $from === $default ) {
+			return false;
+		}
+		$path = self::relative_path( self::request_path( $final ), self::home_path( (string) get_option( 'home' ) ) );
+		$to   = self::path_language( $path, $languages );
+		return '' === $to || $to === $default;
 	}
 
 	/**
@@ -1035,7 +1061,9 @@ class Verify {
 	 *                     (default true), filter (apply devorba/import/verify_request_args: for
 	 *                     the site's own sitemap only).
 	 * @return array urls (unique, in sitemap order), complete (false when a limit was hit, a
-	 *               sitemap failed or none was found), sitemap (the URL found, '' when none).
+	 *               sitemap failed or none was found), sitemap (the URL found, '' when none),
+	 *               indexes_only (true when every sitemap read was a sitemap index: a broken
+	 *               sitemap plugin answering the index for each of its sitemaps).
 	 */
 	public static function capture( string $base, array $opts = array() ): array {
 		$max      = isset( $opts['max'] ) ? max( 1, (int) $opts['max'] ) : self::MAX_CAPTURE;
@@ -1046,9 +1074,10 @@ class Verify {
 		);
 		$origin   = self::origin( $base );
 		$result   = array(
-			'urls'     => array(),
-			'complete' => false,
-			'sitemap'  => '',
+			'urls'         => array(),
+			'complete'     => false,
+			'sitemap'      => '',
+			'indexes_only' => false,
 		);
 		if ( '' === $origin ) {
 			return $result;
@@ -1082,6 +1111,7 @@ class Verify {
 		$seen     = array( $result['sitemap'] => true );
 		$urls     = array();
 		$complete = true;
+		$urlsets  = 0;
 		while ( $queue ) {
 			list( $url, $body ) = array_shift( $queue );
 			if ( null === $body ) {
@@ -1096,6 +1126,7 @@ class Verify {
 				}
 			}
 			$index = (bool) preg_match( '/<sitemapindex\b/i', $body );
+			$urlsets += $index ? 0 : 1;
 			foreach ( self::locs( $body ) as $loc ) {
 				if ( self::host_key( $loc ) !== $host ) {
 					continue;
@@ -1122,8 +1153,9 @@ class Verify {
 				$urls[ $key ] = $loc;
 			}
 		}
-		$result['urls']     = array_values( $urls );
-		$result['complete'] = $complete;
+		$result['urls']         = array_values( $urls );
+		$result['complete']     = $complete;
+		$result['indexes_only'] = 0 === $urlsets;
 		return $result;
 	}
 
@@ -1225,7 +1257,7 @@ class Verify {
 		if ( isset( $steps['acf'] ) ) {
 			$a = $steps['acf'];
 			/* translators: 1: updated fields, 2: fields kept, 3: local fields. */
-			$lines[] = sprintf( __( 'ACF fields: %1$d updated, %2$d kept, %3$d local.', 'devorba' ), (int) ( $a['updated'] ?? 0 ), (int) ( $a['kept'] ?? 0 ), (int) ( $a['local'] ?? 0 ) );
+			$lines[] = sprintf( __( 'ACF fields: %1$d updated with their WPML mode, %2$d kept their own mode, %3$d local (JSON or PHP) left on the compatibility fallback.', 'devorba' ), (int) ( $a['updated'] ?? 0 ), (int) ( $a['kept'] ?? 0 ), (int) ( $a['local'] ?? 0 ) );
 		}
 		if ( isset( $steps['strings'] ) ) {
 			$s = $steps['strings'];
@@ -1299,8 +1331,13 @@ class Verify {
 			if ( null !== $v['compare'] ) {
 				$c       = $v['compare'];
 				$lines[] = '';
-				/* translators: 1: URLs answering 200, 2: URLs in the list. */
-				$lines[] = sprintf( __( 'URLs captured before the migration: %1$d of %2$d answer 200 without a redirect.', 'devorba' ), $c['ok'], $c['total'] );
+				if ( empty( $c['untranslated_count'] ) ) {
+					/* translators: 1: URLs answering 200, 2: URLs in the list. */
+					$lines[] = sprintf( __( 'URLs captured before the migration: %1$d of %2$d answer 200 without a redirect.', 'devorba' ), $c['ok'], $c['total'] );
+				} else {
+					/* translators: 1: URLs answering 200, 2: URLs in the list, 3: URLs redirected to the default language. */
+					$lines[] = sprintf( __( 'URLs captured before the migration: %1$d of %2$d answer 200 without a redirect, %3$d redirect to the default language (not translated).', 'devorba' ), $c['ok'], $c['total'], (int) $c['untranslated_count'] );
+				}
 				if ( $c['checked'] + (int) ( $c['hidden_count'] ?? 0 ) < $c['total'] || $c['total'] < (int) ( $v['given'] ?? 0 ) ) {
 					/* translators: 1: URLs checked, 2: URLs given. */
 					$lines[] = sprintf( __( 'Only %1$d of the %2$d URLs given were checked.', 'devorba' ), (int) $c['checked'], max( (int) $c['total'], (int) ( $v['given'] ?? 0 ) ) );
@@ -1321,6 +1358,13 @@ class Verify {
 				$lines[] = sprintf( __( 'Other status codes: %d', 'devorba' ), $c['non_200_count'] );
 				foreach ( $c['non_200'] as $pair ) {
 					$lines[] = sprintf( '  %d %s', $pair[1], self::display_path( (string) $pair[0] ) );
+				}
+				if ( ! empty( $c['untranslated_count'] ) ) {
+					/* translators: %d: number of URLs. */
+					$lines[] = sprintf( __( 'Redirect to the default language (not translated, as with WPML): %d', 'devorba' ), (int) $c['untranslated_count'] );
+					foreach ( (array) ( $c['untranslated'] ?? array() ) as $pair ) {
+						$lines[] = sprintf( '  %s -> %s', self::display_path( (string) $pair[0] ), $pair[1] );
+					}
 				}
 				/* translators: %d: number of URLs. */
 				$lines[] = sprintf( __( 'Redirected on this site (final URL answers 200): %d', 'devorba' ), $c['redirect_count'] );

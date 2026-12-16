@@ -140,6 +140,22 @@ wp eval-file wp-content/plugins/devorbawp/includes/cli/capture-urls.php urls-bef
 Scrie același fișier ca `capture-urls` (cu linia `# home:`). Fără URL-ul site-ului, citește
 site-ul pe care rulează.
 
+**Când sitemap-ul nu dă niciun URL.** O captură care nu găsește niciun URL se oprește cu un
+avertisment și codul de ieșire 1 și nu scrie fișierul: nu există sitemap, e gol, sau pluginul de
+sitemap răspunde cu indexul pentru fiecare dintre sitemap-urile lui (pluginul unui site-pilot
+făcea asta; captura raporta „0 URL-uri” ca reușită). Atunci fă lista din baza de date, pe copia
+unde WPML încă rulează:
+
+```
+wp eval-file wp-content/plugins/devorbawp/includes/cli/capture-urls.php urls-before.txt from-db [<cele mai multe URL-uri>]
+```
+
+Listează, pentru fiecare limbă activă în WPML, pagina ei principală, articolele și paginile ei
+publicate ale tipurilor de conținut publice și categoriile și termenii ei care au articole, cu
+funcțiile de permalink ale WPML, deci sunt adresele pe care le servește WPML. Doar citește baza
+de date. (`wp devorba capture-urls --from-db`, pe un site cu DeVorbaWP activ, nu poate face asta,
+pentru că acolo WPML nu rulează niciodată: afișează comanda de mai sus.)
+
 ## 4. Importul
 
 Importul are două uși de intrare, care fac aceiași pași cu aceeași stare salvată: WP-CLI și
@@ -151,7 +167,11 @@ ecranul din admin. Rulează în loturi, în ordinea aceasta:
    taxonomiilor, hreflang, limba widgeturilor clasice, opțiunea selectorului „ascunde traducerile
    lipsă”, șablonul selectorului (dropdown-ul vechi al WPML devine dropdown, orice altceva
    devine listă) și **limbile ascunse**: o limbă ascunsă în WPML rămâne activă și ascunsă (vezi
-   „Limbi ascunse” în secțiunea 5).
+   „Limbi ascunse” în secțiunea 5). Trei setări sunt puse așa cum se comporta WPML și apar în
+   rularea de probă la „Setări puse de import” și în raport: conținutul netradus e redirecționat
+   spre limba implicită (vezi „Conținutul netradus” în secțiunea 5); cu ACFML, completarea
+   opțiunilor ACF din limba implicită e oprită (vezi „Opțiunile ACF și ACFML”); iar limba
+   site-ului, dacă e goală, devine localizarea limbii implicite (vezi „Limba site-ului”).
 2. **Legăturile de traducere** ale articolelor și termenilor (`icl_translations`): pagini,
    articole, tipuri de conținut custom, categorii, etichete, taxonomii custom, meniuri, meniuri de
    navigare din blocuri, formulare Contact Form 7 și fișiere media, așa cum le-a legat WPML.
@@ -176,6 +196,12 @@ ecranul din admin. Rulează în loturi, în ordinea aceasta:
    `acf-json` sau din PHP nu se modifică; cât timp stratul de compatibilitate WPML e pornit
    (implicit după import), preferința lor ACFML e citită în continuare. Paginile de opțiuni ACF
    rămân pe loc: ACFML le salvează deja ca `options_{lang}`, iar DeVorbaWP le citește așa.
+   Rularea de probă numără aceste câmpuri la fel ca importul: actualizate cu modul lor din WPML,
+   care își păstrează modul propriu, și locale (`acf-json` sau PHP, și atunci când o copie e
+   salvată în baza de date: ACF o folosește pe cea locală), lăsate pe varianta de rezervă a
+   compatibilității. Rândul ei „Nume ACF din setările de câmpuri custom ale WPML” numără altceva: numele pe care WPML
+   le are printre câmpurile custom și care sunt câmpuri ACF (nu se importă drept câmpuri custom,
+   modul lor vine din setările câmpului).
 4. **Textele (string-urile):** textele WPML cu cel puțin o traducere finalizată și nevidă,
    împreună cu traducerile respective. Textele pluginurilor și temelor care nu sunt instalate
    sunt omise (vezi „Textele pluginurilor și temelor care lipsesc” în secțiunea 5).
@@ -333,8 +359,9 @@ găsit probleme.` (în engleză: `Verification: passed.` / `Verification: proble
     are acum;
   - `mixed_types`: un grup WPML amesteca tipuri de elemente; se păstrează tipul majoritar, ceilalți
     membri sunt omiși.
-- **Câmpurile ACF:** actualizate, păstrate (câmpuri care aveau deja modul lor), locale
-  (`acf-json` sau PHP).
+- **Câmpurile ACF:** actualizate cu modul lor din WPML, păstrate (câmpuri care aveau deja modul
+  lor), locale (`acf-json` sau PHP) lăsate pe varianta de rezervă a compatibilității; aceleași
+  numere ca în rularea de probă.
 - **Textele:** textele și traducerile importate și cele omise: `wordpress` (contextul `WordPress`
   al WPML; traducerile de slug-uri din el se importă odată cu setările), `acf_field_group`
   (etichetele grupurilor de câmpuri ACF), `gutenberg` și `package` (pachete de texte),
@@ -343,6 +370,9 @@ găsit probleme.` (în engleză: `Verification: passed.` / `Verification: proble
   niciun plugin sau temă instalată). Urmează domeniile omise, câte unul pe rând, cu numărul lor
   (vezi „Textele pluginurilor și temelor care lipsesc” mai jos).
 - **Limbile ascunse:** limbile care rămân ascunse, când WPML a ascuns unele.
+- **Setări puse cum se comporta WPML:** conținutul netradus e redirecționat; completarea
+  opțiunilor ACF din limba implicită e oprită (cu ACFML); limba site-ului care a fost setată și
+  dacă pachetul ei de limbă WordPress e instalat.
 - **Selectoarele de limbă:** meniurile care au primit un element de selector, elementele de
   selector WPML păstrate în meniuri și locurile de refăcut de mână.
 - **Pluginurile SEO:** avertismentul din „Pluginuri SEO” mai jos, când unul e activ.
@@ -371,6 +401,10 @@ găsit probleme.` (în engleză: `Verification: passed.` / `Verification: proble
   - **Lipsă (404/410):** URL-uri ale site-ului vechi care nu mai există. Asta costă SEO: rezolvă-le
     pe fiecare (un slug, o legătură de traducere lipsă, o redirecționare);
   - **Alte coduri de stare**, de exemplu 500 sau o redirecționare spre alt host;
+  - **Redirecționează spre limba implicită (netraduse, ca la WPML):** URL-uri ale altei limbi care
+    acum redirecționează spre limba implicită, pentru că acel conținut nu e tradus în ea (de
+    exemplu `/ru/`, când pagina principală nu are traducere în rusă). Și WPML le redirecționa.
+    Apar separat, cu destinația lor, și nu pică verificarea;
   - **Redirecționate pe acest site:** URL-uri care merg încă printr-o redirecționare pe același
     host (cel mult 3 pași), cu URL-ul final. Informativ, nu pică verificarea;
   - **Omise, limba lor e ascunsă:** URL-urile de sub prefixul unei limbi ascunse (de exemplu
@@ -412,6 +446,57 @@ Limite:
 - sitemap-urile pluginurilor SEO (Yoast SEO, Rank Math...) pot lista în continuare URL-uri din
   limbile ascunse; doar sitemap-ul WordPress le lasă pe dinafară;
 - redirecționarea nu păstrează query string-ul URL-ului.
+
+### Conținutul netradus
+
+Cu WPML, o adresă în altă limbă al cărei conținut există doar în limba implicită (`/ru/despre/`
+pentru o pagină doar în română) redirecționează spre pagina în limba implicită, iar pagina
+principală a unei limbi în care prima pagină statică nu e tradusă (`/ru/`) redirecționează spre
+pagina principală a site-ului. DeVorbaWP face la fel cu **DeVorbaWP → Setări → Avansat →
+Conținutul netradus** pus pe **Redirecționează spre limba implicită** (`untranslated: redirect`),
+pe care îl pune importul:
+
+- o adresă „negăsită” sub prefixul altei limbi e căutată în limba implicită (calea unei pagini, un
+  articol sau un tip de conținut custom, arhiva unei categorii sau a unui termen). Dacă e un
+  element publicat, vizitatorul primește un 301 spre traducerea lui în limba cerută, când are una
+  sub alt slug (`/ru/despre/` → `/ru/o-nas/`), altfel spre elementul însuși (`/despre/`). Parametrii
+  din adresă se păstrează;
+- `/ru/` răspunde cu 301 spre pagina principală cât timp prima pagină statică nu are o traducere
+  publicată în rusă (cu ultimele articole pe prima pagină, `/ru/` e o listă reală și rămâne);
+- limbile ascunse își păstrează redirecționarea lor (pentru vizitatori), iar fluxurile RSS, API-ul
+  REST și adminul nu sunt redirecționate niciodată. Paginile obișnuite nu costă nimic: căutarea
+  rulează doar la o adresă „negăsită” sub prefixul unei limbi.
+
+Cealaltă variantă, **Arată „Nu a fost găsit”** (`404`), e implicită pe site-urile noi și e
+comportamentul versiunilor de dinainte. În ambele moduri, linkurile hreflang și selectorul de limbă
+de pe pagina principală lasă pe dinafară o limbă care nu are traducerea primei pagini statice:
+`/ru/` nu e anunțată ca pagina principală în rusă (selectorul sare peste limbă cu „ascunde
+traducerile lipsă”, altfel duce la pagina ei principală, ca la orice pagină netradusă; limba în care
+se citește apare mereu, ca element curent).
+
+### Opțiunile ACF și ACFML
+
+ACFML salvează valorile unei pagini de opțiuni ACF pe limbi (`options_en_*`); o limbă fără valori
+proprii arată câmpurile goale cu WPML. Setarea DeVorbaWP **Completează câmpurile de opțiuni goale
+din limba implicită** (`acf_options_fallback`, pornită implicit) arată în schimb valoarea din limba
+implicită. Când site-ul folosea ACFML (pluginul e instalat, există o opțiune a ACFML însuși sau o
+valoare de opțiune a altei limbi e salvată ca o copie a unui câmp din limba implicită, cu aceeași
+cheie de câmp; un câmp numit doar ca `en_title` nu contează), importul oprește această setare, ca paginile să arate ca la WPML, iar rularea de probă și
+raportul spun asta. Pornește-o în **DeVorbaWP → Setări → Avansat** ca să vezi valorile din limba
+implicită în limbile care nu au.
+
+### Limba site-ului
+
+WPML arăta ecranul de autentificare și adminul în localizarea limbii implicite chiar dacă limba
+site-ului WordPress (`WPLANG`) era goală. După migrare WordPress citește `WPLANG`, deci cu ea
+goală totul trecea în engleză. Când `WPLANG` e goală, importul o setează la localizarea limbii
+implicite (de exemplu `ro_RO`) și raportul spune asta; o limbă deja setată se păstrează, iar
+engleza rămâne goală. Când pachetul de limbă WordPress al acelei localizări nu e instalat,
+raportul spune și asta: WordPress arată engleza până îl instalezi, iar următoarea salvare din
+**Setări → General** (din orice motiv) golește din nou limba site-ului, pentru că acel ecran listează
+doar limbile instalate. Instalează pachetul (Panou → Actualizări sau
+`wp language core install ro_RO`). Ecranele DeVorbaWP urmează imediat limba site-ului (traducerile lor
+vin cu pluginul). Anularea importului pune la loc limba site-ului de dinainte.
 
 ### Textele pluginurilor și temelor care lipsesc
 
@@ -517,7 +602,9 @@ pornească propria integrare WPML, care apoi apelează funcții interne WPML ce 
 DeVorbaWP, aceste integrări rămân oprite, intenționat.
 
 O temă care testează aceste nume va lua alt drum în cod după migrare sau va da eroare la apeluri
-de tipul `$sitepress->...`. Verificările scanează fișierele PHP ale temei active și ale temei
+de tipul `$sitepress->...`. Cazul obișnuit e `if ( defined( 'ICL_SITEPRESS_VERSION' ) )` în jurul
+unui selector de limbă sau al unor apeluri `icl_object_id()`: după migrare blocul nu mai rulează și
+trebuie schimbat de mână în `defined( 'ICL_LANGUAGE_CODE' )`. Verificările scanează fișierele PHP ale temei active și ale temei
 părinte (fără `vendor` și `node_modules`) și listează fiecare loc, cu fișier și linie, ca
 avertisment (nu blochează importul). Înlocuiește aceste teste cu:
 

@@ -190,6 +190,7 @@ class Rest {
 					'compat_switcher_flags'        => $flag,
 					'compat_skip_missing'          => $flag,
 					'hreflang'                     => $flag,
+					'untranslated'                 => $string,
 					'adjust_ids'                   => $flag,
 					'acf_options_fallback'         => $flag,
 					'compat_wpml'                  => $flag,

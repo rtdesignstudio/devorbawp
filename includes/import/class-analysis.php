@@ -36,10 +36,14 @@ class Analysis {
 	 * - missing_domains: [ domain => n ] of those, the strings whose text domain matches no
 	 *   installed plugin or theme (skipped unless --all-string-domains), most strings first;
 	 * - slugs: [ post_type => n, taxonomy => n ] translated slugs;
-	 * - field_modes: [ non_acf => [ mode => n ], acf_db => n, acf_local => n ];
+	 * - field_modes: [ non_acf => [ mode => n ], acf_db => n, acf_local => n ] (the names of WPML's
+	 *   custom field settings; ACF names among them take their mode from the field settings);
+	 * - acf: what the acf step will do with the ACF field settings (AcfStep::preview(): active,
+	 *   updated, kept, local), the counts of its report;
 	 * - widgets: widget instances with a language;
 	 * - switcher_template: the shortcode switcher template, or null;
 	 * - hidden_languages: the codes WPML hides from visitors (they stay hidden after the import);
+	 * - settings: the settings the import sets to behave as WPML (SettingsStep::planned());
 	 * - not_imported: [ packages, jobs, untranslated_strings, other_links ] (other_links: rows of
 	 *   icl_translations that are neither posts nor terms, e.g. comments and string packages).
 	 */
@@ -59,9 +63,11 @@ class Analysis {
 				'taxonomy'  => 0,
 			),
 			'field_modes'       => self::field_modes( $source ),
+			'acf'               => \DeVorba\Import\Steps\AcfStep::preview(),
 			'widgets'           => count( $source->widget_languages() ),
 			'switcher_template' => $source->switcher_template(),
 			'hidden_languages'  => self::hidden_languages( $source ),
+			'settings'          => \DeVorba\Import\Steps\SettingsStep::planned( $source, $source->active_languages(), $source->default_language() ),
 			'not_imported'      => array(
 				'packages'             => 0,
 				'jobs'                 => self::jobs( $source ),

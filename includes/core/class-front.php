@@ -101,8 +101,12 @@ class Front {
 		}
 		$urls = array();
 		if ( is_front_page() ) {
-			foreach ( devorba_active_languages() as $code => $language ) {
-				$urls[ $code ] = devorba_home_url( $code );
+			$urls = self::front_page_urls();
+			if ( null === $urls ) {
+				$urls = array();
+				foreach ( devorba_active_languages() as $code => $language ) {
+					$urls[ $code ] = devorba_home_url( $code );
+				}
 			}
 		} else {
 			$urls = self::element_urls( get_queried_object() );
@@ -118,6 +122,24 @@ class Front {
 			$urls['x-default'] = $urls[ $default ];
 		}
 		return $urls;
+	}
+
+	/**
+	 * On a static front page (show_on_front=page), the homes of the languages that have a published
+	 * translation of it (code => home URL, settings order): /L/ is not the L version of the home
+	 * when the front page is not translated into L (0.9.1). Null for a latest-posts front page,
+	 * where every language home is a real listing, and when pages are not translatable.
+	 */
+	public static function front_page_urls(): ?array {
+		if ( 'page' !== get_option( 'show_on_front' ) ) {
+			return null;
+		}
+		$page = get_queried_object();
+		if ( ! $page instanceof \WP_Post || 'page' !== $page->post_type ) {
+			return null;
+		}
+		// The front page and its translations link to their language home (Links::front_page_home()).
+		return self::element_urls( $page );
 	}
 
 	/**

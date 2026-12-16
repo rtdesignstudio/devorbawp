@@ -300,6 +300,8 @@ class Plugin {
 		Core\Front::init();
 		// Registers nothing unless a language is hidden.
 		Core\HiddenLanguages::init();
+		// Registers nothing unless untranslated content is redirected (setting untranslated).
+		Core\Untranslated::init();
 		// After the locale filter: front-end plugin strings follow the request language.
 		self::load_textdomain();
 		add_action( 'devorba/language_ready', array( __CLASS__, 'load_textdomain' ), 10, 0 );

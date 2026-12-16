@@ -167,7 +167,7 @@ function test_plugins_api_builds_the_details_without_network() {
 	devorba_assert_eq( $info->homepage, 'https://devorba.rt.md/', 'homepage' );
 	devorba_assert( false !== strpos( $info->author, 'https://rt.md' ) && false !== strpos( $info->author, 'RT.md' ), 'author links RT.md' );
 	devorba_assert_eq( $info->external, true, 'external' );
-	devorba_assert_eq( array_keys( $info->sections ), array( 'description', 'installation', 'faq', 'changelog' ), 'sections' );
+	devorba_assert_eq( array_keys( $info->sections ), array( 'description', 'installation', 'faq', 'screenshots', 'changelog' ), 'sections' );
 	devorba_assert( false !== strpos( $info->sections['description'], 'WPML' ), 'description mentions WPML import' );
 	devorba_assert( false !== strpos( $info->sections['faq'], 'WooCommerce' ), 'faq answers WooCommerce' );
 	devorba_assert( false !== strpos( $info->sections['faq'], 'Yes, WooCommerce 8.9' ) && false === stripos( $info->sections['faq'], 'not yet' ), 'faq: WooCommerce supported since 0.7' );
@@ -225,6 +225,36 @@ function test_plugin_header_description_and_uri() {
 	devorba_assert_eq( $data['UpdateURI'], 'https://devorba.rt.md/', 'Update URI kept' );
 	devorba_assert( false !== strpos( $data['Description'], 'WPML' ) && strlen( $data['Description'] ) <= 300, 'Description mentions WPML, at most 300 characters' );
 	devorba_assert_eq( $data['Version'], DEVORBA_VERSION, 'header version = DEVORBA_VERSION' );
+}
+
+function test_plugin_row_screenshots_section() {
+	$info = PluginRow::info( array( 'version' => DEVORBA_VERSION, 'changelog' => array() ) );
+	devorba_assert( isset( $info->sections['screenshots'] ), 'screenshots section' );
+	$html = $info->sections['screenshots'];
+	devorba_assert_eq( substr_count( $html, '<li>' ), 7, 'seven screenshots' );
+	$base = 'https://devorba.rt.md/assets/shots/';
+	devorba_assert_eq( preg_match_all( '#<img [^>]*src="(https://devorba\.rt\.md/assets/shots/[a-z-]+\.webp)"#', $html, $m ), 7, 'https images under the shots folder' );
+	foreach ( array( 'overview', 'strings', 'settings-languages', 'settings-switcher', 'editor-metabox', 'posts-list', 'front-en' ) as $name ) {
+		devorba_assert( false !== strpos( $html, '<a href="' . $base . $name . '.webp"><img ' ) && false !== strpos( $html, 'src="' . $base . $name . '.webp"' ), "$name is a linked image" );
+	}
+	devorba_assert_eq( substr_count( $html, '<p>' ), 7, 'a caption for each' );
+	devorba_assert( false !== strpos( $html, '<p>Overview. How much is translated in each language and what you still have to do.</p>' ), 'caption text' );
+	devorba_assert( 0 === strpos( $html, '<ol>' ), 'ordered list' );
+	// Core filters the sections again with its own list (img: src, class, alt only).
+	$core = wp_kses(
+		$html,
+		array(
+			'a'   => array( 'href' => array(), 'title' => array(), 'target' => array() ),
+			'p'   => array(),
+			'ol'  => array(),
+			'li'  => array(),
+			'img' => array( 'src' => array(), 'class' => array(), 'alt' => array() ),
+		)
+	);
+	devorba_assert_eq( substr_count( $core, ' src="' . $base ), 7, 'core keeps the images' );
+	devorba_assert_eq( substr_count( $core, '<a href="' . $base ), 7, 'core keeps the links' );
+	devorba_assert( false !== strpos( $core, 'alt="' ), 'core keeps alt' );
+	devorba_assert_eq( substr_count( wp_kses_post( $html ), ' src="' . $base ), 7, 'wp_kses_post keeps the images' );
 }
 
 function test_plugin_header_description_translated() {

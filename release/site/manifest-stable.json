@@ -2,18 +2,35 @@
     "format": 1,
     "slug": "devorbawp",
     "channel": "stable",
-    "version": "0.8.2",
-    "package": "https://github.com/rtdesignstudio/devorbawp/releases/download/v0.8.2/devorbawp.zip",
-    "sha256": "e1d6ead38e125664e728f00450adba4764b14a840369ed383839c0f090c2b580",
-    "signature": "shIA6fRW9OoMyjZkpP8ZZAlsEubF3W9IE9Uj4xWV7+C6ybKC4x4Hponu5JCfjihrlu7M1DRpfpYaNMW2y74bBw==",
+    "version": "0.9.0",
+    "package": "https://github.com/rtdesignstudio/devorbawp/releases/download/v0.9.0/devorbawp.zip",
+    "sha256": "e7ae0f9530eeb853bace3fe170b0e778aed8162eadf929358ccc0a8f36cc2656",
+    "signature": "RaQZy7VH7h/ob9tKVHxnFnNq68gWDQ0+pa24AqC9VmBSNohf1Oasgap25T3trhdeIHrSZ3pc3xXa2vfC0UgYCQ==",
     "requires_wp": "6.5",
     "requires_php": "7.4",
     "tested_wp": "7.2",
-    "released": "2026-12-15T15:28:17Z",
-    "issued": "2026-12-15T15:57:40Z",
-    "expires": "2027-02-13T15:57:40Z",
+    "released": "2026-12-16T12:59:49Z",
+    "issued": "2026-12-16T13:07:43Z",
+    "expires": "2027-02-14T13:07:43Z",
     "revoked": [],
     "notes": [
+        {
+            "version": "0.9.0",
+            "date": "2026-12-16",
+            "items": [
+                "Hidden languages. A language can stay active but hidden from visitors, as WPML's hidden languages: a switch on its row in Settings → Languages, hidden_languages in the REST settings, and wp devorba language list|hide|show. Visitors are sent (302) to the default language; the language is out of the switcher, hreflang and the WordPress sitemap; editors still see it, with noindex (also as an X-Robots-Tag header and through the robots filters of All in One SEO, Yoast SEO and Rank Math, so an SEO plugin that replaces the robots meta does not drop it) and an admin bar label. The WPML import keeps WPML's hidden languages, and its verification does not request their URLs (sample and URL list): the report says they were skipped because the language is hidden. Nothing runs while no language is hidden.",
+                "Menus asked by name show their translation. wp_nav_menu() with menu (ID, slug, name or object) shows the menu's translation in the current language, as under WPML.",
+                "Term slugs in theme code (migrated sites). With the WPML compatibility on, queries and get_terms()/get_term_by() that ask for a term by its default-language slug in another language get the current language's term, as under WPML; the main query is left alone. On migrated sites only, or with the devorba/compat/term_slugs filter (hook it from a plugin or an mu-plugin: it is read when the plugins load).",
+                "WPML menu switchers are converted. The WPML language switcher slots of menus become DeVorbaWP switcher items in the menu and its translations; the other places WPML showed a switcher are listed in the report to redo by hand. A cancelled import removes the items it created. With the WPML compatibility on, on a migrated site the switcher's menu items keep WPML's menu switcher classes (wpml-ls-item, wpml-ls-menu-item, wpml-ls-item-{code}, wpml-ls-current-language, wpml-ls-first-item, wpml-ls-last-item), so theme CSS written for them keeps working; other sites' markup is unchanged.",
+                "Strings of missing plugins and themes are skipped. WPML strings whose text domain matches no installed plugin or theme are not imported and are listed with their count in the dry run and the report (reason missing_domain); custom contexts of the WPML string API are always kept; a domain the active theme's or plugins' code passes to the WordPress translation functions counts as installed (themes often use a domain unlike their folder). wp devorba import-wpml --all-string-domains imports them all. wp devorba cleanup-wpml warns with the count before it deletes the WPML data.",
+                "SEO plugins. A warning before and after the import names the active SEO plugins with a WPML integration (Yoast SEO, Rank Math, All in One SEO, SEOPress), whose sitemaps may lose part of the other languages without WPML (and may still list hidden-language URLs).",
+                "Capturing URLs while WPML is active. DeVorbaWP cannot be activated next to WPML, so wp devorba capture-urls was not available on a copy that still runs WPML: wp eval-file wp-content/plugins/devorbawp/includes/cli/capture-urls.php <file> [<site URL>] [<most URLs>] does the same without activating the plugin.",
+                "Compare lists without a # home: line. When a list has no # home: line and none of its URLs is under this site's folder, the import warns before comparing (WP-CLI before its confirmation, and in the import log and report), instead of reporting every URL missing with no explanation.",
+                "Child categories in every language. WordPress stores the parent → children map of each hierarchical taxonomy ({taxonomy}_children); its query was language-filtered, so the map held the parents of whichever language rebuilt it last, and in the other languages get_categories( 'child_of' => … ) returned nothing and category archives (category_name, cat) lost the posts that are only in child categories. The map is now built from every language. The plugin update, the activation and the end of an import delete the stored maps of the translatable hierarchical taxonomies once; WordPress rebuilds them on demand.",
+                "The cancel of an import whose batch holds the lock now says \"try the cancel again in a few minutes (the lock expires after 5 minutes)\".",
+                "Migration guide: hidden languages, menus, the switcher conversion and the list to redo, term slugs, the SEO warning and --all-string-domains."
+            ]
+        },
         {
             "version": "0.8.2",
             "date": "2026-12-15",
@@ -51,13 +68,6 @@
             "date": "2026-12-15",
             "items": [
                 "The cart no longer loses an item added while the cart page is open in another language when the cart holds a product without a translation in that language (shown as the original product). A page that changes the stored session in any way (the shipping rates of its language, for example) now keeps the cart saved by another request meanwhile."
-            ]
-        },
-        {
-            "version": "0.7.4",
-            "date": "2026-12-15",
-            "items": [
-                "The cart no longer loses an item added while the cart or checkout page is open in another language than the cart's (seen on the pilot when both requests overlapped). A page that only shows the cart saves its translated copy only if no other request changed the cart meanwhile; otherwise the cart saved by the other request is kept."
             ]
         }
     ]

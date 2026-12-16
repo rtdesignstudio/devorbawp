@@ -53,6 +53,13 @@ class Settings {
 	const SWITCHER_DROPDOWN_OPEN = array( 'click', 'hover' );
 
 	/**
+	 * What a request under the prefix of a non-default language gets when the content is not
+	 * translated into that language (0.9.1): a 404, as in earlier versions, or a 301 redirect to
+	 * the translation under its own slug, else to the default-language item (Untranslated).
+	 */
+	const UNTRANSLATED_MODES = array( '404', 'redirect' );
+
+	/**
 	 * Maximum length (characters) of a custom language name.
 	 */
 	const LANGUAGE_NAME_MAX = 50;
@@ -107,6 +114,9 @@ class Settings {
 			// with per-language values (Plugin::keep_previous_defaults()).
 			'acf_options_fallback' => 1,
 			'hreflang'         => 1,
+			// Untranslated content under a language prefix (0.9.1): '404' keeps the behaviour of
+			// earlier versions; the WPML import sets 'redirect' (what WPML does).
+			'untranslated'     => '404',
 			'adjust_ids'       => 0,
 			'compat_wpml'      => 1,
 			// The DeVorbaWP switcher: the defaults of the block, shortcode, PHP function and menu
@@ -294,6 +304,10 @@ class Settings {
 			if ( array_key_exists( $k, $in ) ) {
 				$out[ $k ] = empty( $in[ $k ] ) ? 0 : 1;
 			}
+		}
+
+		if ( isset( $in['untranslated'] ) && is_scalar( $in['untranslated'] ) && in_array( (string) $in['untranslated'], self::UNTRANSLATED_MODES, true ) ) {
+			$out['untranslated'] = (string) $in['untranslated'];
 		}
 
 		if ( isset( $in['compat_switcher_template'] ) && is_string( $in['compat_switcher_template'] ) && in_array( $in['compat_switcher_template'], self::SWITCHER_TEMPLATES, true ) ) {

@@ -95,11 +95,18 @@ function test_hreflang_skips_drafts() {
 	devorba_assert_eq( array_keys( Front::hreflang_links() ), array( 'ro', 'x-default' ), 'draft translation not listed' );
 }
 
-function test_hreflang_front_page_lists_all_languages() {
-	devorba_front_fixture();
+function test_hreflang_front_page_lists_its_languages() {
+	$f = devorba_front_fixture();
 	devorba_test_go( home_url_raw( '/' ) );
 	$links = Front::hreflang_links();
-	devorba_assert_eq( array_keys( $links ), array( 'ro', 'en', 'ru', 'x-default' ), 'front page: all languages' );
+	// 0.9.1: /ru/ is not the ru version of the home while the front page has no ru translation.
+	devorba_assert_eq( array_keys( $links ), array( 'ro', 'en', 'x-default' ), 'static front page: the languages it is translated into' );
+	$ru = devorba_test_post( array( 'post_type' => 'page', 'post_name' => 'glavnaya', 'post_title' => 'Glavnaya' ), 'ru' );
+	devorba_front_link( 'post_page', $f['home_ro'], 'ro', $ru, 'ru' );
+	devorba_test_go( home_url_raw( '/' ) );
+	$links = Front::hreflang_links();
+	devorba_assert_eq( array_keys( $links ), array( 'ro', 'en', 'ru', 'x-default' ), 'translated into every language: all of them' );
+	devorba_assert_eq( $links['ru'], home_url_raw( '/ru/' ), 'ru home url' );
 	devorba_assert_eq( $links['en'], home_url_raw( '/en/' ), 'en home url' );
 	devorba_assert_eq( $links['x-default'], home_url_raw( '/' ), 'x-default home' );
 }

@@ -432,6 +432,63 @@ function test_acf_preferences_copied_db_fields_only() {
 	acf_remove_local_field_group( 'group_devorba_imp_local' );
 }
 
+/**
+ * 0.9.1 (F5): the dry run counted the ACF names of WPML's custom field settings (in the database or
+ * not), the import counts the field settings it updates, keeps and leaves local: a pilot read "32 in
+ * the database, 0 local" before and "0 updated, 81 local" after (its database fields were also in
+ * acf-json, so ACF uses the local copy). The dry run now counts what the import will do.
+ */
+function test_dry_run_counts_acf_fields_as_the_import_does() {
+	devorba_imp_site();
+	$group = acf_update_field_group(
+		array(
+			'key'      => 'group_devorba_imp_dry',
+			'title'    => 'Imp dry',
+			'location' => array( array( array( 'param' => 'post_type', 'operator' => '==', 'value' => 'post' ) ) ),
+		)
+	);
+	$gid = (int) $group['ID'];
+	devorba_imp_acf_field( $gid, 'dry_a', array( 'wpml_cf_preferences' => 2 ) );
+	devorba_imp_acf_field( $gid, 'dry_b', array( 'wpml_cf_preferences' => 1, 'devorba_translate' => 'ignore' ) );
+	// Also defined locally (acf-json synced to the database): ACF uses the local copy.
+	devorba_imp_acf_field( $gid, 'dry_synced', array( 'wpml_cf_preferences' => 2 ) );
+	acf_add_local_field_group(
+		array(
+			'key'      => 'group_devorba_imp_dry_local',
+			'title'    => 'Imp dry local',
+			'fields'   => array(
+				array( 'key' => 'field_devorba_imp_dry_synced', 'label' => 'Synced', 'name' => 'dry_synced', 'type' => 'text', 'wpml_cf_preferences' => 2 ),
+				array( 'key' => 'field_devorba_imp_dry_local', 'label' => 'Local', 'name' => 'dry_local', 'type' => 'text', 'wpml_cf_preferences' => 0 ),
+			),
+			'location' => array( array( array( 'param' => 'post_type', 'operator' => '==', 'value' => 'post' ) ) ),
+		)
+	);
+	try {
+		$preview = AcfStep::preview();
+		$rows    = array();
+		foreach ( \DeVorba\Cli\ImportCommand::analysis_rows( \DeVorba\Import\Analysis::run() ) as $row ) {
+			if ( 0 === strpos( $row['item'], 'ACF fields' ) ) {
+				$rows[ $row['item'] ] = $row['value'];
+			}
+		}
+		$state = devorba_imp_run( array( AcfStep::class, 'run' ), 2 );
+	} finally {
+		acf_remove_local_field_group( 'group_devorba_imp_dry_local' );
+	}
+	$report = $state['report']['acf'];
+	devorba_assert_eq( $preview, array( 'active' => true, 'updated' => $report['updated'], 'kept' => $report['kept'], 'local' => $report['local'] ), 'the preview counts what the import does' );
+	devorba_assert( $report['updated'] >= 1 && $report['kept'] >= 1 && $report['local'] >= 2, 'setup: one of each at least' );
+	devorba_assert_eq(
+		$rows,
+		array(
+			'ACF fields: updated with their WPML mode'                         => (string) $report['updated'],
+			'ACF fields: keep their own mode'                                  => (string) $report['kept'],
+			'ACF fields, local (JSON or PHP): left on the compatibility fallback' => (string) $report['local'],
+		),
+		'the dry run rows show the same numbers, with the labels of the import'
+	);
+}
+
 function test_translations_batch_of_1000_timing() {
 	global $wpdb;
 	devorba_imp_site();

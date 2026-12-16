@@ -186,6 +186,7 @@ class PluginRow {
 			'description'  => wp_kses_post( self::description_html() ),
 			'installation' => wp_kses_post( self::installation_html() ),
 			'faq'          => wp_kses_post( self::faq_html() ),
+			'screenshots'  => wp_kses_post( self::screenshots_html() ),
 			'changelog'    => wp_kses_post( self::changelog_html( (array) $details['changelog'] ) ),
 		);
 		return $info;
@@ -232,6 +233,49 @@ class PluginRow {
 			__( 'Coming from WPML: back up the site, deactivate WPML, activate DeVorbaWP and follow DeVorbaWP → Import from WPML (or wp devorba import-wpml). The migration guide in the plugin\'s docs folder explains each step.', 'devorba' ),
 		);
 		return self::list_html( $steps, 'ol' );
+	}
+
+	/**
+	 * The screenshots published on the plugin's site, as WordPress.org lists them:
+	 * <ol><li><a><img></a><p>caption</p></li>…</ol>.
+	 */
+	private static function screenshots_html(): string {
+		$shots = array(
+			'overview'           => array(
+				__( 'Overview. How much is translated in each language and what you still have to do.', 'devorba' ),
+				__( 'The Overview screen: how much is translated in each language and what is left', 'devorba' ),
+			),
+			'strings'            => array(
+				__( 'Strings. Sources on the left, the list in the middle, the translation on the right.', 'devorba' ),
+				__( 'The Strings screen: sources on the left, the list in the middle, the translation on the right', 'devorba' ),
+			),
+			'settings-languages' => array(
+				__( 'Languages. The order, address and name of each language.', 'devorba' ),
+				__( 'Settings, the Languages section', 'devorba' ),
+			),
+			'settings-switcher'  => array(
+				__( 'The switcher. Four ways to put it on the site, with a preview.', 'devorba' ),
+				__( 'Settings, the Language switcher section', 'devorba' ),
+			),
+			'editor-metabox'     => array(
+				__( 'In the editor. The page’s translations, one click away from a duplicate.', 'devorba' ),
+				__( 'The page editor with the Translations box', 'devorba' ),
+			),
+			'posts-list'         => array(
+				__( 'The pages list. On each row, the languages the page exists in.', 'devorba' ),
+				__( 'The pages list with the language flags on each row', 'devorba' ),
+			),
+			'front-en'           => array(
+				__( 'On the site. The translated menu and the switcher, in English.', 'devorba' ),
+				__( 'The demo site’s home page in English, with the language switcher in the menu', 'devorba' ),
+			),
+		);
+		$html  = '';
+		foreach ( $shots as $name => $texts ) {
+			$url   = esc_url( self::HOMEPAGE . 'assets/shots/' . $name . '.webp' );
+			$html .= '<li><a href="' . $url . '"><img src="' . $url . '" alt="' . esc_attr( $texts[1] ) . '" loading="lazy"></a><p>' . esc_html( $texts[0] ) . '</p></li>';
+		}
+		return '<ol>' . $html . '</ol>';
 	}
 
 	private static function faq_html(): string {

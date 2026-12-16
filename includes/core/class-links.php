@@ -364,6 +364,64 @@ class Links {
 	}
 
 	/**
+	 * Where a URL under the prefix of $lang (a non-default language) that found nothing should go
+	 * (Untranslated): its path, without the prefix and with the slugs of $lang mapped back, is
+	 * resolved in the default language (a page path, a post or CPT single, a term archive). When
+	 * that is a published, translatable post or a term, the result is the permalink of its
+	 * published translation in $lang, else its own default-language permalink, with the URL's
+	 * query string. Null when nothing published is found there, or the URL is not under $lang.
+	 */
+	public static function untranslated_target( string $url, string $lang ): ?string {
+		$settings = Settings::get();
+		$default  = (string) $settings['default_language'];
+		if ( ! self::directory_mode() || $lang === $default || ! in_array( $lang, $settings['languages'], true ) ) {
+			return null;
+		}
+		$parts = self::split( $url );
+		if ( null === $parts ) {
+			return null;
+		}
+		list( $source, $neutral ) = Router::neutral_path( $parts[1], $settings['languages'], self::slug_map() );
+		if ( $source !== $lang || '' === trim( $neutral, '/' ) ) {
+			return null;
+		}
+		$in_default = self::split( self::localize( $parts[0] . $parts[1], $default ) );
+		if ( null === $in_default ) {
+			return null;
+		}
+		$element = self::url_element( array( $in_default[0], $in_default[1], '' ), $settings );
+		if ( null === $element && devorba_is_translatable_post_type( 'page' ) ) {
+			// url_to_postid() gives 0 for the posts page (page_for_posts): look the page path up.
+			$id      = Slugs::find_by_path( trim( $neutral, '/' ), array( 'page' ), $default );
+			$element = null === $id ? null : get_post( $id );
+		}
+		if ( $element instanceof \WP_Post && ( 'attachment' === $element->post_type || 'publish' !== $element->post_status ) ) {
+			return null;
+		}
+		if ( null === $element || self::element_language( $element ) !== $default ) {
+			return null;
+		}
+		$target = self::published_translation( $element, $lang ) ? self::element_translation( $element, $lang ) : null;
+		if ( null === $target ) {
+			$target = self::element_translation( $element, $default );
+		}
+		return null === $target ? null : $target . $parts[2];
+	}
+
+	/**
+	 * Whether a post or term has a translation in $lang (a published one, for posts).
+	 *
+	 * @param \WP_Post|\WP_Term $element
+	 */
+	private static function published_translation( $element, string $lang ): bool {
+		if ( $element instanceof \WP_Post ) {
+			$id = Translations::translation( 'post_' . $element->post_type, (int) $element->ID, $lang );
+			return null !== $id && 'publish' === get_post_status( $id );
+		}
+		return null !== Translations::translation( 'tax_' . $element->taxonomy, (int) $element->term_taxonomy_id, $lang );
+	}
+
+	/**
 	 * Permalink of the translation in $lang of a post given by ID, or null when the post is an
 	 * attachment, is not translatable or has no translation in $lang.
 	 */

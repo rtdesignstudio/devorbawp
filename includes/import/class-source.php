@@ -158,6 +158,51 @@ class Source {
 	}
 
 	/**
+	 * Whether the site translated ACF options with ACFML (0.9.1), in this order: the ACFML plugin is
+	 * installed (active or not); an option of ACFML itself exists (acfml_*); or an options value is
+	 * stored for a non-default language as a copy of a default-language field: the reference row
+	 * _options_{lang}_{name} holds the same field key as _options_{name}. A plain options field whose
+	 * name starts with a language code (en_title: options_en_title) has its own key, so it does not
+	 * count. WPML then shows an option field empty in a language without its own value.
+	 *
+	 * @param string[] $languages Active languages.
+	 */
+	public function uses_acfml( array $languages, string $default ): bool {
+		global $wpdb;
+		if ( ! function_exists( 'get_plugins' ) ) {
+			require_once ABSPATH . 'wp-admin/includes/plugin.php';
+		}
+		foreach ( array_keys( (array) get_plugins() ) as $file ) {
+			if ( 0 === strpos( (string) $file, 'acfml/' ) ) {
+				return true;
+			}
+		}
+		if ( $wpdb->get_var( $wpdb->prepare( "SELECT 1 FROM {$wpdb->options} WHERE option_name LIKE %s LIMIT 1", $wpdb->esc_like( 'acfml_' ) . '%' ) ) ) {
+			return true;
+		}
+		foreach ( $languages as $lang ) {
+			$lang = (string) $lang;
+			if ( '' === $lang || $lang === $default ) {
+				continue;
+			}
+			$prefix = '_options_' . $lang . '_';
+			$found  = $wpdb->get_var(
+				$wpdb->prepare(
+					"SELECT 1 FROM {$wpdb->options} l JOIN {$wpdb->options} d ON d.option_name = CONCAT( '_options_', SUBSTRING( l.option_name, %d ) ) AND d.option_value = l.option_value"
+					. ' WHERE l.option_name LIKE %s AND l.option_value LIKE %s LIMIT 1',
+					strlen( $prefix ) + 1,
+					$wpdb->esc_like( $prefix ) . '%',
+					$wpdb->esc_like( 'field_' ) . '%'
+				)
+			);
+			if ( $found ) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/**
 	 * ACF field keys of custom field names (V2): [ name => field key ] for each name K that has
 	 * a meta _K holding a field_... key. One indexed probe per name (meta_key lookup, first match
 	 * only, as ACF writes the same field key for every post), so the cost does not grow with the

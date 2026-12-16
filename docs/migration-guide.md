@@ -138,6 +138,20 @@ wp eval-file wp-content/plugins/devorbawp/includes/cli/capture-urls.php urls-bef
 It writes the same file as `capture-urls` (with the `# home:` line). Without a site URL it reads
 the site it runs on.
 
+**When the sitemap gives no URL.** A capture that finds no URL stops with a warning and exit code 1,
+and writes no file: no sitemap, an empty one, or a sitemap plugin that answers its sitemap index
+for every one of its sitemaps (a pilot site's plugin did; the capture used to report "0 URLs" as a
+success). Build the list from the database instead, on the copy where WPML still runs:
+
+```
+wp eval-file wp-content/plugins/devorbawp/includes/cli/capture-urls.php urls-before.txt from-db [<most URLs>]
+```
+
+It lists, for every active WPML language, its home, its published posts and pages of the public
+post types and its categories and terms with posts, with WPML's own permalink functions, so they are
+the addresses WPML serves. It only reads the database. (`wp devorba capture-urls --from-db`, on a site
+where DeVorbaWP is active, cannot do it, since WPML never runs there: it prints this command.)
+
 ## 4. Import
 
 The import has two entry points that do the same steps with the same saved state: WP-CLI and the
@@ -148,7 +162,12 @@ admin screen. It runs in batches, in this order:
    not ACF fields), translated post type and taxonomy slugs, hreflang, the language of classic
    widgets, the "skip missing translations" switcher option and the switcher template (WPML's
    legacy dropdown becomes the dropdown, anything else the list), and the **hidden languages**:
-   a language WPML hid stays active and hidden (see [Hidden languages](#hidden-languages)).
+   a language WPML hid stays active and hidden (see [Hidden languages](#hidden-languages)). Three
+   settings are set the way WPML behaved, and listed in the dry run under "Settings the import
+   sets" and in the report: content that is not translated is redirected to the default language
+   (see [Content that is not translated](#content-that-is-not-translated)); with ACFML the ACF
+   options fallback is turned off (see [ACF options and ACFML](#acf-options-and-acfml)); and an
+   empty site language becomes the default language's locale (see [Site language](#site-language)).
 2. **Translation links** of posts and terms (`icl_translations`): pages, posts, custom post types,
    categories, tags, custom taxonomies, menus, block navigation menus, Contact Form 7 forms and
    attachments, as WPML linked them. Each translation group gets exactly one original: the member
@@ -169,7 +188,12 @@ admin screen. It runs in batches, in this order:
    the database becomes the field's DeVorbaWP translation mode. Field groups from `acf-json` or
    PHP are not changed; while the WPML compatibility layer is on (the default after an import),
    their ACFML preference is still read. ACF options pages stay where they are: ACFML already
-   stores them as `options_{lang}`, which DeVorbaWP reads.
+   stores them as `options_{lang}`, which DeVorbaWP reads. The dry run counts these fields as
+   the import does: updated with their WPML mode, keeping their own mode, and local (`acf-json`
+   or PHP, also when a copy is saved in the database: ACF uses the local one) left on the
+   compatibility fallback. Its line "ACF names in WPML's custom field settings" counts something
+   else: the names WPML lists among its custom fields that are ACF fields (they are not imported
+   as custom fields, their mode comes from the field settings).
 4. **Strings:** the WPML strings with at least one completed, non-empty translation, with those
    translations. The strings of plugins and themes that are not installed are skipped (see
    [Strings of missing plugins and themes](#strings-of-missing-plugins-and-themes)).
@@ -324,8 +348,8 @@ The report starts with `Verification: passed.` or `Verification: problems found.
   - `type_mismatch`: WPML recorded the element with another post type or taxonomy than it has now;
   - `mixed_types`: one WPML group mixed element types; the majority type is kept, the other
     members are skipped.
-- **ACF fields:** updated, kept (fields that already had their own mode), local (`acf-json` or
-  PHP).
+- **ACF fields:** updated with their WPML mode, kept (fields that already had their own mode),
+  local (`acf-json` or PHP) left on the compatibility fallback; the same counts as the dry run.
 - **Strings:** imported strings and translations, and the ones skipped: `wordpress` (WPML's
   `WordPress` context; its slug translations are imported with the settings), `acf_field_group`
   (ACF field group labels), `gutenberg` and `package` (string packages), `inactive_language`,
@@ -334,6 +358,9 @@ The report starts with `Verification: passed.` or `Verification: problems found.
   skipped domains follow, one per line with their count (see
   [Strings of missing plugins and themes](#strings-of-missing-plugins-and-themes)).
 - **Hidden languages:** the languages that stay hidden, when WPML hid some.
+- **Settings set as WPML behaved:** content that is not translated is redirected; the ACF options
+  fallback is off (with ACFML); the site language that was set, and whether its WordPress language
+  pack is installed.
 - **Language switchers:** the menus that got a switcher item, the WPML switcher items kept in
   menus, and the places to redo by hand.
 - **SEO plugins:** the warning of [SEO plugins](#seo-plugins), when one is active.
@@ -362,6 +389,10 @@ The report starts with `Verification: passed.` or `Verification: problems found.
   - **Missing (404/410):** URLs of the old site that are gone. This is what costs SEO: fix each
     one (a slug, a missing translation link, a redirect);
   - **Other status codes**, for example 500 or a redirect to another host;
+  - **Redirect to the default language (not translated, as with WPML):** URLs of another language
+    that now redirect to the default language, because their content is not translated into it
+    (for example `/ru/` when the front page has no Russian translation). WPML redirected them too.
+    Listed apart, with their target; they do not fail the verification;
   - **Redirected on this site:** URLs that still work through a redirect on the same host (at
     most 3 hops), with their final URL. Informative, they do not fail the verification;
   - **Skipped, their language is hidden:** URLs under the prefix of a hidden language (for
@@ -403,6 +434,55 @@ Limits:
 - the sitemaps of SEO plugins (Yoast SEO, Rank Math...) may still list hidden-language URLs; only
   the WordPress sitemap leaves them out;
 - the redirect does not keep the query string of the URL.
+
+### Content that is not translated
+
+Under WPML, an address in another language whose content exists only in the default language
+(`/ru/despre/` for a page that is only in Romanian) redirects to the default-language page, and the
+home of a language whose static front page is not translated (`/ru/`) redirects to the main home.
+DeVorbaWP does the same with **DeVorbaWP → Settings → Advanced → Content that is not translated**
+set to **Redirect to the default language** (`untranslated: redirect`), which the import sets:
+
+- a "not found" address under the prefix of another language is looked up in the default language
+  (a page path, a post or custom post type, a category or term archive). When it is a published
+  item, the visitor gets a 301 to its translation in the requested language when it has one under
+  another slug (`/ru/despre/` → `/ru/o-nas/`), else to the item itself (`/despre/`). The query
+  string is kept;
+- `/ru/` answers 301 to the main home while the static front page has no published Russian
+  translation (with the latest posts on the front page, `/ru/` is a real listing and stays);
+- hidden languages keep their own redirect (to visitors), and feeds, the REST API and the admin are
+  never redirected. Normal pages cost nothing: the lookup runs only on a "not found" under a
+  language prefix.
+
+The other choice, **Show “Not found”** (`404`), is the default for new sites and the behaviour of
+earlier versions. In both modes, the hreflang links and the language switcher of the home leave out a
+language that has no translation of the static front page: `/ru/` is not announced as the Russian
+home (the switcher skips the language with "skip missing", else links to its home, as for any page
+that is not translated; the language being read is always listed, as the current item).
+
+### ACF options and ACFML
+
+ACFML stores the values of an ACF options page per language (`options_en_*`); a language without
+its own values shows the fields empty under WPML. DeVorbaWP's **Fill empty option fields from the
+default language** (`acf_options_fallback`, on by default) shows the default language's value
+instead. When the site used ACFML (the plugin is installed, an option of ACFML itself exists, or an
+option value of another language is stored as a copy of a default-language field, with the same field
+key; a field merely named like `en_title` does not count), the import turns that switch off, so the pages look as they did with WPML, and the dry run and the
+report say so. Turn it on in **DeVorbaWP → Settings → Advanced** to show the default language's values
+in the languages that have none.
+
+### Site language
+
+WPML showed the login screen and the admin in the default language's locale even when the WordPress
+site language (`WPLANG`) was empty. After the migration WordPress reads `WPLANG`, so with it empty
+everything turned to English. When `WPLANG` is empty, the import sets it to the default language's
+locale (`ro_RO`, say) and the report says so; a language already set is kept, and English is left
+empty. When the WordPress language pack of that locale is not installed, the report says so too:
+WordPress shows English until it is installed, and the next save of **Settings → General** (for any
+reason) empties the site language again, since that screen lists only installed languages. Install
+the pack (Dashboard → Updates, or `wp language core install ro_RO`). DeVorbaWP's own screens follow
+the site language at once (their translations come with the plugin). Cancelling the import puts back
+the site language that was there before.
 
 ### Strings of missing plugins and themes
 
@@ -506,7 +586,9 @@ to start their own WPML integration, which then calls WPML internals that do not
 DeVorbaWP those integrations stay off, by design.
 
 A theme that tests for these names will take a different code path after the migration, or fail
-on `$sitepress->...` calls. The checks scan the PHP files of the active theme and its parent
+on `$sitepress->...` calls. The common case is `if ( defined( 'ICL_SITEPRESS_VERSION' ) )` around a
+language switcher or `icl_object_id()` calls: after the migration that block no longer runs, and it
+has to be changed by hand to `defined( 'ICL_LANGUAGE_CODE' )`. The checks scan the PHP files of the active theme and its parent
 (`vendor` and `node_modules` skipped) and list every place, with file and line, as a warning
 (it does not block the import). Replace such tests with:
 

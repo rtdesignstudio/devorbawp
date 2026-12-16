@@ -14,6 +14,7 @@ namespace DeVorba\Cli;
 use DeVorba\Import\Analysis;
 use DeVorba\Import\Checks;
 use DeVorba\Import\Cleanup;
+use DeVorba\Import\DbUrls;
 use DeVorba\Import\Engine;
 use DeVorba\Import\ImportError;
 use DeVorba\Import\Verify;
@@ -305,6 +306,12 @@ class ImportCommand {
 	 * [--from=<url>]
 	 * : The site to read. Default: this site.
 	 *
+	 * [--from-db]
+	 * : Not done here: prints the command that builds the list from the
+	 * database on the copy where WPML runs (the capture-urls.php script
+	 * with from-db: every WPML language home, its published posts and its
+	 * terms with posts, with WPML's own permalinks).
+	 *
 	 * [--max=<urls>]
 	 * : Stop after this many URLs.
 	 * ---
@@ -320,7 +327,20 @@ class ImportCommand {
 	 * @param array $assoc_args Flags.
 	 */
 	public function capture( $args = array(), $assoc_args = array() ): void {
-		$result = $this->run_capture( $assoc_args );
+		if ( ! empty( $assoc_args['from-db'] ) ) {
+			// DeVorbaWP never runs next to WPML, whose functions give the URLs: the script does it.
+			\WP_CLI::error( self::from_db_command( isset( $assoc_args['file'] ) ? (string) $assoc_args['file'] : '' ) );
+			return;
+		}
+		self::print_capture( $this->run_capture( $assoc_args ) );
+	}
+
+	/**
+	 * Print the result of run_capture() (the command and the capture-urls.php script).
+	 *
+	 * @param array $result run_capture().
+	 */
+	public static function print_capture( array $result ): void {
 		if ( 0 !== $result['exit'] ) {
 			\WP_CLI::error( $result['message'] );
 			return;
@@ -348,11 +368,24 @@ class ImportCommand {
 			$out['message'] = __( 'Give the file to write with --file=<file>.', 'devorba' );
 			return $out;
 		}
+		$max = isset( $a['max'] ) ? max( 1, (int) $a['max'] ) : Verify::MAX_CAPTURE;
+		if ( ! empty( $a['from-db'] ) ) {
+			return self::capture_from_db( $file, $max, $out );
+		}
 		$from = isset( $a['from'] ) && '' !== (string) $a['from'] ? esc_url_raw( (string) $a['from'] ) : (string) get_option( 'home' );
-		$r    = Verify::capture( $from, array( 'max' => isset( $a['max'] ) ? (int) $a['max'] : Verify::MAX_CAPTURE ) );
+		$r    = Verify::capture( $from, array( 'max' => $max ) );
 		if ( '' === $r['sitemap'] ) {
 			/* translators: %s: site URL. */
-			$out['message'] = sprintf( __( 'No sitemap found at %s (tried wp-sitemap.xml, sitemap_index.xml and sitemap.xml).', 'devorba' ), $from );
+			$out['message'] = sprintf( __( 'No sitemap found at %s (tried wp-sitemap.xml, sitemap_index.xml and sitemap.xml).', 'devorba' ), $from ) . ' ' . self::from_db_hint();
+			return $out;
+		}
+		if ( array() === $r['urls'] ) {
+			$out['message'] = $r['indexes_only']
+				/* translators: %s: sitemap URL. */
+				? sprintf( __( 'The sitemap at %s gave no URL: every sitemap answered a sitemap index (the sitemap plugin may be broken). Nothing was written.', 'devorba' ), $r['sitemap'] )
+				/* translators: %s: sitemap URL. */
+				: sprintf( __( 'The sitemap at %s gave no URL. Nothing was written.', 'devorba' ), $r['sitemap'] );
+			$out['message'] .= ' ' . self::from_db_hint();
 			return $out;
 		}
 		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents
@@ -368,6 +401,52 @@ class ImportCommand {
 		$out['complete'] = $r['complete'];
 		/* translators: 1: number of URLs, 2: sitemap URL, 3: file path. */
 		$out['message'] = sprintf( __( 'Wrote %1$d URLs from %2$s to %3$s.', 'devorba' ), $out['count'], $r['sitemap'], $file );
+		return $out;
+	}
+
+	/**
+	 * capture-urls --from-db on this command: the script command to run on the copy where WPML runs.
+	 */
+	private static function from_db_command( string $file ): string {
+		/* translators: %s: the command to run. */
+		return sprintf( __( '--from-db needs WPML running, which DeVorbaWP never runs next to. On the copy where WPML is active, run: %s', 'devorba' ), 'wp eval-file wp-content/plugins/devorbawp/includes/cli/capture-urls.php ' . ( '' === $file ? '<file>' : $file ) . ' from-db' );
+	}
+
+	/**
+	 * What to do when the sitemap cannot be used.
+	 */
+	private static function from_db_hint(): string {
+		return __( 'On the copy where WPML still runs, build the list from the database instead: wp eval-file wp-content/plugins/devorbawp/includes/cli/capture-urls.php <file> from-db', 'devorba' );
+	}
+
+	/**
+	 * capture-urls --from-db: the URLs of the WPML site read from its database (DbUrls), while
+	 * WPML is active (its own functions give the URLs).
+	 *
+	 * @param array $out The result being built (exit 1, empty message).
+	 */
+	private static function capture_from_db( string $file, int $max, array $out ): array {
+		if ( ! DbUrls::source_running() ) {
+			$out['message'] = __( 'from-db reads the URLs with WPML\'s own functions, and WPML is not running on this site: run the same command on the copy where WPML is active.', 'devorba' );
+			return $out;
+		}
+		$urls = DbUrls::build( null, $max );
+		if ( array() === $urls ) {
+			$out['message'] = __( 'The database gave no URL (no WPML language or no published content). Nothing was written.', 'devorba' );
+			return $out;
+		}
+		$home = untrailingslashit( (string) get_option( 'home' ) );
+		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents
+		if ( false === file_put_contents( $file, Verify::HOME_HEADER . $home . "\n" . implode( "\n", $urls ) . "\n" ) ) {
+			/* translators: %s: file path. */
+			$out['message'] = sprintf( __( 'Cannot write %s.', 'devorba' ), $file );
+			return $out;
+		}
+		$out['exit']     = 0;
+		$out['count']    = count( $urls );
+		$out['complete'] = count( $urls ) < $max;
+		/* translators: 1: number of URLs, 2: file path. */
+		$out['message'] = sprintf( __( 'Wrote %1$d URLs from the database to %2$s.', 'devorba' ), $out['count'], $file );
 		return $out;
 	}
 
@@ -637,6 +716,24 @@ class ImportCommand {
 		};
 		$hidden = isset( $a['hidden_languages'] ) ? (array) $a['hidden_languages'] : array();
 		$add( __( 'Languages', 'devorba' ), __( 'hidden (stay hidden for visitors)', 'devorba' ), $hidden ? implode( ', ', $hidden ) : '-' );
+		$planned = isset( $a['settings'] ) && is_array( $a['settings'] ) ? $a['settings'] : array();
+		$section = __( 'Settings the import sets', 'devorba' );
+		if ( isset( $planned['untranslated'] ) && 'redirect' === $planned['untranslated'] ) {
+			$add( $section, __( 'Content that is not translated', 'devorba' ), __( 'redirect (301) to the default language, as with WPML', 'devorba' ) );
+		}
+		if ( ! empty( $planned['acf_options_fallback_off'] ) ) {
+			$add( $section, __( 'ACF options fallback', 'devorba' ), __( 'off (ACFML): languages without their own values stay empty, as with WPML; turn it on to show the default language\'s values', 'devorba' ) );
+		}
+		if ( ! empty( $planned['site_locale'] ) ) {
+			$add(
+				$section,
+				__( 'Site language (WPLANG)', 'devorba' ),
+				empty( $planned['site_locale_installed'] )
+					/* translators: %s: locale, e.g. ro_RO. */
+					? sprintf( __( '%s (its language pack is not installed: WordPress shows English until it is)', 'devorba' ), (string) $planned['site_locale'] )
+					: (string) $planned['site_locale']
+			);
+		}
 		foreach ( $a['links'] as $type => $langs ) {
 			foreach ( $langs as $lang => $n ) {
 				$add( __( 'Links', 'devorba' ), $type . ' / ' . $lang, $n, (string) $lang );
@@ -662,8 +759,17 @@ class ImportCommand {
 			/* translators: %s: field mode (copy, translate...). */
 			$add( __( 'Custom fields', 'devorba' ), sprintf( __( 'not ACF: %s', 'devorba' ), $mode ), $n );
 		}
-		$add( __( 'Custom fields', 'devorba' ), __( 'ACF, in the database', 'devorba' ), $a['field_modes']['acf_db'] );
-		$add( __( 'Custom fields', 'devorba' ), __( 'ACF, local (JSON or PHP)', 'devorba' ), $a['field_modes']['acf_local'] );
+		// The ACF names of WPML's custom field settings are not imported as custom fields: their mode
+		// comes from the ACF field settings, counted below as the acf step counts them.
+		$add( __( 'Custom fields', 'devorba' ), __( 'ACF names in WPML\'s custom field settings (their mode comes from the ACF fields below)', 'devorba' ), (int) $a['field_modes']['acf_db'] + (int) $a['field_modes']['acf_local'] );
+		$acf = isset( $a['acf'] ) && is_array( $a['acf'] ) ? $a['acf'] : array();
+		if ( empty( $acf['active'] ) ) {
+			$add( __( 'Custom fields', 'devorba' ), __( 'ACF fields', 'devorba' ), __( 'ACF is not active: field translation modes will not be imported', 'devorba' ) );
+		} else {
+			$add( __( 'Custom fields', 'devorba' ), __( 'ACF fields: updated with their WPML mode', 'devorba' ), (int) ( $acf['updated'] ?? 0 ) );
+			$add( __( 'Custom fields', 'devorba' ), __( 'ACF fields: keep their own mode', 'devorba' ), (int) ( $acf['kept'] ?? 0 ) );
+			$add( __( 'Custom fields', 'devorba' ), __( 'ACF fields, local (JSON or PHP): left on the compatibility fallback', 'devorba' ), (int) ( $acf['local'] ?? 0 ) );
+		}
 		$add( __( 'Widgets', 'devorba' ), __( 'with a language', 'devorba' ), $a['widgets'] );
 		$add( __( 'Language switcher', 'devorba' ), __( 'template', 'devorba' ), null === $a['switcher_template'] ? '-' : $a['switcher_template'] );
 		$add( __( 'Not imported', 'devorba' ), __( 'string packages (Gutenberg, page builders)', 'devorba' ), $a['not_imported']['packages'] );

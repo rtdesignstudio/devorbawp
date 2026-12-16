@@ -53,7 +53,7 @@ class SettingsCatalog {
 			// Shown only when WooCommerce is active (App::config()); the key is saved either way.
 			'integrations' => array( 'integrations.woocommerce' ),
 			'switcher'  => array( 'switcher_layout', 'switcher_dropdown_open', 'switcher_flags', 'switcher_names', 'switcher_current', 'switcher_skip_missing', 'compat_switcher_template', 'compat_switcher_current', 'compat_switcher_names', 'compat_switcher_flags', 'compat_skip_missing' ),
-			'advanced'  => array( 'hreflang', 'adjust_ids', 'compat_wpml', 'acf_options_fallback', 'sync.delete', 'strings_autoregister', 'strings_autoregister_domains' ),
+			'advanced'  => array( 'hreflang', 'untranslated', 'adjust_ids', 'compat_wpml', 'acf_options_fallback', 'sync.delete', 'strings_autoregister', 'strings_autoregister_domains' ),
 		);
 	}
 
@@ -231,7 +231,16 @@ class SettingsCatalog {
 		return $settings;
 	}
 
-	private static function apply_advanced( array $settings, array $in ): array {
+	/**
+	 * @return array|string
+	 */
+	private static function apply_advanced( array $settings, array $in ) {
+		if ( array_key_exists( 'untranslated', $in ) ) {
+			if ( ! is_string( $in['untranslated'] ) || ! in_array( $in['untranslated'], Settings::UNTRANSLATED_MODES, true ) ) {
+				return 'invalid_value';
+			}
+			$settings['untranslated'] = $in['untranslated'];
+		}
 		$post = array();
 		foreach ( array( 'hreflang', 'adjust_ids', 'compat_wpml' ) as $key ) {
 			$post[ $key ] = array_key_exists( $key, $in ) ? self::flag( $in[ $key ] ) : $settings[ $key ];

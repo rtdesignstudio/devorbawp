@@ -134,7 +134,9 @@ class Switcher {
 		$items = array();
 		foreach ( devorba_active_languages() as $code => $language ) {
 			$missing = null !== $urls && ! isset( $urls[ $code ] );
-			if ( $missing && $args['skip_missing'] ) {
+			// The language being read is never skipped (an untranslated static front page shown
+			// under its prefix): themes render it as the current item.
+			if ( $missing && $args['skip_missing'] && $code !== $current ) {
 				continue;
 			}
 			$items[] = array(
@@ -159,11 +161,15 @@ class Switcher {
 
 	/**
 	 * Published translation URLs of the queried object (code => url), or of the date, author or
-	 * post type archive in the languages that have posts in it; null when the request has no
-	 * per-language counterpart (front page, search, 404...).
+	 * post type archive in the languages that have posts in it, or of a static front page; null
+	 * when the request has no per-language counterpart (latest-posts front page, search, 404...).
 	 */
 	private static function request_urls(): ?array {
-		if ( is_front_page() || is_404() || is_search() ) {
+		if ( is_front_page() ) {
+			// A static front page: the languages that have it translated (0.9.1), as for any page.
+			return Front::front_page_urls();
+		}
+		if ( is_404() || is_search() ) {
 			return null;
 		}
 		$urls = Front::element_urls( get_queried_object() );

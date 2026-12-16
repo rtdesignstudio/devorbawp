@@ -255,3 +255,37 @@ function test_unused_features_add_no_front_queries() {
 		unregister_nav_menu( 'perf' );
 	}
 }
+
+/**
+ * 0.9.1 (F1): with untranslated content redirected, the template_redirect callback makes no query
+ * on a normal 200 request (a page, a listing, a translated static front page): the lookup runs only
+ * on a 404 under a language prefix.
+ */
+function test_untranslated_redirect_adds_no_query_on_normal_requests() {
+	devorba_test_langs();
+	devorba_test_settings( array( 'untranslated' => 'redirect' ) );
+	$ro = devorba_test_post( array( 'post_type' => 'page', 'post_name' => 'perf-acasa', 'post_title' => 'Acasa' ), 'ro' );
+	$en = devorba_test_post( array( 'post_type' => 'page', 'post_name' => 'perf-home', 'post_title' => 'Home' ), 'en' );
+	\DeVorba\Core\Translations::set( 'post_page', $en, 'en', (int) \DeVorba\Core\Translations::row( 'post_page', $ro )['group_id'], 'ro' );
+	devorba_test_post( array( 'post_type' => 'page', 'post_name' => 'perf-about', 'post_title' => 'About' ), 'en' );
+	foreach ( array( '/en/perf-about/', '/en/' ) as $path ) {
+		devorba_test_go( home_url_raw( $path ) );
+		devorba_assert( ! is_404(), "setup: {$path} answers" );
+		$q = devorba_perf_all_queries(
+			static function () {
+				\DeVorba\Core\Untranslated::target();
+			}
+		);
+		devorba_assert_eq( $q, 0, "no query on {$path} (latest posts)" );
+	}
+	update_option( 'show_on_front', 'page' );
+	update_option( 'page_on_front', $ro );
+	devorba_test_go( home_url_raw( '/en/' ) );
+	devorba_assert( is_front_page() && get_queried_object_id() === $en, 'setup: /en/ is the translated front page' );
+	$q = devorba_perf_all_queries(
+		static function () {
+			devorba_assert_eq( \DeVorba\Core\Untranslated::target(), null, 'translated: no redirect' );
+		}
+	);
+	devorba_assert_eq( $q, 0, 'no query on a translated static front page' );
+}

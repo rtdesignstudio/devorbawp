@@ -2,7 +2,12 @@
  * WordPress dependencies
  */
 import apiFetch from '@wordpress/api-fetch';
-import { Button, TextareaControl, ToggleControl } from '@wordpress/components';
+import {
+	Button,
+	SelectControl,
+	TextareaControl,
+	ToggleControl,
+} from '@wordpress/components';
 import { useState } from '@wordpress/element';
 import { __, _n, sprintf } from '@wordpress/i18n';
 
@@ -33,6 +38,7 @@ function init( settings ) {
 	const domains = settings.strings_autoregister_domains;
 	return {
 		hreflang: settings.hreflang ? 1 : 0,
+		untranslated: 'redirect' === settings.untranslated ? 'redirect' : '404',
 		adjust_ids: settings.adjust_ids ? 1 : 0,
 		compat_wpml: settings.compat_wpml ? 1 : 0,
 		acf_options_fallback: settings.acf_options_fallback ? 1 : 0,
@@ -52,6 +58,7 @@ function init( settings ) {
 function payload( draft ) {
 	return {
 		hreflang: draft.hreflang,
+		untranslated: draft.untranslated,
 		adjust_ids: draft.adjust_ids,
 		compat_wpml: draft.compat_wpml,
 		acf_options_fallback: draft.acf_options_fallback,
@@ -59,6 +66,32 @@ function payload( draft ) {
 		strings_autoregister: draft.strings_autoregister,
 		strings_autoregister_domains: splitDomains( draft.domains ),
 	};
+}
+
+/**
+ * The choices of the setting `untranslated`, with their help.
+ *
+ * @return {Object[]} value, label, help.
+ */
+function untranslatedChoices() {
+	return [
+		{
+			value: '404',
+			label: __( 'Show “Not found”', 'devorba' ),
+			help: __(
+				'An address in another language whose content is not translated into it answers “Not found” (404).',
+				'devorba'
+			),
+		},
+		{
+			value: 'redirect',
+			label: __( 'Redirect to the default language', 'devorba' ),
+			help: __(
+				'An address in another language whose content is not translated into it is redirected (301) to the page in the default language, or to its translation when it has one under another address. The home of a language whose front page is not translated goes to the main home. This is what WPML does.',
+				'devorba'
+			),
+		},
+	];
 }
 
 /**
@@ -258,6 +291,26 @@ function Edit( { draft, setDraft, settings, catalog } ) {
 					)
 				) }
 			</Group>
+			<Group title={ __( 'Missing translations', 'devorba' ) }>
+				<SelectControl
+					__next40pxDefaultSize
+					__nextHasNoMarginBottom
+					label={ __( 'Content that is not translated', 'devorba' ) }
+					help={
+						(
+							untranslatedChoices().find(
+								( choice ) =>
+									choice.value === draft.untranslated
+							) || {}
+						).help
+					}
+					value={ draft.untranslated }
+					options={ untranslatedChoices().map(
+						( { value, label } ) => ( { value, label } )
+					) }
+					onChange={ ( value ) => set( 'untranslated', value ) }
+				/>
+			</Group>
 			<Group title={ __( 'Links', 'devorba' ) }>
 				{ toggle(
 					'adjust_ids',
@@ -356,7 +409,7 @@ export default {
 	title: () => __( 'Advanced', 'devorba' ),
 	description: () =>
 		__(
-			'Search engines, links, compatibility with WPML, deleting translations and registering strings.',
+			'Search engines, missing translations, links, compatibility with WPML, deleting translations and registering strings.',
 			'devorba'
 		),
 	init,

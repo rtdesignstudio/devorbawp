@@ -102,6 +102,7 @@ function devorba_ar_rich_settings(): void {
 	$s['switcher_current']                   = 0;
 	$s['switcher_skip_missing']              = 1;
 	$s['hreflang']                           = 0;
+	$s['untranslated']                       = 'redirect';
 	$s['adjust_ids']                         = 1;
 	$s['compat_wpml']                        = 0;
 	$s['strings_autoregister']               = 1;
@@ -975,4 +976,24 @@ function test_settings_catalog_tells_the_theme_kind() {
 	devorba_assert_eq( $theme['blockTheme'] ?? null, wp_is_block_theme(), 'whether the theme is a block theme (navigation link)' );
 	devorba_assert_eq( $theme['menus'] ?? null, current_theme_supports( 'menus' ), 'whether it has classic menus (Appearance > Menus)' );
 	devorba_assert( false !== strpos( (string) ( $theme['menusUrl'] ?? '' ), 'nav-menus.php' ), 'link to Appearance > Menus' );
+}
+
+/**
+ * 0.9.1 (F1): the setting `untranslated` is in the Advanced section: '404' or 'redirect', anything
+ * else is refused and saves nothing.
+ */
+function test_settings_untranslated_in_advanced() {
+	devorba_test_langs( array( 'ro', 'en' ) );
+	devorba_admin_user( 'administrator' );
+	devorba_assert( in_array( 'untranslated', \DeVorba\Admin\SettingsCatalog::section_keys()['advanced'], true ), 'in the Advanced section' );
+	$r = devorba_ar_rest( 'POST', '/settings/advanced', array( 'untranslated' => 'redirect' ) );
+	devorba_assert_eq( $r->get_status(), 200, 'redirect saved' );
+	devorba_assert_eq( Settings::get()['untranslated'], 'redirect', 'redirect stored' );
+	$r = devorba_ar_rest( 'POST', '/settings/advanced', array( 'untranslated' => 'home', 'hreflang' => false ) );
+	devorba_assert_eq( devorba_ar_code( $r ), 'devorba_invalid_value', 'an unknown mode is refused' );
+	devorba_assert_eq( array( Settings::get()['untranslated'], Settings::get()['hreflang'] ), array( 'redirect', 1 ), 'nothing saved by the refused request' );
+	devorba_assert_eq( devorba_ar_rest( 'POST', '/settings/advanced', array( 'untranslated' => '404' ) )->get_status(), 200, '404 saved' );
+	devorba_assert_eq( Settings::get()['untranslated'], '404', '404 stored' );
+	devorba_assert_eq( devorba_ar_rest( 'POST', '/settings/advanced', array( 'hreflang' => true ) )->get_status(), 200, 'without the key' );
+	devorba_assert_eq( Settings::get()['untranslated'], '404', 'an absent key keeps its value' );
 }
