@@ -20,6 +20,15 @@ class Reader {
 	const FILE_NATIVE = 'devorba-config.xml';
 
 	/**
+	 * Admin texts the WPML import found registered in WPML String Translation
+	 * (_icl_admin_option_names) and no config file declares: option => declaration, as the
+	 * admin_texts of a parsed config. Not autoloaded: read only when the cache is rebuilt, and
+	 * merged under the declarations of the config files. Deleting it removes them (the cache is
+	 * rebuilt).
+	 */
+	const IMPORTED_OPTION = 'devorba_admin_texts_imported';
+
+	/**
 	 * Maps the XML action attribute to a field mode.
 	 */
 	const ACTIONS = array(
@@ -82,9 +91,56 @@ class Reader {
 	 * Rebuild the cache when the active theme or plugin set changes.
 	 */
 	public static function init(): void {
-		foreach ( array( 'switch_theme', 'activated_plugin', 'deactivated_plugin', 'upgrader_process_complete' ) as $hook ) {
-			add_action( $hook, array( __CLASS__, 'flush' ) );
+		foreach ( array( 'switch_theme', 'activated_plugin', 'deactivated_plugin', 'upgrader_process_complete', 'add_option_' . self::IMPORTED_OPTION, 'update_option_' . self::IMPORTED_OPTION ) as $hook ) {
+			add_action( $hook, array( __CLASS__, 'flush' ), 10, 0 );
 		}
+		add_action( 'deleted_option', array( __CLASS__, 'on_deleted_option' ), 10, 1 );
+	}
+
+	/**
+	 * deleted_option: the imported admin texts were removed.
+	 *
+	 * @param mixed $option
+	 */
+	public static function on_deleted_option( $option ): void {
+		if ( self::IMPORTED_OPTION === $option ) {
+			self::flush();
+		}
+	}
+
+	/**
+	 * The stored imported admin-text declarations (IMPORTED_OPTION), cleaned: option =>
+	 * true or a nested array of key => declaration.
+	 */
+	public static function imported_admin_texts(): array {
+		$value = get_option( self::IMPORTED_OPTION, array() );
+		return is_array( $value ) ? self::declarations( $value ) : array();
+	}
+
+	/**
+	 * Admin-text declarations from a nested array of names (WPML's _icl_admin_option_names, or
+	 * the stored ones): a scalar marks a string (true), an array a level of keys; empty names and
+	 * levels without keys are dropped.
+	 *
+	 * @param array $names
+	 */
+	public static function declarations( array $names ): array {
+		$out = array();
+		foreach ( $names as $name => $value ) {
+			$name = (string) $name;
+			if ( '' === $name ) {
+				continue;
+			}
+			if ( is_array( $value ) ) {
+				$value = self::declarations( $value );
+				if ( array() !== $value ) {
+					$out[ $name ] = $value;
+				}
+			} elseif ( is_scalar( $value ) ) {
+				$out[ $name ] = true;
+			}
+		}
+		return $out;
 	}
 
 	/**
@@ -168,6 +224,53 @@ class Reader {
 	}
 
 	/**
+	 * The admin texts of the config files alone (no cache, without the imported ones): what a
+	 * dry run compares WPML's list with.
+	 */
+	public static function files_admin_texts(): array {
+		$data = self::empty_config();
+		foreach ( self::files() as $file ) {
+			$xml  = file_get_contents( $file );
+			$data = self::merge( $data, self::parse( false === $xml ? '' : $xml ) );
+		}
+		return $data['admin_texts'];
+	}
+
+	/**
+	 * The part of $declarations that $declared does not cover (a key declared as a string covers
+	 * everything under it; `*` and patterns as in Strings\Options).
+	 */
+	public static function undeclared( array $declarations, array $declared ): array {
+		$out = array();
+		foreach ( $declarations as $name => $declaration ) {
+			$name  = (string) $name;
+			$cover = null;
+			if ( isset( $declared[ $name ] ) ) {
+				$cover = $declared[ $name ];
+			} else {
+				foreach ( $declared as $pattern => $child ) {
+					if ( false !== strpos( (string) $pattern, '*' ) && fnmatch( (string) $pattern, $name ) ) {
+						$cover = $child;
+						break;
+					}
+				}
+			}
+			if ( true === $cover ) {
+				continue;
+			}
+			if ( is_array( $cover ) && is_array( $declaration ) ) {
+				$rest = self::undeclared( $declaration, $cover );
+				if ( array() !== $rest ) {
+					$out[ $name ] = $rest;
+				}
+				continue;
+			}
+			$out[ $name ] = $declaration;
+		}
+		return $out;
+	}
+
+	/**
 	 * Merge two parsed configs; $b wins.
 	 */
 	private static function merge( array $a, array $b ): array {
@@ -237,7 +340,8 @@ class Reader {
 	}
 
 	/**
-	 * Merged config of all files. Stored in the autoloaded devorba_config_cache option, keyed by
+	 * Merged config of all files, over the admin texts imported from WPML (IMPORTED_OPTION, whose
+	 * writes flush the cache). Stored in the autoloaded devorba_config_cache option, keyed by
 	 * the file paths, their modification times and the plugin version.
 	 */
 	public static function load(): array {
@@ -255,7 +359,8 @@ class Reader {
 		if ( $valid && $cached['key'] === $key ) {
 			return $cached['data'];
 		}
-		$data = self::empty_config();
+		$data                = self::empty_config();
+		$data['admin_texts'] = self::imported_admin_texts();
 		foreach ( $files as $file ) {
 			$xml  = file_get_contents( $file );
 			$data = self::merge( $data, self::parse( false === $xml ? '' : $xml ) );

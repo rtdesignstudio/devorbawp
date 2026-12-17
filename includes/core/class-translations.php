@@ -258,15 +258,23 @@ class Translations {
 		if ( array() === $groups ) {
 			return;
 		}
+		// Term members come with their term_id (AdjustIds gives a term's translation by term_id):
+		// no query of their own later.
+		$terms   = 0 === strpos( $type, 'tax_' );
 		$members = $wpdb->get_results(
 			$wpdb->prepare(
-				"SELECT group_id, element_type, element_id, lang, source_lang FROM {$table} WHERE group_id IN (" . implode( ',', array_fill( 0, count( $groups ), '%d' ) ) . ') ORDER BY id ASC', // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared,WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare
+				$terms
+					? "SELECT g.group_id, g.element_type, g.element_id, g.lang, g.source_lang, tt.term_id FROM {$table} g LEFT JOIN {$wpdb->term_taxonomy} tt ON tt.term_taxonomy_id = g.element_id WHERE g.group_id IN (" . implode( ',', array_fill( 0, count( $groups ), '%d' ) ) . ') ORDER BY g.id ASC' // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared,WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare
+					: "SELECT group_id, element_type, element_id, lang, source_lang FROM {$table} WHERE group_id IN (" . implode( ',', array_fill( 0, count( $groups ), '%d' ) ) . ') ORDER BY id ASC', // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared,WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare
 				$groups
 			),
 			ARRAY_A
 		);
 		$built = array_fill_keys( $groups, array() );
 		foreach ( (array) $members as $m ) {
+			if ( $terms && 0 === strpos( (string) $m['element_type'], 'tax_' ) && null !== $m['term_id'] ) {
+				wp_cache_set( 'tt_term:' . (int) $m['element_id'], (int) $m['term_id'], self::CACHE_GROUP );
+			}
 			$built[ (int) $m['group_id'] ][ $m['lang'] ] = array(
 				'type'   => (string) $m['element_type'],
 				'id'     => (int) $m['element_id'],
@@ -314,6 +322,66 @@ class Translations {
 		foreach ( $missing as $id ) {
 			if ( ! isset( $found_ids[ $id ] ) ) {
 				wp_cache_set( self::row_key( $type, $id ), 0, self::CACHE_GROUP );
+			}
+		}
+	}
+
+	/**
+	 * prime_rows() for elements of several types in one query: [ type => ids ]. For ids that are
+	 * unique across the types (term_taxonomy_ids of several taxonomies, post IDs of several post
+	 * types), so one `element_id IN` list serves them all.
+	 *
+	 * @param array<string,int[]> $by_type
+	 */
+	public static function prime_rows_many( array $by_type ): void {
+		global $wpdb;
+
+		$missing = array();
+		foreach ( $by_type as $type => $ids ) {
+			$type = (string) $type;
+			if ( '' === $type ) {
+				continue;
+			}
+			foreach ( array_unique( array_filter( array_map( 'intval', (array) $ids ) ) ) as $id ) {
+				$found = false;
+				wp_cache_get( self::row_key( $type, $id ), self::CACHE_GROUP, false, $found );
+				if ( ! $found ) {
+					$missing[ $type ][] = $id;
+				}
+			}
+		}
+		if ( array() === $missing ) {
+			return;
+		}
+		if ( 1 === count( $missing ) ) {
+			self::prime_rows( (string) key( $missing ), current( $missing ) );
+			return;
+		}
+		$types = array_keys( $missing );
+		$ids   = array_values( array_unique( array_merge( ...array_values( $missing ) ) ) );
+		$table = Installer::table();
+		$rows  = $wpdb->get_results(
+			$wpdb->prepare(
+				"SELECT id, group_id, element_type, element_id, lang, source_lang FROM {$table} WHERE element_type IN (" . implode( ',', array_fill( 0, count( $types ), '%s' ) ) . ') AND element_id IN (' . implode( ',', array_fill( 0, count( $ids ), '%d' ) ) . ')', // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared,WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare
+				array_merge( $types, $ids )
+			),
+			ARRAY_A
+		);
+		$wanted     = array_map( 'array_flip', $missing );
+		$found_rows = array();
+		foreach ( (array) $rows as $row ) {
+			$type = (string) $row['element_type'];
+			$id   = (int) $row['element_id'];
+			if ( isset( $wanted[ $type ][ $id ] ) ) {
+				$found_rows[ $type ][ $id ] = true;
+				wp_cache_set( self::row_key( $type, $id ), self::normalize_row( $row ), self::CACHE_GROUP );
+			}
+		}
+		foreach ( $missing as $type => $list ) {
+			foreach ( $list as $id ) {
+				if ( ! isset( $found_rows[ $type ][ $id ] ) ) {
+					wp_cache_set( self::row_key( $type, $id ), 0, self::CACHE_GROUP );
+				}
 			}
 		}
 	}

@@ -9,7 +9,10 @@
  *   `category__not_in`, `tag_id`, `tag__in`, `tag__and`, `tag__not_in` and `tax_query` clauses
  *   by `term_id` or `term_taxonomy_id`; post IDs in `p`, `page_id`, `post__in`, `post__not_in`,
  *   `post_parent`, `post_parent__in` and `post_parent__not_in` (so get_pages() `include`,
- *   `exclude` and `parent` too). As WPML's query parser (WPML_Query_Parser) does.
+ *   `exclude` and `parent` too). As WPML's query parser (WPML_Query_Parser) does. A term of
+ *   another language without a translation in the query's language matches nothing where the
+ *   query includes it (NO_TERM; exclusions keep it): WPML's language filter leaves it no post, also
+ *   in queries that suppress filters (wp_get_recent_posts()). Menu item queries are left to Menus.
  * - get_term (WPML's get_term_adjust_id, WPML_Term_Adjust_Id): a term of another language read by
  *   ID becomes its translation, so get_term(), get_category(), get_term_by( 'id' ) and the terms
  *   that get_terms() builds through get_term() are in the current language.
@@ -28,8 +31,12 @@
  * its main query run (the `wp` action): routing, the main query and its queried object stay
  * exactly what the URL asked for. An ID without a translation in the current language (or
  * whose post translation is not viewable) is kept. Lookups are batched through the translations
- * cache (for term lists: the rows of all the list's terms at the first one not cached); nothing
- * runs while the setting is off. What WordPress caches without a language stays as stored: the
+ * cache (for term lists: the rows of all the list's terms, of every taxonomy, at the first one not
+ * cached; the terms of the main query's posts too), and the translation groups are read only for
+ * elements of another language: a page whose elements are all in its language reads no group,
+ * and the terms built by a term query filtered to the current language are not looked up (0.9.2
+ * re-pilot: no query more than with the setting off on such a page). Nothing runs while the
+ * setting is off. What WordPress caches without a language stays as stored: the
  * terms of objects are read as stored, and term queries run while adjusting are cached under a
  * key of their own per language.
  *
@@ -69,6 +76,14 @@ class AdjustIds {
 	 */
 	const TERMS_ARGS = array( 'include', 'exclude', 'exclude_tree', 'child_of', 'parent' );
 
+	/**
+	 * Term ID (and term_taxonomy_id) put in place of a term of another language that has no
+	 * translation in the language of a query, where the query includes it: no term has it, so the
+	 * clause matches no post (WP_Tax_Query: an IN clause without terms, or an AND clause missing
+	 * one, gives no results). Not 0 (dropped as empty) nor negative (`cat`: an exclusion).
+	 */
+	const NO_TERM = PHP_INT_MAX;
+
 	public static function init(): void {
 		// Late: arguments set by the theme's own pre_get_posts callbacks are adjusted too.
 		add_action( 'pre_get_posts', array( __CLASS__, 'adjust_query' ), 1000 );
@@ -86,9 +101,10 @@ class AdjustIds {
 	}
 
 	/**
-	 * Term queries running (terms_pre_query), newest last: [ WP_Term_Query, primed ].
+	 * Term queries running (terms_pre_query), newest last: [ WP_Term_Query, primed, the language
+	 * Query filters it to ('' when not filtered) ].
 	 *
-	 * @var array<int,array{0:\WP_Term_Query,1:bool}>
+	 * @var array<int,array{0:\WP_Term_Query,1:bool,2:string}>
 	 */
 	private static $term_queries = array();
 
@@ -148,6 +164,10 @@ class AdjustIds {
 		if ( ! $query instanceof \WP_Query || $query->is_main_query() || ! self::active() ) {
 			return;
 		}
+		// The items of a menu (wp_get_nav_menu_items()): Menus gives each language its menu.
+		if ( 'nav_menu_item' === $query->get( 'post_type' ) ) {
+			return;
+		}
 		$lang = Query::target_language( $query->get( Query::ARG ) );
 		if ( null === $lang ) {
 			return;
@@ -187,27 +207,33 @@ class AdjustIds {
 		if ( is_array( $tax_query ) ) {
 			self::collect_tax_query_ids( $tax_query, $ids, $tt_ids );
 		}
-		$map    = self::term_map( $ids, $lang );
-		$tt_map = self::tt_map( $tt_ids, $lang );
-		if ( array() === $map && array() === $tt_map ) {
+		$lone      = array();
+		$tt_lone   = array();
+		$map       = self::term_map( $ids, $lang, $lone );
+		$tt_map    = self::tt_map( $tt_ids, $lang, $tt_lone );
+		if ( array() === $map && array() === $tt_map && array() === $lone && array() === $tt_lone ) {
 			return;
 		}
-		$cat = $query->get( 'cat' );
-		if ( '' !== $cat && null !== $cat && array() !== $map ) {
-			$query->set( 'cat', self::replace_cat( $cat, $map ) );
+		// Inclusions of a term of another language without a translation match nothing (as WPML,
+		// whose language filter leaves them no post); exclusions keep the term.
+		$in    = $map + array_fill_keys( $lone, self::NO_TERM );
+		$tt_in = $tt_map + array_fill_keys( $tt_lone, self::NO_TERM );
+		$cat   = $query->get( 'cat' );
+		if ( '' !== $cat && null !== $cat && array() !== $in ) {
+			$query->set( 'cat', self::replace_cat( $cat, $map, $in ) );
 		}
 		$tag_id = $query->get( 'tag_id' );
-		if ( self::is_id( $tag_id ) && isset( $map[ (int) $tag_id ] ) ) {
-			$query->set( 'tag_id', $map[ (int) $tag_id ] );
+		if ( self::is_id( $tag_id ) && isset( $in[ (int) $tag_id ] ) ) {
+			$query->set( 'tag_id', $in[ (int) $tag_id ] );
 		}
-		foreach ( array_keys( self::TERM_LIST_VARS ) as $var ) {
+		foreach ( self::TERM_LIST_VARS as $var => $taxonomy ) {
 			$value = $query->get( $var );
 			if ( is_array( $value ) && array() !== $value ) {
-				$query->set( $var, self::replace_list( $value, $map ) );
+				$query->set( $var, self::replace_list( $value, '__not_in' === substr( $var, -8 ) ? $map : $in ) );
 			}
 		}
 		if ( is_array( $tax_query ) ) {
-			$query->set( 'tax_query', self::replace_tax_query( $tax_query, $map, $tt_map ) );
+			$query->set( 'tax_query', self::replace_tax_query( $tax_query, $map, $tt_map, $in, $tt_in ) );
 		}
 	}
 
@@ -225,6 +251,10 @@ class AdjustIds {
 		$type = 'tax_' . $term->taxonomy;
 		$tt   = (int) $term->term_taxonomy_id;
 		if ( ! Translations::is_cached( $type, $tt ) ) {
+			// A term built by a term query filtered to the current language is in it already.
+			if ( self::in_filtered_term_query( $lang ) ) {
+				return $term;
+			}
 			self::prime_term_queries( $type, $tt, $lang );
 		}
 		$row  = Translations::row( $type, $tt );
@@ -232,6 +262,8 @@ class AdjustIds {
 		if ( null === $row || $row['lang'] === $lang ) {
 			return $term;
 		}
+		// The group with the term_ids of its terms (one query, none when cached).
+		Translations::prime( $type, array( $tt ) );
 		$target = Translations::translation( $type, $tt, $lang );
 		if ( null === $target || $target === $tt ) {
 			return $term;
@@ -277,12 +309,53 @@ class AdjustIds {
 		if ( null !== $terms || ! $query instanceof \WP_Term_Query || self::$raw > 0 || ! self::active() ) {
 			return $terms;
 		}
-		self::$term_queries[] = array( $query, false );
+		self::prune_term_queries();
+		// A count builds no term, and ends without setting its terms or reaching close_term_query():
+		// never kept, so it cannot stay "running".
+		if ( self::is_count( $query ) ) {
+			return $terms;
+		}
+		// Filtered to the current language by Query (its condition is in the SQL): the terms it
+		// builds need no lookup.
+		$lang                 = Context::current();
+		$filtered             = false !== strpos( (string) $query->request, Query::lang_condition( $lang ) ) ? $lang : '';
+		self::$term_queries[] = array( $query, false, $filtered );
 		// Queries built without get_terms() never reach close_term_query(): keep the last few.
 		if ( count( self::$term_queries ) > 8 ) {
 			array_shift( self::$term_queries );
 		}
 		return $terms;
+	}
+
+	/**
+	 * Drop the term queries that are done (WP_Term_Query sets its terms when it ends; they are null
+	 * while it builds them). Queries run without get_terms() (WP_Tax_Query's) never reach
+	 * close_term_query(): left open, a later term would read their terms again.
+	 */
+	private static function prune_term_queries(): void {
+		foreach ( self::$term_queries as $i => $open ) {
+			if ( null !== $open[0]->terms || self::is_count( $open[0] ) ) {
+				unset( self::$term_queries[ $i ] );
+			}
+		}
+		self::$term_queries = array_values( self::$term_queries );
+	}
+
+	/**
+	 * Whether a term query counts its terms (fields count, wp_count_terms()). Every other kind of
+	 * query builds its terms (populate_terms()) and sets them when it ends, also when it finds none.
+	 */
+	private static function is_count( \WP_Term_Query $query ): bool {
+		return isset( $query->query_vars['fields'] ) && 'count' === $query->query_vars['fields'];
+	}
+
+	/**
+	 * Whether the term query building terms now (the newest one running) is filtered to $lang.
+	 */
+	private static function in_filtered_term_query( string $lang ): bool {
+		self::prune_term_queries();
+		$count = count( self::$term_queries );
+		return $count > 0 && $lang === self::$term_queries[ $count - 1 ][2];
 	}
 
 	/**
@@ -318,11 +391,28 @@ class AdjustIds {
 				return;
 			}
 		}
+		self::prune_term_queries();
 		for ( $i = count( self::$term_queries ) - 1; $i >= 0; $i-- ) {
 			if ( self::$term_queries[ $i ][1] ) {
 				continue;
 			}
 			self::$term_queries[ $i ][1] = true;
+			// A query by term IDs: its terms are those (cached by WordPress before it builds them).
+			$include = self::$term_queries[ $i ][0]->query_vars['include'] ?? array();
+			if ( ! empty( $include ) ) {
+				$by_tax = array();
+				foreach ( wp_parse_id_list( $include ) as $term_id ) {
+					$raw = wp_cache_get( $term_id, 'terms' );
+					if ( is_object( $raw ) && isset( $raw->taxonomy, $raw->term_taxonomy_id ) ) {
+						$by_tax[ (string) $raw->taxonomy ][] = (int) $raw->term_taxonomy_id;
+					}
+				}
+				self::prime_tts( $by_tax, $lang );
+				if ( Translations::is_cached( $type, $tt ) ) {
+					return;
+				}
+				continue;
+			}
 			$sql  = (string) self::$term_queries[ $i ][0]->request;
 			$from = strpos( $sql, 'FROM ' . $wpdb->terms . ' AS t ' );
 			if ( false === $from ) {
@@ -351,21 +441,27 @@ class AdjustIds {
 	 * @param array<string,int[]> $by_tax taxonomy => term_taxonomy_ids.
 	 */
 	private static function prime_tts( array $by_tax, string $lang ): void {
-		$targets = array();
+		$by_type = array();
 		foreach ( $by_tax as $taxonomy => $tts ) {
-			if ( ! devorba_is_translatable_taxonomy( (string) $taxonomy ) ) {
-				continue;
+			if ( devorba_is_translatable_taxonomy( (string) $taxonomy ) ) {
+				$by_type[ 'tax_' . $taxonomy ] = $tts;
 			}
-			$type  = 'tax_' . $taxonomy;
+		}
+		// term_taxonomy_ids are unique across taxonomies: one query for the rows of all.
+		Translations::prime_rows_many( $by_type );
+		$targets = array();
+		$rows    = array();
+		foreach ( $by_type as $type => $tts ) {
 			$found = self::translated_tts( $type, $tts, $lang );
 			if ( array() !== $found ) {
-				Translations::prime_rows( $type, array_values( $found ) );
-				$targets = array_merge( $targets, array_values( $found ) );
+				$rows[ $type ] = array_values( $found );
+				$targets       = array_merge( $targets, array_values( $found ) );
 			}
 		}
 		if ( array() === $targets ) {
 			return;
 		}
+		Translations::prime_rows_many( $rows );
 		$term_ids = self::term_ids_of( $targets );
 		if ( array() !== $term_ids ) {
 			_prime_term_caches( array_values( $term_ids ), false );
@@ -410,7 +506,9 @@ class AdjustIds {
 	 */
 	public static function close_object_terms( $terms ) {
 		self::$raw = max( 0, self::$raw - 1 );
-		if ( 0 === self::$raw && is_array( $terms ) && array() !== $terms && self::active() ) {
+		// Also before the main query is done (its posts' terms, primed by WP_Query): the first term
+		// adjusted later reads the rows of all of them at once.
+		if ( 0 === self::$raw && is_array( $terms ) && array() !== $terms && ! empty( Settings::get()['adjust_ids'] ) && Links::adjusts() ) {
 			foreach ( $terms as $term ) {
 				if ( $term instanceof \WP_Term && count( self::$pending[ $term->taxonomy ] ?? array() ) < 2000 ) {
 					self::$pending[ $term->taxonomy ][ (int) $term->term_taxonomy_id ] = true;
@@ -500,16 +598,26 @@ class AdjustIds {
 			}
 		}
 		$targets = array();
+		$by_target_type = array();
 		foreach ( $by_type as $type => $list ) {
-			Translations::prime( $type, $list );
+			// Rows first; the groups only of the posts of another language.
+			Translations::prime_rows( $type, $list );
+			$other = array();
 			foreach ( $list as $id ) {
 				$row = Translations::row( $type, $id );
-				if ( null === $row || $row['lang'] === $lang ) {
-					continue;
+				if ( null !== $row && $row['lang'] !== $lang ) {
+					$other[] = $id;
 				}
+			}
+			if ( array() === $other ) {
+				continue;
+			}
+			Translations::prime( $type, $other );
+			foreach ( $other as $id ) {
 				$target = Translations::translation( $type, $id, $lang );
 				if ( null !== $target && $target !== $id ) {
-					$targets[ $id ] = $target;
+					$targets[ $id ]              = $target;
+					$by_target_type[ $type ][]   = $target;
 				}
 			}
 		}
@@ -517,6 +625,8 @@ class AdjustIds {
 			return array();
 		}
 		_prime_post_caches( array_values( $targets ), false, false );
+		// Their own links read their language.
+		Translations::prime_rows_many( $by_target_type );
 		$out = array();
 		foreach ( $targets as $id => $target ) {
 			$post = get_post( $target );
@@ -534,8 +644,9 @@ class AdjustIds {
 	 * @param mixed[] $ids
 	 * @return array<int,int>
 	 */
-	public static function term_map( array $ids, string $lang ): array {
-		$ids = self::clean_ids( $ids );
+	public static function term_map( array $ids, string $lang, ?array &$lone = null ): array {
+		$lone = array();
+		$ids  = self::clean_ids( $ids );
 		if ( array() === $ids ) {
 			return array();
 		}
@@ -560,10 +671,15 @@ class AdjustIds {
 		}
 		$targets = array();
 		foreach ( $by_tax as $taxonomy => $tts ) {
-			$found = self::translated_tts( 'tax_' . $taxonomy, array_values( $tts ), $lang );
+			$untranslated = array();
+			$found        = self::translated_tts( 'tax_' . $taxonomy, array_values( $tts ), $lang, $untranslated );
+			$untranslated = array_flip( $untranslated );
 			foreach ( $tts as $id => $tt ) {
 				if ( isset( $found[ $tt ] ) ) {
 					$targets[ $id ] = $found[ $tt ];
+				} elseif ( isset( $untranslated[ $tt ] ) && ! in_array( (string) $taxonomy, Query::SKIP_TAXONOMIES, true ) ) {
+					// Menus (nav_menu) are given per language by Menus: never NO_TERM.
+					$lone[] = $id;
 				}
 			}
 		}
@@ -586,8 +702,9 @@ class AdjustIds {
 	 * @param mixed[] $tt_ids
 	 * @return array<int,int>
 	 */
-	public static function tt_map( array $tt_ids, string $lang ): array {
+	public static function tt_map( array $tt_ids, string $lang, ?array &$lone = null ): array {
 		global $wpdb;
+		$lone   = array();
 		$tt_ids = self::clean_ids( $tt_ids );
 		if ( array() === $tt_ids ) {
 			return array();
@@ -601,7 +718,11 @@ class AdjustIds {
 		}
 		$out = array();
 		foreach ( $by_tax as $taxonomy => $list ) {
-			$out += self::translated_tts( 'tax_' . $taxonomy, $list, $lang );
+			$untranslated = array();
+			$out += self::translated_tts( 'tax_' . $taxonomy, $list, $lang, $untranslated );
+			if ( ! in_array( (string) $taxonomy, Query::SKIP_TAXONOMIES, true ) ) {
+				$lone = array_merge( $lone, $untranslated );
+			}
 		}
 		return $out;
 	}
@@ -612,17 +733,33 @@ class AdjustIds {
 	 * @param int[] $ids
 	 * @return array<int,int>
 	 */
-	private static function translated_tts( string $type, array $ids, string $lang ): array {
-		Translations::prime( $type, $ids );
-		$out = array();
+	private static function translated_tts( string $type, array $ids, string $lang, ?array &$lone = null ): array {
+		$lone = array();
+		// The rows first: the groups are read only for the elements of another language (none on
+		// a page whose terms are all in its language).
+		Translations::prime_rows( $type, $ids );
+		$other = array();
 		foreach ( $ids as $id ) {
+			$row = Translations::row( $type, (int) $id );
+			if ( null !== $row && $row['lang'] !== $lang ) {
+				$other[] = (int) $id;
+			}
+		}
+		if ( array() === $other ) {
+			return array();
+		}
+		Translations::prime( $type, $other );
+		$out = array();
+		foreach ( $other as $id ) {
 			$row = Translations::row( $type, $id );
-			if ( null === $row || $row['lang'] === $lang ) {
+			if ( null === $row ) {
 				continue;
 			}
 			$target = Translations::translation( $type, $id, $lang );
 			if ( null !== $target && $target !== $id ) {
 				$out[ $id ] = $target;
+			} elseif ( null === $target ) {
+				$lone[] = $id;
 			}
 		}
 		return $out;
@@ -690,22 +827,27 @@ class AdjustIds {
 	}
 
 	/**
-	 * A tax_query with its term_id and term_taxonomy_id clauses mapped.
+	 * A tax_query with its term_id and term_taxonomy_id clauses mapped: NOT IN clauses with
+	 * $map / $tt_map, the others with $in / $tt_in (which also turn untranslated terms into
+	 * NO_TERM).
 	 *
 	 * @param array<int,int> $map    Term IDs.
 	 * @param array<int,int> $tt_map term_taxonomy_ids.
+	 * @param array<int,int> $in     Term IDs, for inclusions.
+	 * @param array<int,int> $tt_in  term_taxonomy_ids, for inclusions.
 	 */
-	private static function replace_tax_query( array $tax_query, array $map, array $tt_map ): array {
+	private static function replace_tax_query( array $tax_query, array $map, array $tt_map, array $in, array $tt_in ): array {
 		foreach ( $tax_query as $key => $clause ) {
 			if ( 'relation' === $key || ! is_array( $clause ) ) {
 				continue;
 			}
 			if ( ! isset( $clause['terms'] ) ) {
-				$tax_query[ $key ] = self::replace_tax_query( $clause, $map, $tt_map );
+				$tax_query[ $key ] = self::replace_tax_query( $clause, $map, $tt_map, $in, $tt_in );
 				continue;
 			}
-			$field = isset( $clause['field'] ) ? (string) $clause['field'] : 'term_id';
-			$use   = ( 'term_id' === $field || 'id' === $field ) ? $map : ( 'term_taxonomy_id' === $field ? $tt_map : array() );
+			$field    = isset( $clause['field'] ) ? (string) $clause['field'] : 'term_id';
+			$excludes = isset( $clause['operator'] ) && 'NOT IN' === strtoupper( trim( (string) $clause['operator'] ) );
+			$use      = ( 'term_id' === $field || 'id' === $field ) ? ( $excludes ? $map : $in ) : ( 'term_taxonomy_id' === $field ? ( $excludes ? $tt_map : $tt_in ) : array() );
 			if ( array() === $use ) {
 				continue;
 			}
@@ -743,29 +885,36 @@ class AdjustIds {
 	}
 
 	/**
-	 * A `cat` value with its IDs mapped, signs (exclusions) and format kept.
+	 * A `cat` value with its IDs mapped, signs (exclusions) and format kept: exclusions with
+	 * $map, inclusions with $in.
 	 *
 	 * @param mixed          $cat
 	 * @param array<int,int> $map
+	 * @param array<int,int> $in
 	 * @return mixed
 	 */
-	private static function replace_cat( $cat, array $map ) {
-		$one = static function ( $id ) use ( $map ) {
+	private static function replace_cat( $cat, array $map, array $in ) {
+		$one = static function ( $id ) use ( $map, $in ) {
 			$raw = trim( (string) $id );
 			if ( ! preg_match( '/^-?\d+$/', $raw ) ) {
 				return $id;
 			}
-			$n = abs( (int) $raw );
-			if ( ! isset( $map[ $n ] ) ) {
+			$n       = abs( (int) $raw );
+			$exclude = 0 === strpos( $raw, '-' );
+			$use     = $exclude ? $map : $in;
+			if ( ! isset( $use[ $n ] ) ) {
 				return $id;
 			}
-			return ( 0 === strpos( $raw, '-' ) ? '-' : '' ) . $map[ $n ];
+			return ( $exclude ? '-' : '' ) . $use[ $n ];
 		};
 		if ( is_array( $cat ) ) {
 			return array_map( $one, $cat );
 		}
 		if ( is_int( $cat ) ) {
-			return isset( $map[ $cat ] ) ? $map[ $cat ] : $cat;
+			if ( $cat < 0 ) {
+				return isset( $map[ -$cat ] ) ? -$map[ -$cat ] : $cat;
+			}
+			return isset( $in[ $cat ] ) ? $in[ $cat ] : $cat;
 		}
 		return implode( ',', array_map( $one, (array) preg_split( '/\s*,\s*/', trim( (string) $cat ) ) ) );
 	}

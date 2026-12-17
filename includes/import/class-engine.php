@@ -243,15 +243,17 @@ class Engine {
 		update_option(
 			self::SNAPSHOT,
 			array(
-				'exists'   => null !== $settings,
-				'settings' => $settings,
+				'exists'      => null !== $settings,
+				'settings'    => $settings,
 				// The stock alignment marker: the import resets it (Upgrade::after_import()); a cancel
 				// that leaves the WooCommerce switch off puts it back.
-				'aligned'  => get_option( \DeVorba\Integrations\Woocommerce\Upgrade::ALIGNED, false ),
-				'was_off'  => get_option( \DeVorba\Integrations\Woocommerce\Toggle::WAS_OFF, false ),
+				'aligned'     => get_option( \DeVorba\Integrations\Woocommerce\Upgrade::ALIGNED, false ),
+				'was_off'     => get_option( \DeVorba\Integrations\Woocommerce\Toggle::WAS_OFF, false ),
 				// The settings step may set the site language (WPLANG, a core option): false when absent.
-				'wplang'   => get_option( 'WPLANG', false ),
-				'taken'    => time(),
+				'wplang'      => get_option( 'WPLANG', false ),
+				// The settings step writes the admin texts of WPML String Translation: false when absent.
+				'admin_texts' => get_option( \DeVorba\Config\Reader::IMPORTED_OPTION, false ),
+				'taken'       => time(),
 			),
 			false
 		);
@@ -464,6 +466,12 @@ class Engine {
 				}
 				if ( array_key_exists( 'wplang', $snapshot ) ) {
 					self::restore_site_language( $snapshot['wplang'] );
+				}
+				if ( array_key_exists( 'admin_texts', $snapshot ) ) {
+					delete_option( \DeVorba\Config\Reader::IMPORTED_OPTION );
+					if ( false !== $snapshot['admin_texts'] ) {
+						add_option( \DeVorba\Config\Reader::IMPORTED_OPTION, $snapshot['admin_texts'], '', false );
+					}
 				}
 				Settings::flush_cache();
 				if ( ! \DeVorba\Integrations\Woocommerce\Toggle::enabled() ) {

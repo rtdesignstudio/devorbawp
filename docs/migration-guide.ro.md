@@ -157,9 +157,9 @@ wp eval-file wp-content/plugins/devorbawp/includes/cli/capture-urls.php urls-bef
 Listează, pentru fiecare limbă activă în WPML, pagina ei principală (cum o leagă WPML, și
 `/{lang}/`, pe care WPML o poate redirecționa: verificarea se așteaptă la asta), articolele și
 paginile ei publicate ale tipurilor de conținut publice și categoriile și termenii ei, inclusiv cei
-fără articole (și arhivele lor răspund), arhivele tipurilor ei de conținut care au arhivă (toate în
-limba implicită; în altă limbă, cele cu articole publicate în ea) și arhivele autorilor articolelor
-ei publicate; apoi, în limba implicită, articolele publicate ale tipurilor de conținut publice pe
+fără articole (și arhivele lor răspund), arhivele tipurilor de conținut care au arhivă și pagina
+articolelor (toate, în fiecare limbă: WPML le răspunde și fără articole în acea limbă) și arhivele
+autorilor articolelor publicate; apoi, în limba implicită, articolele publicate ale tipurilor de conținut publice pe
 care WPML nu le traduce (ale unui plugin de chestionare, de exemplu) și termenii, inclusiv cei fără
 articole, ai taxonomiilor publice pe care WPML nu le traduce.
 Folosește funcțiile de permalink ale WPML, deci sunt adresele pe care le servește WPML, fiecare o
@@ -233,6 +233,15 @@ Importul golește textele DeVorbaWP înainte să le importe pe cele din WPML. C�
 e anulat), textele proprii ale site-ului se înregistrează din nou în ecranul Texte: titlul
 site-ului, sloganul, textele de admin declarate de fișierele `wpml-config.xml` și titlurile
 widgeturilor. Cele pe care WPML le avea traduse vin cu traducerile lor; celelalte rămân de tradus.
+
+Se traduc și textele de admin pe care site-ul le-a înregistrat de mână în String Translation din
+WPML (un theme mod, cum e textul din subsol, opțiunea unui plugin), fără să le declare vreun
+`wpml-config.xml`: importul citește lista lor din WPML (`_icl_admin_option_names`) și o păstrează ca
+declarații de texte de admin ale DeVorbaWP (opțiunea `devorba_admin_texts_imported`, adăugată la
+cele din fișierele `wpml-config.xml` și păstrată la actualizări), așa că pe site se văd traducerile
+lor importate. Simularea și raportul le listează pe opțiuni. Ca să nu le mai traduci, șterge acea
+opțiune (`wp option delete devorba_admin_texts_imported`); un import nou o scrie din nou din lista
+WPML.
 
 ### WooCommerce
 
@@ -531,7 +540,17 @@ O diferență față de ajustarea WPML: `wp_get_post_terms()` și `wp_get_object
 salvați ai articolului. WordPress (și pluginurile) păstrează în cache ce întorc ele pe articol, nu
 pe limbă (`has_term()`, `in_category()`, termenii unei bucle), așa că un rezultat ajustat ar ajunge
 în caseta de etichete din admin și ar fi salvat pe articol. Folosește `get_the_terms()` (ajustat)
-sau mapează un ID cu `apply_filters( 'wpml_object_id', $term_id, 'category', true )`.
+sau mapează un ID cu `apply_filters( 'wpml_object_id', $term_id, 'category', true )`. Așa că
+termenii din altă limbă atașați unui articol (o nepotrivire în date pe care o poate lăsa WPML) apar
+așa cum sunt salvați când tema îi citește cu `wp_get_post_terms()`: corectează tema, cu
+`get_the_terms()`, sau datele (atașează termenii din limba articolului).
+
+Un termen din altă limbă fără traducere în limba citită nu se potrivește cu niciun articol acolo unde
+o interogare îl include: `wp_get_recent_posts( [ 'category' => 43 ] )` pe `/en/`, cu categoria 43
+doar în română, nu dă nimic, ca și WPML (al cărui filtru de limbă nu-i lasă niciun articol).
+Excluderile (`-43`, `category__not_in`, o clauză `NOT IN`) păstrează termenul. O pagină în limba
+implicită nu face nicio interogare în plus cu setarea pornită; o pagină în altă limbă face câteva în
+plus, pentru traducerile pe care le arată.
 
 ### Opțiunile ACF și ACFML
 

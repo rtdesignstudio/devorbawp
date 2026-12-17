@@ -809,6 +809,9 @@ class ImportCommand {
 			$add( __( 'Custom fields', 'devorba' ), __( 'ACF fields, local (JSON or PHP): left on the compatibility fallback', 'devorba' ), (int) ( $acf['local'] ?? 0 ) );
 		}
 		$add( __( 'Widgets', 'devorba' ), __( 'with a language', 'devorba' ), $a['widgets'] );
+		foreach ( isset( $a['admin_texts'] ) && is_array( $a['admin_texts'] ) ? $a['admin_texts'] : array() as $option => $n ) {
+			$add( __( 'Admin texts of WPML String Translation (declared for translation: option, strings)', 'devorba' ), (string) $option, (int) $n );
+		}
 		$add( __( 'Language switcher', 'devorba' ), __( 'template', 'devorba' ), null === $a['switcher_template'] ? '-' : $a['switcher_template'] );
 		$add( __( 'Not imported', 'devorba' ), __( 'string packages (Gutenberg, page builders)', 'devorba' ), $a['not_imported']['packages'] );
 		$add( __( 'Not imported', 'devorba' ), __( 'translation jobs', 'devorba' ), $a['not_imported']['jobs'] );

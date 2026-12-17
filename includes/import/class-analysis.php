@@ -41,6 +41,9 @@ class Analysis {
 	 * - acf: what the acf step will do with the ACF field settings (AcfStep::preview(): active,
 	 *   updated, kept, local), the counts of its report;
 	 * - widgets: widget instances with a language;
+	 * - admin_texts: [ option => strings ] admin texts registered in WPML String Translation
+	 *   (_icl_admin_option_names) that no config file declares, declared for translation by the
+	 *   import;
 	 * - switcher_template: the shortcode switcher template, or null;
 	 * - hidden_languages: the codes WPML hides from visitors (they stay hidden after the import);
 	 * - settings: the settings the import sets to behave as WPML (SettingsStep::planned());
@@ -65,6 +68,7 @@ class Analysis {
 			'field_modes'       => self::field_modes( $source ),
 			'acf'               => \DeVorba\Import\Steps\AcfStep::preview(),
 			'widgets'           => count( $source->widget_languages() ),
+			'admin_texts'       => Source::admin_text_counts( \DeVorba\Config\Reader::undeclared( $source->admin_text_names(), \DeVorba\Config\Reader::files_admin_texts() ) ),
 			'switcher_template' => $source->switcher_template(),
 			'hidden_languages'  => self::hidden_languages( $source ),
 			'settings'          => \DeVorba\Import\Steps\SettingsStep::planned( $source, $source->active_languages(), $source->default_language() ),

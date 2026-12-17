@@ -241,6 +241,39 @@ class Source {
 	}
 
 	/**
+	 * The admin texts registered in WPML String Translation (_icl_admin_option_names: option =>
+	 * nested keys), as admin-text declarations (Reader::declarations()); empty when none.
+	 */
+	public function admin_text_names(): array {
+		$value = $this->read_option( '_icl_admin_option_names' );
+		return is_array( $value ) ? \DeVorba\Config\Reader::declarations( $value ) : array();
+	}
+
+	/**
+	 * Number of strings (leaves) of each option of admin-text declarations.
+	 *
+	 * @param array $declarations option => declaration.
+	 * @return array<string,int>
+	 */
+	public static function admin_text_counts( array $declarations ): array {
+		$count = static function ( $declaration ) use ( &$count ): int {
+			if ( ! is_array( $declaration ) ) {
+				return 1;
+			}
+			$n = 0;
+			foreach ( $declaration as $child ) {
+				$n += $count( $child );
+			}
+			return $n;
+		};
+		$out = array();
+		foreach ( $declarations as $option => $declaration ) {
+			$out[ (string) $option ] = $count( $declaration );
+		}
+		return $out;
+	}
+
+	/**
 	 * The WPML Media settings (_wpml_media option), or an empty array.
 	 */
 	public function media_settings(): array {

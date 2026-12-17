@@ -689,3 +689,92 @@ function test_adjust_ids_import_repairs_broken_string_lengths() {
 	$state = SettingsStep::run( Engine::defaults(), 200 );
 	devorba_assert( false !== strpos( implode( "\n", (array) $state['log'] ), 'could not be read' ), 'unreadable WPML settings are logged, not ignored: ' . implode( ' | ', (array) $state['log'] ) );
 }
+
+/**
+ * 0.9.2 re-pilot: a term of another language without a translation in the current one, named by
+ * ID in a query (wp_get_recent_posts( [ 'category' => <ro ID> ] ) on /en/, which suppresses the
+ * language filter). WPML language-filters the query and the ro term has no en posts: the result
+ * is empty. With adjust_ids on, such a term matches nothing in an inclusion; exclusions keep it;
+ * a term with a translation, or in the current language, is unchanged.
+ */
+function test_adjust_ids_untranslated_term_matches_nothing() {
+	$f    = devorba_adj_fixture();
+	$lone = wp_insert_term( 'Doar RO cat', 'category', array( 'slug' => 'doar-ro-cat' ) );
+	$id   = (int) $lone['term_id'];
+	Translations::set( 'tax_category', devorba_test_tt( $id, 'category' ), 'ro' );
+	$lone_posts = array();
+	foreach ( array( 'x', 'y' ) as $key ) {
+		$lone_posts[] = devorba_test_post( array( 'post_title' => 'Lone ' . $key, 'post_category' => array( $id ) ), 'ro' );
+	}
+	$lone_ids = devorba_adj_ids( $lone_posts );
+	$args     = array( 'category' => $id, 'numberposts' => 10 );
+
+	devorba_test_go( home_url_raw( '/en/' ) );
+	devorba_assert_eq( devorba_adj_ids( wp_get_recent_posts( $args ) ), $lone_ids, 'off: the ro posts (unchanged)' );
+
+	devorba_adj_on();
+	devorba_test_go( home_url_raw( '/en/' ) );
+	devorba_assert_eq( wp_get_recent_posts( $args ), array(), 'on: nothing, as with WPML' );
+	devorba_assert_eq( get_posts( array( 'cat' => (string) $id, 'suppress_filters' => true ) ), array(), 'cat as a string' );
+	devorba_assert_eq( get_posts( array( 'category__in' => array( $id ), 'suppress_filters' => true ) ), array(), 'category__in' );
+	devorba_assert_eq( get_posts( array( 'category__and' => array( $id ), 'suppress_filters' => true ) ), array(), 'category__and' );
+	devorba_assert_eq( get_posts( array( 'tag_id' => $f['tag_lone'], 'suppress_filters' => true ) ), array(), 'tag_id' );
+	devorba_assert_eq(
+		devorba_adj_ids( get_posts( array( 'cat' => $id . ',' . $f['cat_ro'], 'suppress_filters' => true ) ) ),
+		devorba_adj_ids( array( $f['a_en'], $f['b_en'] ) ),
+		'a list: the untranslated term matches nothing, the translated one gives its translation'
+	);
+	devorba_assert_eq( get_posts( array( 'tax_query' => array( array( 'taxonomy' => 'category', 'terms' => array( $id ) ) ), 'suppress_filters' => true ) ), array(), 'tax_query by term_id' );
+	devorba_assert_eq( get_posts( array( 'tax_query' => array( array( 'taxonomy' => 'category', 'field' => 'term_taxonomy_id', 'terms' => devorba_test_tt( $id, 'category' ), 'include_children' => false ) ), 'suppress_filters' => true ) ), array(), 'tax_query by term_taxonomy_id' );
+	$all = devorba_adj_ids( get_posts( array( 'numberposts' => -1, 'suppress_filters' => true ) ) );
+	devorba_assert_eq( devorba_adj_ids( get_posts( array( 'numberposts' => -1, 'cat' => '-' . $id, 'suppress_filters' => true ) ) ), array_values( array_diff( $all, $lone_ids ) ), 'an exclusion (-ID) keeps the term' );
+	devorba_assert_eq( devorba_adj_ids( get_posts( array( 'numberposts' => -1, 'category__not_in' => array( $id ), 'suppress_filters' => true ) ) ), array_values( array_diff( $all, $lone_ids ) ), 'category__not_in keeps the term' );
+	devorba_assert_eq( devorba_adj_ids( get_posts( array( 'numberposts' => -1, 'tax_query' => array( array( 'taxonomy' => 'category', 'terms' => array( $id ), 'operator' => 'NOT IN' ) ), 'suppress_filters' => true ) ) ), array_values( array_diff( $all, $lone_ids ) ), 'tax_query NOT IN keeps the term' );
+
+	devorba_test_go( home_url_raw( '/' ) );
+	devorba_assert_eq( devorba_adj_ids( wp_get_recent_posts( $args ) ), $lone_ids, 'on, ro page: the term is in the current language, unchanged' );
+	devorba_adj_on( false );
+	devorba_test_go( home_url_raw( '/en/' ) );
+	devorba_assert_eq( devorba_adj_ids( get_posts( array( 'tax_query' => array( array( 'taxonomy' => 'category', 'terms' => array( $id ) ) ), 'suppress_filters' => true ) ) ), $lone_ids, 'off: tax_query unchanged' );
+	devorba_assert_eq( devorba_adj_ids( get_posts( array( 'tax_query' => array( array( 'taxonomy' => 'category', 'field' => 'term_taxonomy_id', 'terms' => devorba_test_tt( $id, 'category' ), 'include_children' => false ) ), 'suppress_filters' => true ) ) ), $lone_ids, 'off: tax_query by term_taxonomy_id unchanged' );
+}
+
+/**
+ * Round 1 of the 0.9.2 re-pilot review: a term count query (get_terms fields=count,
+ * wp_count_terms()) builds no term and never reaches the get_terms filter; it must not stay on the
+ * stack of running term queries, where its language filter made get_term() skip later terms.
+ */
+function test_adjust_ids_count_term_query_leaves_get_term_adjusted() {
+	$f = devorba_adj_fixture();
+	devorba_adj_on();
+	devorba_test_go( home_url_raw( '/en/' ) );
+	wp_cache_flush();
+	get_terms( array( 'taxonomy' => 'category', 'fields' => 'count', 'hide_empty' => false ) );
+	devorba_assert_eq( get_term( $f['cat_ro'] )->term_id, $f['cat_en'], 'after a count query, get_term gives the en translation' );
+	wp_cache_flush();
+	wp_count_terms( array( 'taxonomy' => 'post_tag', 'hide_empty' => false ) );
+	devorba_assert_eq( get_term( $f['tag_ro'] )->term_id, $f['tag_en'], 'after wp_count_terms(), too' );
+	wp_cache_flush();
+	get_terms( array( 'taxonomy' => 'category', 'fields' => 'ids', 'hide_empty' => false ) );
+	devorba_assert_eq( get_term( $f['cat_ro'] )->term_id, $f['cat_en'], 'after an ids query, too' );
+}
+
+/**
+ * Round 1: a menu term never becomes NO_TERM, whatever the post type form of the query (a list).
+ */
+function test_adjust_ids_menu_terms_never_match_nothing() {
+	devorba_adj_fixture();
+	devorba_switch_language( 'ro' );
+	$menu = wp_create_nav_menu( 'Meniu doar RO' );
+	devorba_switch_language( null );
+	$item = wp_update_nav_menu_item( $menu, 0, array( 'menu-item-type' => 'custom', 'menu-item-url' => 'https://example.org/', 'menu-item-title' => 'X', 'menu-item-status' => 'publish' ) );
+	devorba_adj_on();
+	devorba_test_go( home_url_raw( '/en/' ) );
+	$tt = devorba_test_tt( (int) $menu, 'nav_menu' );
+	foreach ( array( 'array' => array( 'nav_menu_item' ), 'mixed' => array( 'post', 'nav_menu_item' ) ) as $name => $type ) {
+		$got = get_posts( array( 'post_type' => $type, 'post_status' => 'any', 'suppress_filters' => true, 'tax_query' => array( array( 'taxonomy' => 'nav_menu', 'field' => 'term_taxonomy_id', 'terms' => $tt, 'include_children' => false ) ) ) );
+		devorba_assert_eq( wp_list_pluck( $got, 'ID' ), array( $item ), "post_type {$name}: the menu's items" );
+		$got = get_posts( array( 'post_type' => $type, 'post_status' => 'any', 'suppress_filters' => true, 'tax_query' => array( array( 'taxonomy' => 'nav_menu', 'terms' => array( (int) $menu ) ) ) ) );
+		devorba_assert_eq( wp_list_pluck( $got, 'ID' ), array( $item ), "post_type {$name}, by term_id: the menu's items" );
+	}
+}

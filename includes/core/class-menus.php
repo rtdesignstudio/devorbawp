@@ -177,6 +177,11 @@ class Menus {
 		foreach ( $posts as $post_type => $ids ) {
 			Translations::prime_rows( 'post_' . $post_type, $ids );
 		}
+		// Adjusted links (AdjustIds, Links): the translations of the items' posts in the current
+		// language, read for the whole menu instead of per item by get_permalink().
+		if ( array() !== $posts && Links::adjusts() ) {
+			AdjustIds::post_map( array_merge( ...array_values( $posts ) ), Context::current() );
+		}
 		if ( $terms ) {
 			// Loaded now instead of by update_menu_item_cache() right after: no extra query.
 			_prime_term_caches( $terms, false );

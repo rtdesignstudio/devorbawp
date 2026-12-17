@@ -24,6 +24,7 @@ class ReportNotes {
 			self::missing_domains( $steps ),
 			self::hidden_languages( $steps ),
 			self::imported_behaviour( $steps ),
+			self::admin_texts( $steps ),
 			self::switchers( $steps ),
 			self::seo_plugins()
 		);
@@ -90,6 +91,36 @@ class ReportNotes {
 		}
 		if ( isset( $settings['site_locale']['locale'] ) && is_scalar( $settings['site_locale']['locale'] ) && '' !== (string) $settings['site_locale']['locale'] ) {
 			$lines[] = self::site_locale_text( (string) $settings['site_locale']['locale'], ! empty( $settings['site_locale']['installed'] ) );
+		}
+		return $lines;
+	}
+
+	/**
+	 * Admin texts of WPML String Translation declared for translation (settings step, 0.9.2): a
+	 * line with what was done and how to undo it, then one line per option with its strings.
+	 *
+	 * @return string[]
+	 */
+	private static function admin_texts( array $steps ): array {
+		$texts = isset( $steps['settings']['admin_texts'] ) && is_array( $steps['settings']['admin_texts'] ) ? $steps['settings']['admin_texts'] : array();
+		if ( array() === $texts ) {
+			return array();
+		}
+		$lines = array(
+			sprintf(
+				/* translators: 1: number of options, 2: option name. */
+				_n(
+					'Admin texts registered in WPML String Translation are translated, as with WPML: %1$d option (its translations are the imported strings, Strings, WordPress, Site settings). They are kept in the option %2$s; to stop translating them, delete it (wp option delete %2$s).',
+					'Admin texts registered in WPML String Translation are translated, as with WPML: %1$d options (their translations are the imported strings, Strings, WordPress, Site settings). They are kept in the option %2$s; to stop translating them, delete it (wp option delete %2$s).',
+					count( $texts ),
+					'devorba'
+				),
+				count( $texts ),
+				\DeVorba\Config\Reader::IMPORTED_OPTION
+			),
+		);
+		foreach ( $texts as $option => $n ) {
+			$lines[] = sprintf( '  %s: %d', (string) $option, (int) $n );
 		}
 		return $lines;
 	}

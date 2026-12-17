@@ -2157,10 +2157,10 @@ function test_capture_urls_language_indexes_outside_the_root_budget() {
 }
 
 /**
- * 0.9.2: from-db also lists the post type archives (has_archive) of each language (the default one:
- * every such type; another: the types with published posts in it), the author archives of the
- * authors with published posts in each language, and the terms (empty ones too) of the public
- * taxonomies WPML does not translate, in the default language.
+ * 0.9.2: from-db also lists the post type archives (has_archive) and the posts page of each
+ * language (every one in every language: WPML answers them with 200 even without posts in that
+ * language), the author archives of the authors of published posts in each language, and the terms
+ * (empty ones too) of the public taxonomies WPML does not translate, in the default language.
  */
 function test_capture_urls_from_the_database_lists_archives_and_untranslated_terms() {
 	Seed::site( array( 'ro', 'en', 'ru' ) );
@@ -2183,6 +2183,10 @@ function test_capture_urls_from_the_database_lists_archives_and_untranslated_ter
 		Seed::group( 'post_post', array( 'ru' => $draft ) );
 		Seed::group( 'post_page', array( 'ru' => $page_ru ) );
 		Seed::group( 'post_devorba_event', array( 'en' => $event ) );
+		$blog = (int) wp_insert_post( array( 'post_type' => 'page', 'post_title' => 'Noutati', 'post_status' => 'publish', 'post_author' => $nobody ) );
+		Seed::group( 'post_page', array( 'ro' => $blog ) );
+		update_option( 'show_on_front', 'page' );
+		update_option( 'page_for_posts', $blog );
 
 		$urls = \DeVorba\Import\DbUrls::build(
 			static function ( string $kind, int $id, string $lang, string $name = '' ): string {
@@ -2200,13 +2204,32 @@ function test_capture_urls_from_the_database_lists_archives_and_untranslated_ter
 	};
 	devorba_assert_eq(
 		$of( '#/archive-devorba_#' ),
-		array( 'https://src.example/ro/archive-devorba_event/', 'https://src.example/ro/archive-devorba_note/', 'https://src.example/en/archive-devorba_event/' ),
-		'post type archives: every one in the default language, those with posts in the other languages'
+		array(
+			'https://src.example/ro/archive-devorba_event/',
+			'https://src.example/ro/archive-devorba_note/',
+			'https://src.example/en/archive-devorba_event/',
+			'https://src.example/en/archive-devorba_note/',
+			'https://src.example/ru/archive-devorba_event/',
+			'https://src.example/ru/archive-devorba_note/',
+		),
+		'post type archives: every one in every language'
 	);
 	devorba_assert_eq(
-		$of( '#/author-#' ),
-		array( 'https://src.example/ro/author-' . $ana . '/', 'https://src.example/en/author-' . $ion . '/' ),
-		'author archives of the authors with published posts, in their language (no draft or page author)'
+		$of( '#/archive-post/#' ),
+		array( 'https://src.example/ro/archive-post/', 'https://src.example/en/archive-post/', 'https://src.example/ru/archive-post/' ),
+		'the posts page (the archive of post) in every language'
+	);
+	devorba_assert_eq(
+		$of( '#/author-(' . $ana . '|' . $ion . '|' . $nobody . ')/#' ),
+		array(
+			'https://src.example/ro/author-' . $ana . '/',
+			'https://src.example/ro/author-' . $ion . '/',
+			'https://src.example/en/author-' . $ana . '/',
+			'https://src.example/en/author-' . $ion . '/',
+			'https://src.example/ru/author-' . $ana . '/',
+			'https://src.example/ru/author-' . $ion . '/',
+		),
+		'author archives of the authors with published posts, in every language (no draft or page author)'
 	);
 	devorba_assert_eq( $of( '#-devorba_(place|secret)/$#' ), array( 'https://src.example/ro/term-' . $place['term_id'] . '-devorba_place/' ), 'the terms of a public taxonomy WPML does not translate, in the default language' );
 	devorba_assert( ! in_array( 'https://src.example/ro/term-' . $secret['term_id'] . '-devorba_secret/', $urls, true ), 'never a private taxonomy' );

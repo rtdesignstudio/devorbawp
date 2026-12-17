@@ -1,13 +1,15 @@
 <?php
 /**
- * Import step "settings": WPML options become DeVorba settings, and the language of classic
- * widgets is copied to the widget instances. Runs in one batch and only reads WPML data.
+ * Import step "settings": WPML options become DeVorba settings, the language of classic
+ * widgets is copied to the widget instances, and the admin texts of WPML String Translation
+ * become admin-text declarations. Runs in one batch and only reads WPML data.
  *
  * @package DeVorba
  */
 
 namespace DeVorba\Import\Steps;
 
+use DeVorba\Config\Reader;
 use DeVorba\Core\Languages;
 use DeVorba\Core\Settings;
 use DeVorba\Import\Engine;
@@ -38,8 +40,35 @@ class SettingsStep {
 		'sync_delete'          => 'delete',
 	);
 
+	/**
+	 * Where the admin texts of WPML String Translation are kept as declarations (0.9.2).
+	 */
+	const ADMIN_TEXTS_OPTION = Reader::IMPORTED_OPTION;
+
 	public static function register(): void {
 		Engine::register_step( 'settings', array( __CLASS__, 'run' ) );
+	}
+
+	/**
+	 * The admin texts registered in WPML String Translation (_icl_admin_option_names) become
+	 * admin-text declarations of DeVorbaWP (Reader::IMPORTED_OPTION, merged into the config), so
+	 * their imported translations are served (Strings\Options), also when no wpml-config.xml
+	 * declares them (a theme's options registered by hand). A new import replaces them; without
+	 * any, the option is removed.
+	 *
+	 * @return array<string,int> Strings per option (report).
+	 */
+	private static function admin_texts( Source $source ): array {
+		$declarations = $source->admin_text_names();
+		if ( array() === $declarations ) {
+			delete_option( self::ADMIN_TEXTS_OPTION );
+			return array();
+		}
+		if ( get_option( self::ADMIN_TEXTS_OPTION, null ) !== $declarations ) {
+			delete_option( self::ADMIN_TEXTS_OPTION );
+			add_option( self::ADMIN_TEXTS_OPTION, $declarations, '', false );
+		}
+		return Source::admin_text_counts( $declarations );
 	}
 
 	/**
@@ -246,6 +275,10 @@ class SettingsStep {
 			$report['acf_options_per_language'] = 1;
 		}
 		$widgets = self::widgets( $source );
+		$texts   = self::admin_texts( $source );
+		if ( array() !== $texts ) {
+			$report['admin_texts'] = $texts;
+		}
 
 		$report['hidden_languages']   = $saved['hidden_languages'];
 		$report['unknown_post_types'] = array_values( array_unique( $report['unknown_post_types'] ) );

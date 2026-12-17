@@ -5,9 +5,9 @@
  * languages are in directories: WPML may answer it with a redirect, which Verify expects), the
  * published posts of the viewable post types (no password, no attachments) and the terms of the
  * viewable taxonomies, empty ones included (their archive answers too), that WPML gives that language
- * (icl_translations), the archives of the post types that have one (every such type in the default
- * language; in another, the types with published posts in it) and the author archives of the authors
- * of its published posts (0.9.2). Then, in the default language, the published posts and the terms
+ * (icl_translations), the archives of the post types that have one and the posts page (0.9.2: every
+ * one in every language, as WPML answers them) and the author archives of the authors of published
+ * posts (every language). Then, in the default language, the published posts and the terms
  * (empty ones too) that WPML does not translate (no icl_translations row, e.g. a quiz plugin's post
  * type or a plugin's taxonomy). A URL is listed once: with and without its trailing slash count as
  * the same. Read-only.
@@ -80,27 +80,18 @@ class DbUrls {
 		$types      = self::post_types();
 		$taxonomies = self::taxonomies();
 		$archives   = self::archive_types( $types );
+		$authors    = self::authors();
 		$default    = $source->default_language();
 		try {
 			foreach ( $source->active_languages() as $lang ) {
 				do_action( 'wpml_switch_language', $lang );
 				$add( $link( 'home', 0, $lang, '' ) );
 				$add( self::language_home( $source, $lang, $default ) );
-				// Post types with published posts in this language, and the authors of its posts.
-				$with_posts = array();
-				$authors    = array();
 				foreach ( self::posts( $source, $lang, $types ) as $id ) {
 					if ( count( $urls ) >= $max ) {
 						break 2;
 					}
 					$add( $link( 'post', $id, $lang, '' ) );
-					$post = get_post( $id );
-					if ( $post instanceof \WP_Post ) {
-						$with_posts[ $post->post_type ] = true;
-						if ( 'post' === $post->post_type && (int) $post->post_author > 0 ) {
-							$authors[ (int) $post->post_author ] = true;
-						}
-					}
 				}
 				foreach ( self::terms( $source, $lang, $taxonomies ) as $term ) {
 					if ( count( $urls ) >= $max ) {
@@ -108,16 +99,14 @@ class DbUrls {
 					}
 					$add( $link( 'term', (int) $term['term_id'], $lang, (string) $term['taxonomy'] ) );
 				}
+				// Every archive in every language: WPML answers them (200) also without posts in it.
 				foreach ( $archives as $type ) {
 					if ( count( $urls ) >= $max ) {
 						break 2;
 					}
-					// Every archive in the default language (types WPML does not translate included).
-					if ( $lang === $default || isset( $with_posts[ $type ] ) ) {
-						$add( $link( 'archive', 0, $lang, $type ) );
-					}
+					$add( $link( 'archive', 0, $lang, $type ) );
 				}
-				foreach ( array_keys( $authors ) as $author ) {
+				foreach ( $authors as $author ) {
 					if ( count( $urls ) >= $max ) {
 						break 2;
 					}
@@ -193,14 +182,18 @@ class DbUrls {
 	}
 
 	/**
-	 * Post types with an archive (has_archive), among $types ('post' has none: its archive is the
-	 * posts page, a page).
+	 * Post types with an archive (has_archive), among $types, and 'post' when a page shows the
+	 * posts (page_for_posts: its archive link is that page, prefixed in another language even when
+	 * the page has no translation in it, as WPML serves it).
 	 *
 	 * @param string[] $types
 	 * @return string[]
 	 */
 	private static function archive_types( array $types ): array {
 		$out = array();
+		if ( in_array( 'post', $types, true ) && 'page' === get_option( 'show_on_front' ) && (int) get_option( 'page_for_posts' ) > 0 ) {
+			$out[] = 'post';
+		}
 		foreach ( $types as $type ) {
 			$object = get_post_type_object( $type );
 			if ( $object instanceof \WP_Post_Type && ! empty( $object->has_archive ) && 'post' !== $type ) {
@@ -208,6 +201,18 @@ class DbUrls {
 			}
 		}
 		return $out;
+	}
+
+	/**
+	 * IDs of the authors of published posts (post type post, no password), whatever their
+	 * language: WPML answers their archive in every language.
+	 *
+	 * @return int[]
+	 */
+	private static function authors(): array {
+		global $wpdb;
+		$ids = (array) $wpdb->get_col( "SELECT DISTINCT p.post_author FROM {$wpdb->posts} p WHERE p.post_type = 'post' AND p.post_status = 'publish' AND p.post_password = '' AND p.post_author > 0 ORDER BY p.post_author" );
+		return array_values( array_filter( array_map( 'intval', $ids ) ) );
 	}
 
 	/**

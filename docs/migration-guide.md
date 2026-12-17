@@ -153,9 +153,9 @@ wp eval-file wp-content/plugins/devorbawp/includes/cli/capture-urls.php urls-bef
 
 It lists, for every active WPML language, its home (as WPML links it, and `/{lang}/`, which WPML may
 redirect: the verification expects that), its published posts and pages of the public post types and
-its categories and terms, empty ones included (their archives answer too), the archives of its post
-types that have one (every such type in the default language; in another language, the types with
-published posts in it) and the author archives of the authors of its published posts; then, in the
+its categories and terms, empty ones included (their archives answer too), the archives of the post
+types that have one and the posts page (every one, in every language: WPML answers them also
+without posts in that language) and the author archives of the authors of published posts; then, in the
 default language, the published posts of the public post types WPML does not translate (a quiz
 plugin's, say) and the terms, empty ones included, of the public taxonomies WPML does not translate. It
 uses WPML's own permalink functions, so they are the addresses WPML serves, each listed once (with
@@ -224,6 +224,14 @@ The import empties the DeVorbaWP strings before it imports WPML's. When it finis
 is cancelled), the site's own strings are registered again on the Strings screen: the site title,
 the tagline, the admin texts declared by `wpml-config.xml` files and the widget titles. Those WPML
 had translated come with their translations; the others are there to translate.
+
+Admin texts a site registered by hand in WPML's String Translation (a theme mod such as the footer
+text, a plugin's option), which no `wpml-config.xml` declares, are translated too: the import reads
+WPML's list of them (`_icl_admin_option_names`) and keeps it as admin-text declarations of
+DeVorbaWP (the option `devorba_admin_texts_imported`, added to those of the `wpml-config.xml` files
+and kept across updates), so their imported translations are shown on the site. The dry run and the
+report list them per option. To stop translating them, delete that option
+(`wp option delete devorba_admin_texts_imported`); a new import writes it again from WPML's list.
 
 ### WooCommerce
 
@@ -514,7 +522,17 @@ One difference from WPML's adjustment: `wp_get_post_terms()` and `wp_get_object_
 post's stored terms. WordPress (and plugins) cache what they return per post, not per language
 (`has_term()`, `in_category()`, the terms of a loop), so an adjusted result would reach the admin's
 tag box and be saved onto the post. Use `get_the_terms()` (adjusted), or map an ID with
-`apply_filters( 'wpml_object_id', $term_id, 'category', true )`.
+`apply_filters( 'wpml_object_id', $term_id, 'category', true )`. So terms of the wrong language
+attached to a post (a data inconsistency WPML can leave behind) show as stored when a theme reads
+them with `wp_get_post_terms()`: fix it in the theme with `get_the_terms()` or in the data (attach
+the terms of the post's language).
+
+A term of another language that has no translation in the language being read matches no post where
+a query includes it: `wp_get_recent_posts( [ 'category' => 43 ] )` on `/en/`, with category 43 only in
+Romanian, gives nothing, as with WPML (whose language filter leaves it no post). Exclusions (`-43`,
+`category__not_in`, a `NOT IN` clause) keep the term. A page in the default language makes no query
+more with the setting on than off; a page in another language a few more, for the translations it
+shows.
 
 ### ACF options and ACFML
 
