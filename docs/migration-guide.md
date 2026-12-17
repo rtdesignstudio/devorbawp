@@ -147,9 +147,12 @@ success). Build the list from the database instead, on the copy where WPML still
 wp eval-file wp-content/plugins/devorbawp/includes/cli/capture-urls.php urls-before.txt from-db [<most URLs>]
 ```
 
-It lists, for every active WPML language, its home, its published posts and pages of the public
-post types and its categories and terms with posts, with WPML's own permalink functions, so they are
-the addresses WPML serves. It only reads the database. (`wp devorba capture-urls --from-db`, on a site
+It lists, for every active WPML language, its home (as WPML links it, and `/{lang}/`, which WPML may
+redirect: the verification expects that), its published posts and pages of the public post types and
+its categories and terms, empty ones included (their archives answer too); then the published posts
+of the public post types WPML does not translate (a quiz plugin's, say), in the default language. It
+uses WPML's own permalink functions, so they are the addresses WPML serves, each listed once (with
+and without a trailing slash count as one). It only reads the database. (`wp devorba capture-urls --from-db`, on a site
 where DeVorbaWP is active, cannot do it, since WPML never runs there: it prints this command.)
 
 ## 4. Import
@@ -166,7 +169,8 @@ admin screen. It runs in batches, in this order:
    settings are set the way WPML behaved, and listed in the dry run under "Settings the import
    sets" and in the report: content that is not translated is redirected to the default language
    (see [Content that is not translated](#content-that-is-not-translated)); with ACFML the ACF
-   options fallback is turned off (see [ACF options and ACFML](#acf-options-and-acfml)); and an
+   options fallback is turned off and ACF options pages read every language's own values (see
+   [ACF options and ACFML](#acf-options-and-acfml)); and an
    empty site language becomes the default language's locale (see [Site language](#site-language)).
 2. **Translation links** of posts and terms (`icl_translations`): pages, posts, custom post types,
    categories, tags, custom taxonomies, menus, block navigation menus, Contact Form 7 forms and
@@ -359,7 +363,7 @@ The report starts with `Verification: passed.` or `Verification: problems found.
   [Strings of missing plugins and themes](#strings-of-missing-plugins-and-themes)).
 - **Hidden languages:** the languages that stay hidden, when WPML hid some.
 - **Settings set as WPML behaved:** content that is not translated is redirected; the ACF options
-  fallback is off (with ACFML); the site language that was set, and whether its WordPress language
+  fallback is off and ACF options pages read every language's own values (with ACFML); the site language that was set, and whether its WordPress language
   pack is installed.
 - **Language switchers:** the menus that got a switcher item, the WPML switcher items kept in
   menus, and the places to redo by hand.
@@ -389,10 +393,15 @@ The report starts with `Verification: passed.` or `Verification: problems found.
   - **Missing (404/410):** URLs of the old site that are gone. This is what costs SEO: fix each
     one (a slug, a missing translation link, a redirect);
   - **Other status codes**, for example 500 or a redirect to another host;
-  - **Redirect to the default language (not translated, as with WPML):** URLs of another language
-    that now redirect to the default language, because their content is not translated into it
-    (for example `/ru/` when the front page has no Russian translation). WPML redirected them too.
-    Listed apart, with their target; they do not fail the verification;
+  - **Redirects to the default language (untranslated):** URLs of another language that now
+    redirect to the default language, because their content is not translated into it (for
+    example `/ru/` when the front page has no Russian translation). Listed apart, with their
+    target; they do not fail the verification. WPML may have answered some of them with a page
+    (an untranslated category archive under `/en/` showing default-language posts): a list from
+    `capture-urls` does not say. When a line of the list ends with the status the site answered
+    under WPML (`https://www.example.com/ru/ 301`, as in a crawler's export), the URLs WPML
+    redirected too are marked "(as with WPML)", and when all of them were, the heading reads
+    "Redirect to the default language (not translated, as with WPML)";
   - **Redirected on this site:** URLs that still work through a redirect on the same host (at
     most 3 hops), with their final URL. Informative, they do not fail the verification;
   - **Skipped, their language is hidden:** URLs under the prefix of a hidden language (for
@@ -470,6 +479,18 @@ option value of another language is stored as a copy of a default-language field
 key; a field merely named like `en_title` does not count), the import turns that switch off, so the pages look as they did with WPML, and the dry run and the
 report say so. Turn it on in **DeVorbaWP → Settings → Advanced** to show the default language's values
 in the languages that have none.
+
+ACFML also stores and reads every option field per language whatever its translation preference:
+a field set to Copy (`wpml_cf_preferences` 1, often in a theme's `acf-json` field group) is only
+copied when the options page is saved, and each language then reads its own `options_{lang}_*`
+values. DeVorbaWP otherwise shares Copy and Don't translate option fields across languages (every
+language reads `options`). So on a site that used ACFML the import also turns on **ACF options
+pages: every language has its own values (as ACFML)** (`acf_options_per_language`): every language
+reads and saves its own values, in `get_field()`, `have_rows()` loops and the options page in the
+admin, and a language without values shows the fields empty, as with WPML (for example, an English
+contact email `help-en@example.org` that differs from the default language's `help@example.org`
+stays English, and Russian, never saved under ACFML, stays empty). The field modes keep their
+meaning for posts. Turn the setting off to share Copy fields again.
 
 ### Site language
 

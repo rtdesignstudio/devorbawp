@@ -53,7 +53,7 @@ class SettingsCatalog {
 			// Shown only when WooCommerce is active (App::config()); the key is saved either way.
 			'integrations' => array( 'integrations.woocommerce' ),
 			'switcher'  => array( 'switcher_layout', 'switcher_dropdown_open', 'switcher_flags', 'switcher_names', 'switcher_current', 'switcher_skip_missing', 'compat_switcher_template', 'compat_switcher_current', 'compat_switcher_names', 'compat_switcher_flags', 'compat_skip_missing' ),
-			'advanced'  => array( 'hreflang', 'untranslated', 'adjust_ids', 'compat_wpml', 'acf_options_fallback', 'sync.delete', 'strings_autoregister', 'strings_autoregister_domains' ),
+			'advanced'  => array( 'hreflang', 'untranslated', 'adjust_ids', 'compat_wpml', 'acf_options_fallback', 'acf_options_per_language', 'sync.delete', 'strings_autoregister', 'strings_autoregister_domains' ),
 		);
 	}
 
@@ -254,6 +254,9 @@ class SettingsCatalog {
 		}
 		if ( array_key_exists( 'acf_options_fallback', $in ) ) {
 			$settings['acf_options_fallback'] = self::flag( $in['acf_options_fallback'] );
+		}
+		if ( array_key_exists( 'acf_options_per_language', $in ) ) {
+			$settings['acf_options_per_language'] = self::flag( $in['acf_options_per_language'] );
 		}
 		if ( array_key_exists( 'strings_autoregister_domains', $in ) ) {
 			$domains = $in['strings_autoregister_domains'];

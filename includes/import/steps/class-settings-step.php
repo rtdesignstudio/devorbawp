@@ -100,13 +100,16 @@ class SettingsStep {
 	/**
 	 * The settings the import sets to behave as WPML did (0.9.1), shared by the step and the dry
 	 * run (Analysis): untranslated content is redirected to the default language; with ACFML, the
-	 * ACF options fallback is turned off (WPML leaves a field without a value of its own empty);
+	 * ACF options fallback is turned off (WPML leaves a field without a value of its own empty) and
+	 * options pages read every language's own values whatever the field's Copy mode (ACFML stores
+	 * and reads them per language, acf_options_per_language);
 	 * and the site language (WPLANG), when empty, becomes the default language's locale (WPML
 	 * forced that locale on the login screen and in the admin). site_locale is '' when WPLANG is
 	 * set already or the locale is en_US (what an empty WPLANG means).
 	 *
 	 * @param string[] $languages Active languages after the import.
-	 * @return array untranslated, acf_options_fallback_off (0/1), site_locale, site_locale_installed.
+	 * @return array untranslated, acf_options_fallback_off (0/1), acf_options_per_language (0/1),
+	 *               site_locale, site_locale_installed.
 	 */
 	public static function planned( Source $source, array $languages, string $default ): array {
 		$language = Languages::get( $default );
@@ -114,9 +117,11 @@ class SettingsStep {
 		if ( '' !== (string) get_option( 'WPLANG', '' ) || 'en_US' === $locale ) {
 			$locale = '';
 		}
+		$acfml = $source->uses_acfml( $languages, $default ) ? 1 : 0;
 		return array(
 			'untranslated'             => 'redirect',
-			'acf_options_fallback_off' => $source->uses_acfml( $languages, $default ) ? 1 : 0,
+			'acf_options_fallback_off' => $acfml,
+			'acf_options_per_language' => $acfml,
 			'site_locale'              => $locale,
 			'site_locale_installed'    => '' !== $locale && in_array( $locale, get_available_languages(), true ),
 		);
@@ -215,6 +220,9 @@ class SettingsStep {
 		if ( $planned['acf_options_fallback_off'] ) {
 			$in['acf_options_fallback'] = 0;
 		}
+		if ( $planned['acf_options_per_language'] ) {
+			$in['acf_options_per_language'] = 1;
+		}
 
 		$saved = Settings::update( $in );
 		if ( '' !== $planned['site_locale'] && $planned['site_locale'] === (string) ( Languages::get( $saved['default_language'] )['locale'] ?? '' ) ) {
@@ -227,6 +235,9 @@ class SettingsStep {
 		$report['untranslated'] = $saved['untranslated'];
 		if ( $planned['acf_options_fallback_off'] ) {
 			$report['acf_options_fallback_off'] = 1;
+		}
+		if ( $planned['acf_options_per_language'] ) {
+			$report['acf_options_per_language'] = 1;
 		}
 		$widgets = self::widgets( $source );
 

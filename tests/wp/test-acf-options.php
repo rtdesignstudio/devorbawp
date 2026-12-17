@@ -958,3 +958,173 @@ function test_options_fallback_legacy_opt_in_kept_when_site_setting_off() {
 	devorba_assert_eq( get_field( 'phone', 'option' ), 'RO-1', 'site off: a field ticked in 0.5.0 still falls back' );
 	devorba_assert_eq( get_field( 'plain', 'option' ), null, 'site off: other fields stay empty' );
 }
+
+/**
+ * An ACFML-style "Theme settings" group (0.9.1 pilot): a Copy group "help_section" (title, email), a
+ * Copy repeater "links" (label) and a Translate text "tagline", set by their WPML preference. The
+ * default language (ro) and en have values, ru has none (ACFML never saved the ru page).
+ */
+function devorba_opt_acfml_fixture(): void {
+	devorba_test_settings( array( 'compat_wpml' => 1 ) );
+	devorba_test_langs();
+	devorba_opt_group_fields(
+		array(
+			array(
+				'key'                 => 'field_devorba_o_help',
+				'label'               => 'Help',
+				'name'                => 'help_section',
+				'type'                => 'group',
+				'wpml_cf_preferences' => 1,
+				'sub_fields'          => array(
+					array( 'key' => 'field_devorba_o_help_title', 'label' => 'Title', 'name' => 'title', 'type' => 'text', 'parent' => 'field_devorba_o_help', 'wpml_cf_preferences' => 2 ),
+					array( 'key' => 'field_devorba_o_help_email', 'label' => 'Email', 'name' => 'email', 'type' => 'email', 'parent' => 'field_devorba_o_help', 'wpml_cf_preferences' => 1 ),
+				),
+			),
+			array(
+				'key'                 => 'field_devorba_o_links',
+				'label'               => 'Links',
+				'name'                => 'links',
+				'type'                => 'repeater',
+				'wpml_cf_preferences' => 1,
+				'sub_fields'          => array( array( 'key' => 'field_devorba_o_links_label', 'label' => 'Label', 'name' => 'label', 'type' => 'text', 'parent' => 'field_devorba_o_links' ) ),
+			),
+			array( 'key' => 'field_devorba_o_tagline', 'label' => 'Tagline', 'name' => 'tagline', 'type' => 'text', 'wpml_cf_preferences' => 2 ),
+		)
+	);
+	$rows = array(
+		'options'    => array( 'Ajutor', 'help@example.org', 'Despre', 'Slogan' ),
+		'options_en' => array( 'Help', 'help-en@example.org', 'About', 'Tagline' ),
+	);
+	foreach ( $rows as $prefix => $v ) {
+		update_option( $prefix . '_help_section', '' );
+		update_option( '_' . $prefix . '_help_section', 'field_devorba_o_help' );
+		update_option( $prefix . '_help_section_title', $v[0] );
+		update_option( '_' . $prefix . '_help_section_title', 'field_devorba_o_help_title' );
+		update_option( $prefix . '_help_section_email', $v[1] );
+		update_option( '_' . $prefix . '_help_section_email', 'field_devorba_o_help_email' );
+		update_option( $prefix . '_links', 1 );
+		update_option( '_' . $prefix . '_links', 'field_devorba_o_links' );
+		update_option( $prefix . '_links_0_label', $v[2] );
+		update_option( '_' . $prefix . '_links_0_label', 'field_devorba_o_links_label' );
+		devorba_opt_set( $prefix, 'tagline', $v[3] );
+	}
+}
+
+/**
+ * What a page shows in the current language: get_field, a have_rows loop on the group and the repeater.
+ */
+function devorba_opt_acfml_read(): array {
+	acf_get_store( 'values' )->reset();
+	$sub = array();
+	while ( have_rows( 'help_section', 'option' ) ) {
+		the_row();
+		$sub[] = get_sub_field( 'title' ) . '|' . get_sub_field( 'email' );
+	}
+	$labels = array();
+	while ( have_rows( 'links', 'option' ) ) {
+		the_row();
+		$labels[] = get_sub_field( 'label' );
+	}
+	ob_start();
+	the_field( 'tagline', 'option' );
+	$tagline = ob_get_clean();
+	return array(
+		'help'    => get_field( 'help_section', 'option' ),
+		'email'   => get_field( 'help_section_email', 'option' ),
+		'sub'     => $sub,
+		'labels'  => $labels,
+		'tagline' => $tagline,
+	);
+}
+
+function test_options_per_language_reads_acfml_values_whatever_the_mode() {
+	devorba_opt_acfml_fixture();
+	devorba_test_settings( array( 'acf_options_per_language' => 1, 'acf_options_fallback' => 0 ) );
+	devorba_test_request( home_url_raw( '/en/' ) );
+	$en = devorba_opt_acfml_read();
+	devorba_assert_eq( $en['help'], array( 'title' => 'Help', 'email' => 'help-en@example.org' ), 'en: the Copy group reads options_en_* (as ACFML)' );
+	devorba_assert_eq( $en['email'], 'help-en@example.org', 'en: its Copy email sub field too (get_field by meta name)' );
+	devorba_assert_eq( $en['sub'], array( 'Help|help-en@example.org' ), 'en: have_rows/get_sub_field on the group' );
+	devorba_assert_eq( $en['labels'], array( 'About' ), 'en: have_rows on the Copy repeater reads the en rows' );
+	devorba_assert_eq( $en['tagline'], 'Tagline', 'en: the_field of the Translate field' );
+	devorba_test_request( home_url_raw( '/ru/' ) );
+	$ru = devorba_opt_acfml_read();
+	devorba_assert_eq( true, empty( $ru['help']['title'] ) && empty( $ru['help']['email'] ), 'ru: no options_ru values, the group is empty (WPML parity)' );
+	devorba_assert_eq( true, empty( $ru['email'] ), 'ru: the email is empty' );
+	devorba_assert_eq( true, array() === $ru['sub'] || array( '|' ) === $ru['sub'], 'ru: the group loop shows nothing' );
+	devorba_assert_eq( $ru['labels'], array(), 'ru: the repeater has no rows' );
+	devorba_assert_eq( $ru['tagline'], '', 'ru: the tagline is empty' );
+	devorba_test_request( home_url_raw( '/' ) );
+	$ro = devorba_opt_acfml_read();
+	devorba_assert_eq( $ro['help'], array( 'title' => 'Ajutor', 'email' => 'help@example.org' ), 'ro: the default language reads options' );
+	devorba_assert_eq( $ro['sub'], array( 'Ajutor|help@example.org' ), 'ro: group loop' );
+	devorba_assert_eq( $ro['labels'], array( 'Despre' ), 'ro: repeater loop' );
+	devorba_assert_eq( $ro['tagline'], 'Slogan', 'ro: tagline' );
+}
+
+function test_options_per_language_off_keeps_copy_shared() {
+	devorba_opt_acfml_fixture();
+	devorba_test_settings( array( 'acf_options_per_language' => 0, 'acf_options_fallback' => 0 ) );
+	devorba_test_request( home_url_raw( '/en/' ) );
+	$en = devorba_opt_acfml_read();
+	devorba_assert_eq( $en['help'], array( 'title' => 'Ajutor', 'email' => 'help@example.org' ), 'setting off: the Copy group is shared (default language values)' );
+	devorba_assert_eq( $en['labels'], array( 'Despre' ), 'setting off: the Copy repeater is shared' );
+	devorba_assert_eq( $en['tagline'], 'Tagline', 'setting off: the Translate field is per language' );
+	devorba_test_request( home_url_raw( '/ru/' ) );
+	$ru = devorba_opt_acfml_read();
+	devorba_assert_eq( $ru['help'], array( 'title' => 'Ajutor', 'email' => 'help@example.org' ), 'setting off: ru shows the shared group' );
+	devorba_assert_eq( $ru['tagline'], '', 'setting off, fallback off: the ru tagline is empty' );
+}
+
+function test_options_per_language_with_fallback_on() {
+	devorba_opt_acfml_fixture();
+	devorba_test_settings( array( 'acf_options_per_language' => 1, 'acf_options_fallback' => 1 ) );
+	devorba_test_request( home_url_raw( '/ru/' ) );
+	$ru = devorba_opt_acfml_read();
+	devorba_assert_eq( $ru['help'], array( 'title' => 'Ajutor', 'email' => 'help@example.org' ), 'per language, fallback on: ru without values shows the default language' );
+	devorba_assert_eq( $ru['tagline'], 'Slogan', 'and the tagline' );
+	devorba_test_request( home_url_raw( '/en/' ) );
+	devorba_assert_eq( devorba_opt_acfml_read()['email'], 'help-en@example.org', 'en keeps its own values' );
+}
+
+function test_options_per_language_admin_save_writes_the_language() {
+	devorba_opt_acfml_fixture();
+	devorba_test_settings( array( 'acf_options_per_language' => 1, 'acf_options_fallback' => 0 ) );
+	devorba_opt_admin( 'en' );
+	acf_get_store( 'values' )->reset();
+	$group = acf_get_value( 'options_en', acf_get_field( 'field_devorba_o_help' ) );
+	devorba_assert_eq( is_array( $group ) ? array_values( $group ) : $group, array( 'Help', 'help-en@example.org' ), 'admin form in en shows the en values of a Copy group' );
+	$_POST = array(
+		'_acf_screen' => 'options',
+		'acf'         => array(
+			'field_devorba_o_help'  => array( 'field_devorba_o_help_title' => 'Help 2', 'field_devorba_o_help_email' => 'new-en@example.org' ),
+			'field_devorba_o_links' => array( 'row-0' => array( 'field_devorba_o_links_label' => 'About 2' ) ),
+		),
+	);
+	acf_save_post( acf_get_valid_post_id( 'options' ) );
+	devorba_assert_eq( get_option( 'options_en_help_section_email' ), 'new-en@example.org', 'en admin save of a Copy group writes options_en_*' );
+	devorba_assert_eq( get_option( 'options_en_links_0_label' ), 'About 2', 'and of a Copy repeater' );
+	devorba_assert_eq( get_option( 'options_help_section_email' ), 'help@example.org', 'the default language is untouched' );
+	devorba_assert_eq( get_option( 'options_links_0_label' ), 'Despre', 'its rows too' );
+	update_field( 'tagline', 'via-api', 'option' );
+	devorba_assert_eq( get_option( 'options_en_tagline' ), 'via-api', 'update_field through the rewrite writes the language' );
+	update_field( 'help_section', array( 'email' => 'api@example.org' ), 'option' );
+	devorba_assert_eq( get_option( 'options_en_help_section_email' ), 'api@example.org', 'a Copy field through the rewrite writes the language' );
+	devorba_assert_eq( get_option( 'options_help_section_email' ), 'help@example.org', 'not options' );
+}
+
+function test_options_per_language_notice() {
+	devorba_test_langs();
+	acf_add_options_page( array( 'page_title' => 'Opt', 'menu_slug' => 'devorba-opt' ) );
+	devorba_opt_admin( 'en' );
+	$_GET['page'] = 'devorba-opt';
+	ob_start();
+	Options::notice();
+	devorba_assert_eq( true, false !== strpos( (string) ob_get_clean(), 'shared by all languages' ), 'setting off: Copy fields are said to be shared' );
+	devorba_test_settings( array( 'acf_options_per_language' => 1 ) );
+	ob_start();
+	Options::notice();
+	$html = (string) ob_get_clean();
+	devorba_assert_eq( false, strpos( $html, 'shared by all languages' ), 'setting on: not said' );
+	devorba_assert_eq( true, false !== strpos( $html, 'own value in each language' ), 'setting on: every field has its own value' );
+}

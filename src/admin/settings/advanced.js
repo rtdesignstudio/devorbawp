@@ -42,6 +42,7 @@ function init( settings ) {
 		adjust_ids: settings.adjust_ids ? 1 : 0,
 		compat_wpml: settings.compat_wpml ? 1 : 0,
 		acf_options_fallback: settings.acf_options_fallback ? 1 : 0,
+		acf_options_per_language: settings.acf_options_per_language ? 1 : 0,
 		delete: asMap( settings.sync ).delete ? 1 : 0,
 		strings_autoregister: settings.strings_autoregister ? 1 : 0,
 		domains: ( Array.isArray( domains ) ? domains : [] ).join( '\n' ),
@@ -62,6 +63,7 @@ function payload( draft ) {
 		adjust_ids: draft.adjust_ids,
 		compat_wpml: draft.compat_wpml,
 		acf_options_fallback: draft.acf_options_fallback,
+		acf_options_per_language: draft.acf_options_per_language,
 		sync: { delete: draft.delete },
 		strings_autoregister: draft.strings_autoregister,
 		strings_autoregister_domains: splitDomains( draft.domains ),
@@ -330,6 +332,17 @@ function Edit( { draft, setDraft, settings, catalog } ) {
 					),
 					__(
 						'ACF and SCF options pages: on the site, a field that has no value in a language shows the value of the default language. Nothing is copied. A field can opt out with its setting “Leave empty in other languages”.',
+						'devorba'
+					)
+				) }
+				{ toggle(
+					'acf_options_per_language',
+					__(
+						'ACF options pages: every language has its own values (as ACFML)',
+						'devorba'
+					),
+					__(
+						'Fields set to Copy or Don’t translate are read and saved per language too, as ACFML did. Off: they share the value of the default language. The WPML import turns it on for sites that used ACFML.',
 						'devorba'
 					)
 				) }

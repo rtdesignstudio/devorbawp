@@ -193,6 +193,7 @@ class Rest {
 					'untranslated'                 => $string,
 					'adjust_ids'                   => $flag,
 					'acf_options_fallback'         => $flag,
+					'acf_options_per_language'     => $flag,
 					'compat_wpml'                  => $flag,
 					'strings_autoregister'         => $flag,
 					'strings_autoregister_domains' => array(

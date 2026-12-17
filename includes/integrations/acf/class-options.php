@@ -47,6 +47,13 @@
  * through the "options" rewrite (not to explicit IDs such as "options_en"), and never in the admin,
  * so an options page edit form shows (and saves) only the language's own values.
  *
+ * Every language its own values (0.9.1; the site setting acf_options_per_language, off by default,
+ * turned on by the WPML import on sites that used ACFML): no field is shared. ACFML always stores and
+ * reads options per language (options_{lang}_{field}); its Copy mode only copies the value when it is
+ * saved. So with this setting a Copy or Don't translate field is read from and saved to options_{lang}
+ * like any other, and the field modes keep their meaning for posts only. The fallback (above) still
+ * decides what an empty language shows; the import turns it off with ACFML (WPML showed it empty).
+ *
  * Behaviour to know (ACFML parity): get_fields( 'option' ) in a non-default language lists only the
  * stored options_{lang} rows. Rewritten and explicit reads of the same field share ACF's value cache
  * within a request.
@@ -510,12 +517,25 @@ class Options {
 	}
 
 	/**
+	 * Whether every language has its own values, whatever the fields' modes (site setting
+	 * acf_options_per_language, ACFML parity).
+	 */
+	private static function per_language(): bool {
+		return ! empty( \DeVorba\Core\Settings::get()['acf_options_per_language'] );
+	}
+
+	/**
 	 * Whether a field's resolved mode (Fields: its setting, then the fallback such as the compat
-	 * preference) shares its value across languages: "copy" or "ignore" (S10).
+	 * preference) shares its value across languages: "copy" or "ignore" (S10). Never with the site
+	 * setting acf_options_per_language: as with ACFML, each language then reads and saves its own
+	 * options_{lang} values.
 	 *
 	 * @param array $field
 	 */
 	private static function is_shared( array $field ): bool {
+		if ( self::per_language() ) {
+			return false;
+		}
 		$mode = Fields::mode_for_field( $field );
 		return 'copy' === $mode || 'ignore' === $mode;
 	}
@@ -635,7 +655,9 @@ class Options {
 		} else {
 			/* translators: %s: language name */
 			$text = sprintf( __( 'You are editing these options for %s. Values are stored per language.', 'devorba' ), Admin::language_label( $edited ) )
-				. ' ' . __( "Fields set to Copy or Don't translate are shared by all languages.", 'devorba' );
+				. ' ' . ( self::per_language()
+					? __( 'Every field has its own value in each language, as with ACFML (Settings, Advanced).', 'devorba' )
+					: __( "Fields set to Copy or Don't translate are shared by all languages.", 'devorba' ) );
 			if ( $edited !== $default && ! empty( \DeVorba\Core\Settings::get()['acf_options_fallback'] ) ) {
 				/* translators: %s: language name */
 				$text .= ' ' . sprintf( __( 'Empty fields show the value from %s on the site.', 'devorba' ), Admin::language_label( $default ) );

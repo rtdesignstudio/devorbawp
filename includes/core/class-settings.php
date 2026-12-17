@@ -113,6 +113,10 @@ class Settings {
 			// language's value on the site (Integrations\Acf\Options). Kept off on sites upgraded
 			// with per-language values (Plugin::keep_previous_defaults()).
 			'acf_options_fallback' => 1,
+			// ACF/SCF options pages (0.9.1): every language reads and saves its own options_{lang}
+			// values, whatever the field's Copy/Don't translate mode, as ACFML does. Off: those
+			// fields share the default language's value. The WPML import turns it on with ACFML.
+			'acf_options_per_language' => 0,
 			'hreflang'         => 1,
 			// Untranslated content under a language prefix (0.9.1): '404' keeps the behaviour of
 			// earlier versions; the WPML import sets 'redirect' (what WPML does).
@@ -300,7 +304,7 @@ class Settings {
 			}
 		}
 
-		foreach ( array( 'media_duplicate', 'acf_options_fallback', 'hreflang', 'adjust_ids', 'compat_wpml', 'compat_skip_missing', 'compat_switcher_current', 'compat_switcher_flags', 'strings_autoregister', 'switcher_flags', 'switcher_current', 'switcher_skip_missing' ) as $k ) {
+		foreach ( array( 'media_duplicate', 'acf_options_fallback', 'acf_options_per_language', 'hreflang', 'adjust_ids', 'compat_wpml', 'compat_skip_missing', 'compat_switcher_current', 'compat_switcher_flags', 'strings_autoregister', 'switcher_flags', 'switcher_current', 'switcher_skip_missing' ) as $k ) {
 			if ( array_key_exists( $k, $in ) ) {
 				$out[ $k ] = empty( $in[ $k ] ) ? 0 : 1;
 			}

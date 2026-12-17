@@ -355,7 +355,9 @@ function test_wpml_import_with_acfml_turns_the_options_fallback_off() {
 	devorba_test_settings( array( 'acf_options_fallback' => 1 ) );
 	$state = devorba_run_settings_step();
 	devorba_assert_eq( Settings::get()['acf_options_fallback'], 1, 'without ACFML: unchanged (on)' );
+	devorba_assert_eq( Settings::get()['acf_options_per_language'], 0, 'without ACFML: Copy option fields stay shared' );
 	devorba_assert( empty( $state['report']['settings']['acf_options_fallback_off'] ), 'without ACFML: nothing reported' );
+	devorba_assert( empty( $state['report']['settings']['acf_options_per_language'] ), 'without ACFML: per language not reported' );
 	devorba_test_settings( array( 'acf_options_fallback' => 0 ) );
 	devorba_run_settings_step();
 	devorba_assert_eq( Settings::get()['acf_options_fallback'], 0, 'without ACFML: unchanged (off)' );
@@ -365,7 +367,10 @@ function test_wpml_import_with_acfml_turns_the_options_fallback_off() {
 	$state = devorba_run_settings_step();
 	devorba_assert_eq( Settings::get()['acf_options_fallback'], 0, 'option values stored per language by ACFML (en only): the fallback is off, as with WPML' );
 	devorba_assert_eq( $state['report']['settings']['acf_options_fallback_off'] ?? null, 1, 'and reported' );
+	devorba_assert_eq( Settings::get()['acf_options_per_language'], 1, 'ACFML: every language reads its own option values, whatever the Copy mode' );
+	devorba_assert_eq( $state['report']['settings']['acf_options_per_language'] ?? null, 1, 'and reported' );
 	$text = implode( "\n", \DeVorba\Import\ReportNotes::lines( $state['report'] ) );
+	devorba_assert( false !== strpos( $text, 'every language has its own values, as with ACFML' ), 'the report explains per language: ' . $text );
 	devorba_assert( false !== strpos( $text, 'languages without their own values stay empty, as with WPML' ) && false !== strpos( $text, 'ACF options fallback' ), 'the report says why and how to turn it on: ' . $text );
 	delete_option( 'options_en_phone' );
 	delete_option( '_options_en_phone' );
@@ -472,14 +477,15 @@ function test_analysis_lists_the_settings_the_import_sets() {
 	update_option( 'WPLANG', '' );
 	devorba_is_acfml_option( 'phone', 'field_is_phone', array( 'ro' => '+40 1', 'ru' => '+7 1' ) );
 	$a = \DeVorba\Import\Analysis::run();
-	devorba_assert_eq( $a['settings'] ?? null, array( 'untranslated' => 'redirect', 'acf_options_fallback_off' => 1, 'site_locale' => 'ro_RO', 'site_locale_installed' => in_array( 'ro_RO', get_available_languages(), true ) ), 'the analysis has them' );
+	devorba_assert_eq( $a['settings'] ?? null, array( 'untranslated' => 'redirect', 'acf_options_fallback_off' => 1, 'acf_options_per_language' => 1, 'site_locale' => 'ro_RO', 'site_locale_installed' => in_array( 'ro_RO', get_available_languages(), true ) ), 'the analysis has them' );
 	$rows = array();
 	foreach ( \DeVorba\Cli\ImportCommand::analysis_rows( $a ) as $r ) {
 		if ( 'Settings the import sets' === $r['section'] ) {
 			$rows[ $r['item'] ] = $r['value'];
 		}
 	}
-	devorba_assert_eq( array_keys( $rows ), array( 'Content that is not translated', 'ACF options fallback', 'Site language (WPLANG)' ), 'one row each' );
+	devorba_assert_eq( array_keys( $rows ), array( 'Content that is not translated', 'ACF options fallback', 'ACF options pages', 'Site language (WPLANG)' ), 'one row each' );
+	devorba_assert( false !== strpos( $rows['ACF options pages'], 'every language has its own values' ), 'per language, with why: ' . $rows['ACF options pages'] );
 	devorba_assert( 0 === strpos( $rows['Content that is not translated'], 'redirect' ), 'redirect: ' . $rows['Content that is not translated'] );
 	devorba_assert( false !== strpos( $rows['ACF options fallback'], 'stay empty, as with WPML' ), 'fallback off, with why: ' . $rows['ACF options fallback'] );
 	devorba_assert( 0 === strpos( $rows['Site language (WPLANG)'], 'ro_RO' ), 'the locale: ' . $rows['Site language (WPLANG)'] );

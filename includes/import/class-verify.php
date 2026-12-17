@@ -28,7 +28,11 @@
  *
  * Listed URLs are compared by path and query (scheme, host, fragment, trailing slash and
  * percent-encoding ignored), so a list captured on the live site can be checked on a copy at
- * another address.
+ * another address. A line of the list may end with the HTTP status the site answered under WPML
+ * ("https://www.example.com/en/category/news/ 301", as in a crawler's export). A listed URL of
+ * another language that now redirects to the default language (untranslated) is reported "as
+ * with WPML" only when its line says WPML redirected it too (3xx): capture-urls lists hold no
+ * status, and a URL WPML put in its sitemap was answered with its own page.
  *
  * Maintenance is off while this step runs (the engine turns it off when the step starts), so
  * loopbacks need no bypass. Every request is made with redirection 0, redirects are followed
@@ -60,6 +64,12 @@ class Verify {
 	 */
 	const QUEUE   = 'devorba_import_verify_queue';
 	const COMPARE = 'devorba_import_compare';
+
+	/**
+	 * Keys of the listed URLs whose line says WPML redirected them (a 3xx status after the URL):
+	 * key => true. Not autoloaded, kept with the compare list.
+	 */
+	const COMPARE_REDIRECTS = 'devorba_import_compare_redirects';
 
 	/**
 	 * Option counting the runs of the "extra" phase (sitemap read): bounded by MAX_EXTRA_RUNS, so
@@ -130,9 +140,14 @@ class Verify {
 	public static function save_compare_list( array $lines ): int {
 		$source = self::source_home( $lines );
 		$base   = '' !== $source ? self::home_path( $source ) : self::home_path( (string) get_option( 'home' ) );
-		$list   = array();
+		$list      = array();
+		$redirects = array();
 		foreach ( $lines as $line ) {
-			if ( ! is_string( $line ) || '' === self::normalize_url( $line ) ) {
+			if ( ! is_string( $line ) ) {
+				continue;
+			}
+			list( $line, $status ) = self::line_status( $line );
+			if ( '' === self::normalize_url( $line ) ) {
 				continue;
 			}
 			$path = self::relative_path( self::request_path( $line ), $base );
@@ -141,6 +156,9 @@ class Verify {
 				continue;
 			}
 			$list[ $key ] = $path;
+			if ( $status >= 300 && $status < 400 ) {
+				$redirects[ $key ] = true;
+			}
 			if ( count( $list ) >= self::MAX_COMPARE ) {
 				break;
 			}
@@ -150,7 +168,27 @@ class Verify {
 		} else {
 			self::store( self::COMPARE, $list );
 		}
+		if ( array() === $redirects ) {
+			delete_option( self::COMPARE_REDIRECTS );
+		} else {
+			self::store( self::COMPARE_REDIRECTS, $redirects );
+		}
 		return count( $list );
+	}
+
+	/**
+	 * A list line without the HTTP status it may end with ("<url> 301"), and that status (0 when
+	 * none). Only spaces or tabs separate the status: "," and ";" belong to the URL
+	 * (/a/?ids=12,345, /p;301), and a URL part ending with one of them ("url, 200") is not split.
+	 *
+	 * @return array{0:string,1:int}
+	 */
+	private static function line_status( string $line ): array {
+		$line = trim( $line );
+		if ( preg_match( '/^(\S*[^\s,;])[ \t]+([1-5]\d\d)$/', $line, $m ) ) {
+			return array( $m[1], (int) $m[2] );
+		}
+		return array( $line, 0 );
 	}
 
 	/**
@@ -205,7 +243,7 @@ class Verify {
 			return '';
 		}
 		foreach ( $urls as $url ) {
-			$path = self::request_path( $url );
+			$path = self::request_path( self::line_status( $url )[0] );
 			if ( $path === $base || 0 === strpos( $path, $base . '/' ) || 0 === strpos( $path, $base . '?' ) ) {
 				return '';
 			}
@@ -282,7 +320,7 @@ class Verify {
 		$urls = array();
 		foreach ( $lines as $line ) {
 			$line = trim( (string) $line );
-			if ( '' !== $line && '#' !== $line[0] && '' !== self::normalize_url( $line ) ) {
+			if ( '' !== $line && '#' !== $line[0] && '' !== self::normalize_url( self::line_status( $line )[0] ) ) {
 				$urls[] = $line;
 			}
 		}
@@ -295,6 +333,7 @@ class Verify {
 	public static function cleanup(): void {
 		delete_option( self::QUEUE );
 		delete_option( self::COMPARE );
+		delete_option( self::COMPARE_REDIRECTS );
 		delete_option( self::EXTRA_RUNS );
 	}
 
@@ -482,6 +521,9 @@ class Verify {
 				// Listed URLs of another language redirected to the default language (untranslated).
 				'untranslated'       => array(),
 				'untranslated_count' => 0,
+				// Of those, the ones the list says WPML redirected too (keys, at most MAX_LISTED).
+				'untranslated_wpml'       => array(),
+				'untranslated_wpml_count' => 0,
 				'extra'          => array(),
 				'extra_count'    => 0,
 				'extra_complete' => false,
@@ -799,10 +841,18 @@ class Verify {
 		if ( 200 === $code && 0 === $result['hops'] ) {
 			$report['compare']['ok']++;
 		} elseif ( 200 === $code && self::to_default_language( (string) $item['p'], $result['url'] ) ) {
-			// Not translated: sent to the default language, as WPML did (setting untranslated).
+			// Not translated: sent to the default language (setting untranslated). "As with WPML"
+			// only when the list says WPML redirected it too.
 			$report['compare']['untranslated_count'] = (int) ( $report['compare']['untranslated_count'] ?? 0 ) + 1;
 			if ( count( (array) ( $report['compare']['untranslated'] ?? array() ) ) < self::MAX_LISTED ) {
 				$report['compare']['untranslated'][] = array( (string) $item['p'], $result['url'] );
+			}
+			$redirects = get_option( self::COMPARE_REDIRECTS, array() );
+			if ( is_array( $redirects ) && isset( $redirects[ (string) $item['p'] ] ) ) {
+				$report['compare']['untranslated_wpml_count'] = (int) ( $report['compare']['untranslated_wpml_count'] ?? 0 ) + 1;
+				if ( count( (array) ( $report['compare']['untranslated_wpml'] ?? array() ) ) < self::MAX_LISTED ) {
+					$report['compare']['untranslated_wpml'][] = (string) $item['p'];
+				}
 			}
 		} elseif ( 200 === $code ) {
 			$report['compare']['redirect_count']++;
@@ -1360,10 +1410,21 @@ class Verify {
 					$lines[] = sprintf( '  %d %s', $pair[1], self::display_path( (string) $pair[0] ) );
 				}
 				if ( ! empty( $c['untranslated_count'] ) ) {
-					/* translators: %d: number of URLs. */
-					$lines[] = sprintf( __( 'Redirect to the default language (not translated, as with WPML): %d', 'devorba' ), (int) $c['untranslated_count'] );
+					$wpml = (array) ( $c['untranslated_wpml'] ?? array() );
+					if ( (int) ( $c['untranslated_wpml_count'] ?? 0 ) === (int) $c['untranslated_count'] ) {
+						/* translators: %d: number of URLs. */
+						$lines[] = sprintf( __( 'Redirect to the default language (not translated, as with WPML): %d', 'devorba' ), (int) $c['untranslated_count'] );
+						$wpml = array();
+					} else {
+						/* translators: %d: number of URLs. */
+						$lines[] = sprintf( __( 'Redirects to the default language (untranslated): %d', 'devorba' ), (int) $c['untranslated_count'] );
+					}
 					foreach ( (array) ( $c['untranslated'] ?? array() ) as $pair ) {
-						$lines[] = sprintf( '  %s -> %s', self::display_path( (string) $pair[0] ), $pair[1] );
+						$line = sprintf( '  %s -> %s', self::display_path( (string) $pair[0] ), $pair[1] );
+						if ( in_array( (string) $pair[0], $wpml, true ) ) {
+							$line .= ' ' . __( '(as with WPML)', 'devorba' );
+						}
+						$lines[] = $line;
 					}
 				}
 				/* translators: %d: number of URLs. */

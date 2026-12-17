@@ -68,7 +68,8 @@ class ReportNotes {
 
 	/**
 	 * The settings the import set to behave as WPML (settings step, 0.9.1): untranslated content
-	 * redirected, the ACF options fallback turned off for ACFML, the site language.
+	 * redirected, the ACF options fallback turned off and options read per language for ACFML, the
+	 * site language.
 	 *
 	 * @return string[]
 	 */
@@ -80,6 +81,9 @@ class ReportNotes {
 		}
 		if ( ! empty( $settings['acf_options_fallback_off'] ) ) {
 			$lines[] = self::acf_options_text();
+		}
+		if ( ! empty( $settings['acf_options_per_language'] ) ) {
+			$lines[] = self::acf_options_per_language_text();
 		}
 		if ( isset( $settings['site_locale']['locale'] ) && is_scalar( $settings['site_locale']['locale'] ) && '' !== (string) $settings['site_locale']['locale'] ) {
 			$lines[] = self::site_locale_text( (string) $settings['site_locale']['locale'], ! empty( $settings['site_locale']['installed'] ) );
@@ -99,6 +103,13 @@ class ReportNotes {
 	 */
 	public static function acf_options_text(): string {
 		return __( 'ACF options: languages without their own values stay empty, as with WPML (ACFML). Turn on "ACF options fallback" (Settings, Advanced, "Fill empty option fields from the default language") to show the default language\'s values.', 'devorba' );
+	}
+
+	/**
+	 * ACF options pages read every language's own values (report).
+	 */
+	public static function acf_options_per_language_text(): string {
+		return __( 'ACF options pages: every language has its own values, as with ACFML, also for fields set to Copy (ACFML only copies them when an options page is saved). Settings, Advanced, "ACF options pages: every language has its own values (as ACFML)".', 'devorba' );
 	}
 
 	/**

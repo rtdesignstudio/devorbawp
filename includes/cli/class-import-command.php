@@ -310,7 +310,8 @@ class ImportCommand {
 	 * : Not done here: prints the command that builds the list from the
 	 * database on the copy where WPML runs (the capture-urls.php script
 	 * with from-db: every WPML language home, its published posts and its
-	 * terms with posts, with WPML's own permalinks).
+	 * terms, empty ones too, then the published posts of the post types WPML
+	 * does not translate, with WPML's own permalinks).
 	 *
 	 * [--max=<urls>]
 	 * : Stop after this many URLs.
@@ -723,6 +724,9 @@ class ImportCommand {
 		}
 		if ( ! empty( $planned['acf_options_fallback_off'] ) ) {
 			$add( $section, __( 'ACF options fallback', 'devorba' ), __( 'off (ACFML): languages without their own values stay empty, as with WPML; turn it on to show the default language\'s values', 'devorba' ) );
+		}
+		if ( ! empty( $planned['acf_options_per_language'] ) ) {
+			$add( $section, __( 'ACF options pages', 'devorba' ), __( 'per language (ACFML): every language has its own values, also for fields set to Copy, as with WPML', 'devorba' ) );
 		}
 		if ( ! empty( $planned['site_locale'] ) ) {
 			$add(

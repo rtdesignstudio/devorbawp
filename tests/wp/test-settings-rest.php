@@ -196,8 +196,10 @@ function test_settings_sections_do_not_wipe_each_other() {
 	devorba_assert_eq( $s['languages'], array( 'ro', 'en' ), 'languages untouched by the sync section' );
 	devorba_assert_eq( $s['fields'], array( 'subtitle' => 'translate', 'badkey' => 'copy' ), 'fields untouched by the sync section' );
 
-	devorba_ar_rest( 'POST', '/settings/advanced', array( 'hreflang' => true, 'compat_wpml' => false, 'sync' => array( 'delete' => true ) ) );
+	devorba_assert_eq( Settings::get()['acf_options_per_language'], 0, 'ACF options per language: off by default' );
+	devorba_ar_rest( 'POST', '/settings/advanced', array( 'hreflang' => true, 'compat_wpml' => false, 'acf_options_per_language' => true, 'sync' => array( 'delete' => true ) ) );
 	$s = Settings::get();
+	devorba_assert_eq( $s['acf_options_per_language'], 1, 'ACF options per language on' );
 	devorba_assert_eq( $s['hreflang'], 1, 'hreflang on' );
 	devorba_assert_eq( $s['compat_wpml'], 0, 'compat off' );
 	devorba_assert_eq( $s['sync']['delete'], 1, 'deleting with the original on' );

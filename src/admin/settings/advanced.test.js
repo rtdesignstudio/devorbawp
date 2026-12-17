@@ -85,6 +85,11 @@ describe( 'Advanced section', () => {
 		} );
 		expect( fallback ).toBeChecked();
 		fireEvent.click( fallback );
+		const perLanguage = screen.getByRole( 'checkbox', {
+			name: 'ACF options pages: every language has its own values (as ACFML)',
+		} );
+		expect( perLanguage ).not.toBeChecked();
+		fireEvent.click( perLanguage );
 		const request = await save( fireEvent );
 		expect( request.data ).toEqual( {
 			hreflang: 1,
@@ -92,6 +97,7 @@ describe( 'Advanced section', () => {
 			adjust_ids: 1,
 			compat_wpml: 1,
 			acf_options_fallback: 0,
+			acf_options_per_language: 1,
 			sync: { delete: 1 },
 			strings_autoregister: 0,
 			strings_autoregister_domains: [],

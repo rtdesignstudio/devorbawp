@@ -745,6 +745,13 @@ function test_capture_urls_from_the_database() {
 	$nav      = (int) wp_insert_post( array( 'post_type' => 'nav_menu_item', 'post_title' => 'Db nav', 'post_status' => 'publish' ) );
 	$term     = wp_insert_term( 'Db cat', 'category' );
 	$empty    = wp_insert_term( 'Db empty', 'category' );
+	// A plugin's public post type that WPML does not translate (no icl_translations rows).
+	register_post_type( 'devorba_quiz', array( 'public' => true ) );
+	register_post_type( 'devorba_hidden', array( 'public' => false ) );
+	$quiz     = (int) wp_insert_post( array( 'post_type' => 'devorba_quiz', 'post_title' => 'Db quiz', 'post_status' => 'publish' ) );
+	$quiz_d   = (int) wp_insert_post( array( 'post_type' => 'devorba_quiz', 'post_title' => 'Db quiz draft', 'post_status' => 'draft' ) );
+	$hidden   = (int) wp_insert_post( array( 'post_type' => 'devorba_hidden', 'post_title' => 'Db hidden', 'post_status' => 'publish' ) );
+	$home     = untrailingslashit( (string) get_option( 'home' ) );
 	wp_set_post_categories( $post_ru, array( (int) $term['term_id'] ) );
 	Seed::group( 'post_page', array( 'ro' => $page_ro, 'en' => $page_en ) );
 	Seed::group( 'post_page', array( 'ro' => $draft ) );
@@ -769,21 +776,38 @@ function test_capture_urls_from_the_database() {
 		);
 	} finally {
 		remove_action( 'wpml_switch_language', $spy, 1 );
+		unregister_post_type( 'devorba_quiz' );
+		unregister_post_type( 'devorba_hidden' );
 	}
+	// Posts the test database had before this test (no icl_translations rows) are left out here.
+	$urls = array_values(
+		array_filter(
+			$urls,
+			static function ( string $url ) use ( $page_ro ): bool {
+				return ! preg_match( '#/post-(\d+)/$#', $url, $m ) || (int) $m[1] >= $page_ro;
+			}
+		)
+	);
 	devorba_assert_eq(
 		$urls,
 		array(
 			'https://src.example/ro/home-0/',
+			$home . '/',
 			'https://src.example/ro/post-' . $page_ro . '/',
+			'https://src.example/ro/term-' . $empty['term_id'] . '-category/',
 			'https://src.example/en/home-0/',
+			$home . '/en/',
 			'https://src.example/en/post-' . $page_en . '/',
 			'https://src.example/ru/home-0/',
+			$home . '/ru/',
 			'https://src.example/ru/post-' . $post_ru . '/',
 			'https://src.example/ru/term-' . $term['term_id'] . '-category/',
+			'https://src.example/ro/post-' . $quiz . '/',
 		),
-		'per active language: its home, its published posts, its terms with posts; no draft, password, attachment, menu item or empty term'
+		'per active language: its home (WPML link and /{lang}/), its published posts, its terms (empty ones too); then the published posts WPML does not translate, in the default language; no draft, password, attachment, menu item or private post type'
 	);
-	devorba_assert_eq( $switched, array( 'ro', 'en', 'ru', null ), 'WPML switched to each language, then back' );
+	devorba_assert( ! in_array( 'https://src.example/ro/post-' . $quiz_d . '/', $urls, true ) && ! in_array( 'https://src.example/ro/post-' . $hidden . '/', $urls, true ), 'no draft or non-public untranslated post' );
+	devorba_assert_eq( $switched, array( 'ro', 'en', 'ru', 'ro', null ), 'WPML switched to each language, to the default one for untranslated posts, then back' );
 
 	// Posts and terms are read in chunks (by ID, LIMIT), never all at once.
 	$reads = array();
@@ -801,7 +825,16 @@ function test_capture_urls_from_the_database() {
 	}
 	devorba_assert( in_array( 'term_taxonomy', array_column( $reads, 0 ), true ) && in_array( 'posts', array_column( $reads, 0 ), true ), 'setup: posts and terms read' );
 	devorba_assert_eq( array_unique( array_column( $reads, 1 ) ), array( true ), 'every read is a chunk after a cursor' );
-	devorba_assert_eq( count( \DeVorba\Import\DbUrls::build( static function () { return 'https://src.example/same/'; } ) ), 1, 'duplicates are written once' );
+	devorba_assert_eq( count( preg_grep( '#^https://src\.example/#', \DeVorba\Import\DbUrls::build( static function () { return 'https://src.example/same/'; } ) ) ), 1, 'duplicates are written once' );
+	$slash = \DeVorba\Import\DbUrls::build(
+		static function ( string $kind, int $id, string $lang ) use ( $home ): string {
+			if ( 'home' === $kind ) {
+				return 'ro' === $lang ? $home : $home . '/' . $lang;
+			}
+			return '';
+		}
+	);
+	devorba_assert_eq( $slash, array( $home . '/', $home . '/en', $home . '/ru' ), 'a home with and without its trailing slash is listed once' );
 
 	$file = wp_tempnam( 'devorba-capture' );
 	$cli  = ( new ImportCommand() )->run_capture( array( 'file' => $file, 'from-db' => true ) );
@@ -1922,9 +1955,58 @@ function test_verify_reports_redirects_to_the_default_language() {
 	devorba_assert_eq( $c['redirected'], array( array( '/en/impf-moved', $home . '/en/impf-new/' ) ), 'a redirect within en stays a redirect' );
 	devorba_assert( $state['report']['verify']['ok'], 'the verification passes' );
 	$text = Verify::build_report( $state )['text'];
-	devorba_assert( false !== strpos( $text, 'Redirect to the default language (not translated, as with WPML): 2' ), 'the report says so: ' . $text );
+	devorba_assert( false !== strpos( $text, 'Redirects to the default language (untranslated): 2' ), 'the report says so: ' . $text );
+	devorba_assert( false === strpos( $text, 'not translated, as with WPML)' ) && false === strpos( $text, '(as with WPML)' ), 'the list does not say WPML redirected them: not "as with WPML"' );
 	devorba_assert( false !== strpos( $text, "\n  /ru -> " . $home . "/\n" ), 'and lists them' );
 	devorba_assert( false !== strpos( $text, '1 of 4 answer 200 without a redirect, 2 redirect to the default language (not translated)' ), 'the summary counts them apart' );
+}
+
+/**
+ * 0.9.1 pilot: "as with WPML" only for the URLs the list says WPML redirected too (a 3xx status
+ * after the URL); a URL WPML answered with 200 (an untranslated category archive under /en/) is not.
+ */
+function test_verify_says_as_with_wpml_only_when_the_list_shows_wpml_redirected() {
+	devorba_impf_steps();
+	Seed::site( array( 'ro', 'en', 'ru' ) );
+	$ro = (int) wp_insert_post( array( 'post_title' => 'Impf UW', 'post_name' => 'impf-uw-ro', 'post_status' => 'publish', 'post_type' => 'page' ) );
+	Seed::group( 'post_page', array( 'ro' => $ro ), 'ro' );
+	$home = untrailingslashit( (string) get_option( 'home' ) );
+	$seen = array();
+	$http = devorba_impf_http(
+		$seen,
+		static function ( string $url ) use ( $home ) {
+			if ( preg_match( '#/ru/?$#', $url ) ) {
+				return array( 301, '', array( 'location' => $home . '/' ) );
+			}
+			if ( false !== strpos( $url, '/en/impf-uw-ro' ) ) {
+				return array( 301, '', array( 'location' => $home . '/impf-uw-ro/' ) );
+			}
+			if ( false !== strpos( $url, '/wp-sitemap.xml' ) ) {
+				return array( 200, '<urlset><url><loc>' . $home . '/impf-uw-ro/</loc></url></urlset>' );
+			}
+			return 200;
+		}
+	);
+	$engine = new Engine();
+	try {
+		$engine->start( array( 'batch' => 1000, 'compare_urls' => array( '/impf-uw-ro/ 200', '/ru/ 301', '/en/impf-uw-ro/ 200' ) ) );
+		$state = devorba_impf_finish( $engine );
+	} finally {
+		remove_filter( 'pre_http_request', $http, 10 );
+	}
+	$c = $state['report']['verify']['compare'];
+	devorba_assert_eq( array( $c['checked'], $c['ok'], $c['untranslated_count'], $c['untranslated_wpml_count'] ), array( 3, 1, 2, 1 ), 'statuses read from the lines: two redirects to the default language, one of them by WPML too' );
+	$text = Verify::build_report( $state )['text'];
+	devorba_assert( false !== strpos( $text, 'Redirects to the default language (untranslated): 2' ), 'not all redirected by WPML: neutral wording: ' . $text );
+	devorba_assert( false !== strpos( $text, "\n  /ru -> " . $home . '/ (as with WPML)' ), 'the one WPML redirected is marked' );
+	devorba_assert( false !== strpos( $text, "\n  /en/impf-uw-ro -> " . $home . "/impf-uw-ro/\n" ), 'the one WPML answered with 200 is not' );
+
+	$c['untranslated_wpml_count'] = 2;
+	$c['untranslated_wpml']       = array( '/ru', '/en/impf-uw-ro' );
+	$state['report']['verify']['compare'] = $c;
+	$text = Verify::build_report( $state )['text'];
+	devorba_assert( false !== strpos( $text, 'Redirect to the default language (not translated, as with WPML): 2' ), 'all redirected by WPML too: "as with WPML": ' . $text );
+	devorba_assert_eq( Verify::url_lines( array( 'https://www.example.com/en/x/ 301', 'https://www.example.com/a b/' ) ), array( 'https://www.example.com/en/x/ 301', 'https://www.example.com/a b/' ), 'lines with a status are URL lines' );
 }
 
 /**
@@ -1953,4 +2035,34 @@ function test_migration_marker_is_autoloaded() {
 	devorba_assert( in_array( devorba_impf_autoload( Checks::MIGRATED_OPTION ), array( 'yes', 'on' ), true ), 'the marker is autoloaded: ' . devorba_impf_autoload( Checks::MIGRATED_OPTION ) );
 	wp_cache_delete( 'alloptions', 'options' );
 	devorba_assert( isset( wp_load_alloptions()[ Checks::MIGRATED_OPTION ] ), 'and found among the autoloaded options' );
+}
+
+/**
+ * Review of 0.9.1 (ACF options fix): only whitespace separates a status from the URL of a list line,
+ * so "," and ";" followed by three digits stay part of an ordinary URL.
+ */
+function test_compare_list_status_needs_whitespace() {
+	delete_option( Verify::COMPARE );
+	delete_option( Verify::COMPARE_REDIRECTS );
+	$home = untrailingslashit( (string) get_option( 'home' ) );
+	Verify::save_compare_list(
+		array(
+			'# home: ' . $home,
+			$home . '/a/?ids=12,345',
+			$home . '/b/?ids=4,301',
+			$home . '/p;301',
+			$home . '/c, 200',
+			$home . '/d 301',
+			$home . "/e/\t302",
+			$home . '/page/2',
+		)
+	);
+	$list = get_option( Verify::COMPARE );
+	devorba_assert_eq(
+		array_values( $list ),
+		array( '/a/?ids=12,345', '/b/?ids=4,301', '/p;301', '/c,%20200', '/d', '/e/', '/page/2' ),
+		'commas and semicolons stay in the URL; a space or tab before the status separates it'
+	);
+	devorba_assert_eq( array_keys( (array) get_option( Verify::COMPARE_REDIRECTS, array() ) ), array( '/d', '/e' ), 'only "url 301" and "url<tab>302" are marked as redirected by WPML' );
+	Verify::cleanup();
 }

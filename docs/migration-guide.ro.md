@@ -150,9 +150,13 @@ unde WPML încă rulează:
 wp eval-file wp-content/plugins/devorbawp/includes/cli/capture-urls.php urls-before.txt from-db [<cele mai multe URL-uri>]
 ```
 
-Listează, pentru fiecare limbă activă în WPML, pagina ei principală, articolele și paginile ei
-publicate ale tipurilor de conținut publice și categoriile și termenii ei care au articole, cu
-funcțiile de permalink ale WPML, deci sunt adresele pe care le servește WPML. Doar citește baza
+Listează, pentru fiecare limbă activă în WPML, pagina ei principală (cum o leagă WPML, și
+`/{lang}/`, pe care WPML o poate redirecționa: verificarea se așteaptă la asta), articolele și
+paginile ei publicate ale tipurilor de conținut publice și categoriile și termenii ei, inclusiv cei
+fără articole (și arhivele lor răspund); apoi articolele publicate ale tipurilor de conținut publice
+pe care WPML nu le traduce (ale unui plugin de chestionare, de exemplu), în limba implicită.
+Folosește funcțiile de permalink ale WPML, deci sunt adresele pe care le servește WPML, fiecare o
+singură dată (cu și fără bară la final contează ca una). Doar citește baza
 de date. (`wp devorba capture-urls --from-db`, pe un site cu DeVorbaWP activ, nu poate face asta,
 pentru că acolo WPML nu rulează niciodată: afișează comanda de mai sus.)
 
@@ -170,7 +174,8 @@ ecranul din admin. Rulează în loturi, în ordinea aceasta:
    „Limbi ascunse” în secțiunea 5). Trei setări sunt puse așa cum se comporta WPML și apar în
    rularea de probă la „Setări puse de import” și în raport: conținutul netradus e redirecționat
    spre limba implicită (vezi „Conținutul netradus” în secțiunea 5); cu ACFML, completarea
-   opțiunilor ACF din limba implicită e oprită (vezi „Opțiunile ACF și ACFML”); iar limba
+   opțiunilor ACF din limba implicită e oprită și paginile de opțiuni ACF citesc valorile proprii
+   ale fiecărei limbi (vezi „Opțiunile ACF și ACFML”); iar limba
    site-ului, dacă e goală, devine localizarea limbii implicite (vezi „Limba site-ului”).
 2. **Legăturile de traducere** ale articolelor și termenilor (`icl_translations`): pagini,
    articole, tipuri de conținut custom, categorii, etichete, taxonomii custom, meniuri, meniuri de
@@ -371,7 +376,8 @@ găsit probleme.` (în engleză: `Verification: passed.` / `Verification: proble
   (vezi „Textele pluginurilor și temelor care lipsesc” mai jos).
 - **Limbile ascunse:** limbile care rămân ascunse, când WPML a ascuns unele.
 - **Setări puse cum se comporta WPML:** conținutul netradus e redirecționat; completarea
-  opțiunilor ACF din limba implicită e oprită (cu ACFML); limba site-ului care a fost setată și
+  opțiunilor ACF din limba implicită e oprită și paginile de opțiuni ACF citesc valorile proprii
+  ale fiecărei limbi (cu ACFML); limba site-ului care a fost setată și
   dacă pachetul ei de limbă WordPress e instalat.
 - **Selectoarele de limbă:** meniurile care au primit un element de selector, elementele de
   selector WPML păstrate în meniuri și locurile de refăcut de mână.
@@ -401,10 +407,15 @@ găsit probleme.` (în engleză: `Verification: passed.` / `Verification: proble
   - **Lipsă (404/410):** URL-uri ale site-ului vechi care nu mai există. Asta costă SEO: rezolvă-le
     pe fiecare (un slug, o legătură de traducere lipsă, o redirecționare);
   - **Alte coduri de stare**, de exemplu 500 sau o redirecționare spre alt host;
-  - **Redirecționează spre limba implicită (netraduse, ca la WPML):** URL-uri ale altei limbi care
-    acum redirecționează spre limba implicită, pentru că acel conținut nu e tradus în ea (de
-    exemplu `/ru/`, când pagina principală nu are traducere în rusă). Și WPML le redirecționa.
-    Apar separat, cu destinația lor, și nu pică verificarea;
+  - **Redirecționează spre limba implicită (netraduse):** URL-uri ale altei limbi care acum
+    redirecționează spre limba implicită, pentru că acel conținut nu e tradus în ea (de exemplu
+    `/ru/`, când pagina principală nu are traducere în rusă). Apar separat, cu destinația lor, și
+    nu pică verificarea. WPML poate să fi răspuns la unele cu o pagină (arhiva unei categorii
+    netraduse sub `/en/`, cu articole din limba implicită): o listă de la `capture-urls` nu spune
+    asta. Când un rând al listei se termină cu codul de stare primit cu WPML
+    (`https://www.example.com/ru/ 301`, ca în exportul unui crawler), URL-urile pe care și WPML le
+    redirecționa sunt marcate „(ca la WPML)”, iar când toate sunt așa, titlul e
+    „Redirecționează spre limba implicită (netraduse, ca la WPML)”;
   - **Redirecționate pe acest site:** URL-uri care merg încă printr-o redirecționare pe același
     host (cel mult 3 pași), cu URL-ul final. Informativ, nu pică verificarea;
   - **Omise, limba lor e ascunsă:** URL-urile de sub prefixul unei limbi ascunse (de exemplu
@@ -484,6 +495,19 @@ valoare de opțiune a altei limbi e salvată ca o copie a unui câmp din limba i
 cheie de câmp; un câmp numit doar ca `en_title` nu contează), importul oprește această setare, ca paginile să arate ca la WPML, iar rularea de probă și
 raportul spun asta. Pornește-o în **DeVorbaWP → Setări → Avansat** ca să vezi valorile din limba
 implicită în limbile care nu au.
+
+ACFML salvează și citește, de asemenea, fiecare câmp de opțiuni pe limbi, oricare ar fi preferința
+lui de traducere: un câmp setat pe Copiază (`wpml_cf_preferences` 1, des într-un grup de câmpuri
+`acf-json` al temei) e doar copiat când salvezi pagina de opțiuni, iar apoi fiecare limbă își citește
+valorile ei `options_{lang}_*`. Altfel, DeVorbaWP folosește în comun câmpurile de opțiuni setate pe
+Copiază sau Nu traduce (toate limbile citesc `options`). De aceea, pe un site care folosea ACFML,
+importul pornește și **Pagini de opțiuni ACF: fiecare limbă are valorile ei (ca la ACFML)**
+(`acf_options_per_language`): fiecare limbă își citește și își salvează valorile ei, în
+`get_field()`, în buclele `have_rows()` și în pagina de opțiuni din admin, iar o limbă fără valori
+arată câmpurile goale, ca la WPML (de exemplu, un email de contact în engleză `help-en@example.org`,
+diferit de cel din limba implicită `help@example.org`, rămâne în engleză, iar rusa, nesalvată
+niciodată cu ACFML, rămâne goală). Modurile câmpurilor își păstrează sensul pentru articole. Oprește
+setarea ca să folosești din nou în comun câmpurile setate pe Copiază.
 
 ### Limba site-ului
 
