@@ -24,5 +24,6 @@ class Module {
 		Relations::init();
 		Options::init();
 		LoadLinks::init();
+		Labels::init();
 	}
 }

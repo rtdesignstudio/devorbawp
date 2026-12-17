@@ -3,16 +3,22 @@
  * Import step "strings": WPML String Translation strings become DeVorba strings and string
  * translations.
  *
- * Batches go by icl_strings.id. Source::strings_batch returns the strings outside packages that
- * have at least one complete (status 10), non-empty translation, with those translations only
- * (W2). Mapping: domain = context, name = name, context = gettext_context (NULL -> ''),
- * value = value, lang = language (as is, lowercased: a string registered with the wrong source
- * language keeps it). Translations are kept for the active languages, the default one included
- * (U7); the others are counted as skipped.
+ * Batches go by icl_strings.id. Source::strings_batch returns the strings outside packages (and
+ * those of ACFML's field group packages) that have at least one usable, non-empty translation:
+ * complete (status 10) or needing an update (status 3, which WPML still shows; 0.9.2, counted in
+ * the report as needs_update), with those translations only (W2). Mapping: domain = context,
+ * name = name, context = gettext_context (NULL -> ''), value = value, lang = language (as is,
+ * lowercased: a string registered with the wrong source language keeps it). Translations are
+ * kept for the active languages, the default one included (U7); the others are counted as skipped.
  *
- * Skipped and reported: the context WordPress (URL slugs, handled by the settings step),
- * acf-field-group-* and gutenberg-* contexts, strings of packages (never read), strings of a
- * plugin or theme that is not installed here (missing_domain, see StringDomains; the report
+ * The context WordPress holds the gettext strings of the default text domain (a theme's
+ * `__( 'Statut' )`, named md5 of the text): they go to the domain default (0.9.2). Its other
+ * strings are skipped and reported as wordpress: the URL slugs (handled by the settings step) and
+ * the taxonomy labels. The report counts them as core_gettext. The ACF field group strings keep their context as the domain
+ * (acf-field-group-{id}) and their name (report: acf_labels); Integrations\Acf\Labels shows them.
+ *
+ * Skipped and reported: gutenberg-* contexts, strings of other packages (never read), strings of
+ * a plugin or theme that is not installed here (missing_domain, see StringDomains; the report
  * lists them per domain in missing_domains; opts.all_string_domains imports them), and strings
  * whose domain, context or name is longer than Store::MAX_KEY_LENGTH (never truncated).
  *
@@ -72,6 +78,9 @@ class StringsStep {
 			array(
 				'strings'      => 0,
 				'translations' => 0,
+				'needs_update' => 0,
+				'acf_labels'   => 0,
+				'core_gettext' => 0,
 				'skipped'      => array(),
 			),
 			isset( $state['report']['strings'] ) && is_array( $state['report']['strings'] ) ? $state['report']['strings'] : array()
@@ -97,6 +106,9 @@ class StringsStep {
 			$result  = self::import_rows( $rows, $present );
 			$report['strings']      += $result['strings'];
 			$report['translations'] += $result['translations'];
+			$report['needs_update'] += $result['needs_update'];
+			$report['acf_labels']   += $result['acf_labels'];
+			$report['core_gettext'] += $result['core_gettext'];
 			foreach ( $result['skipped'] as $reason => $n ) {
 				$report['skipped'][ $reason ] = ( isset( $report['skipped'][ $reason ] ) ? $report['skipped'][ $reason ] : 0 ) + $n;
 			}
@@ -139,7 +151,9 @@ class StringsStep {
 	 *
 	 * @param array[]    $rows    id, language, context, name, value, gettext_context, translations.
 	 * @param array|null $present StringDomains::present(), or null to import every domain.
-	 * @return array strings (new), translations (written), skipped (reason => int),
+	 * @return array strings (new), translations (written), needs_update (written ones whose WPML
+	 *               status was "needs update"), acf_labels and core_gettext (strings imported from
+	 *               ACF field groups and from the context WordPress), skipped (reason => int),
 	 *               missing_domains (domain => int).
 	 */
 	private static function import_rows( array $rows, ?array $present = null ): array {
@@ -162,10 +176,12 @@ class StringsStep {
 			$name    = (string) $row['name'];
 			$context = null === $row['gettext_context'] ? '' : (string) $row['gettext_context'];
 			$lang    = strtolower( (string) $row['language'] );
+			if ( 'WordPress' === $domain && Store::gettext_name( (string) $row['value'] ) === $name ) {
+				// A gettext string of the default text domain (WPML names them md5 of the text).
+				$domain = 'default';
+			}
 			if ( 'WordPress' === $domain ) {
 				$count( 'wordpress' );
-			} elseif ( 0 === strpos( $domain, 'acf-field-group-' ) ) {
-				$count( 'acf_field_group' );
 			} elseif ( 0 === strpos( $domain, 'gutenberg-' ) ) {
 				$count( 'gutenberg' );
 			} elseif ( '' === $domain || '' === $name || '' === $lang ) {
@@ -181,8 +197,11 @@ class StringsStep {
 					$strings[ $hash ] = array(
 						'values'       => array( $domain, $context, $name, (string) $row['value'], $lang, $hash ),
 						'translations' => array(),
+						'needs_update' => array(),
+						'origin'       => 0 === strpos( $domain, Source::ACF_FIELD_GROUP_PREFIX ) ? 'acf_labels' : ( 'WordPress' === (string) $row['context'] ? 'core_gettext' : '' ),
 					);
 				}
+				$stale = isset( $row['needs_update'] ) && is_array( $row['needs_update'] ) ? $row['needs_update'] : array();
 				// Two WPML strings on one key: the first keeps the string, translations merge.
 				foreach ( (array) $row['translations'] as $t_lang => $t_value ) {
 					$t_lang = strtolower( (string) $t_lang );
@@ -190,6 +209,11 @@ class StringsStep {
 						$count( 'inactive_language' );
 					} elseif ( '' !== (string) $t_value ) {
 						$strings[ $hash ]['translations'][ $t_lang ] = (string) $t_value;
+						if ( isset( $stale[ $t_lang ] ) ) {
+							$strings[ $hash ]['needs_update'][ $t_lang ] = true;
+						} else {
+							unset( $strings[ $hash ]['needs_update'][ $t_lang ] );
+						}
 					}
 				}
 			}
@@ -198,6 +222,9 @@ class StringsStep {
 			return array(
 				'strings'         => 0,
 				'translations'    => 0,
+				'needs_update'    => 0,
+				'acf_labels'      => 0,
+				'core_gettext'    => 0,
 				'skipped'         => $skipped,
 				'missing_domains' => $missing,
 			);
@@ -230,13 +257,22 @@ class StringsStep {
 		}
 		$now    = current_time( 'mysql', true );
 		$values = array();
+		$stale  = 0;
+		$origin = array(
+			'acf_labels'   => 0,
+			'core_gettext' => 0,
+		);
 		foreach ( $strings as $hash => $item ) {
 			if ( ! isset( $ids[ $hash ] ) ) {
 				continue;
 			}
+			if ( '' !== $item['origin'] ) {
+				++$origin[ $item['origin'] ];
+			}
 			foreach ( $item['translations'] as $t_lang => $t_value ) {
 				$values[] = $wpdb->prepare( '(%d, %s, %s, %s)', $ids[ $hash ], $t_lang, $t_value, $now );
 			}
+			$stale += count( $item['needs_update'] );
 		}
 		$table = Store::translations_table();
 		foreach ( array_chunk( $values, self::CHUNK ) as $chunk ) {
@@ -245,6 +281,9 @@ class StringsStep {
 		return array(
 			'strings'         => $new,
 			'translations'    => count( $values ),
+			'needs_update'    => $stale,
+			'acf_labels'      => $origin['acf_labels'],
+			'core_gettext'    => $origin['core_gettext'],
 			'skipped'         => $skipped,
 			'missing_domains' => $missing,
 		);

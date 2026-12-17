@@ -2,18 +2,31 @@
     "format": 1,
     "slug": "devorbawp",
     "channel": "beta",
-    "version": "0.9.0",
-    "package": "https://github.com/rtdesignstudio/devorbawp/releases/download/v0.9.0/devorbawp.zip",
-    "sha256": "e7ae0f9530eeb853bace3fe170b0e778aed8162eadf929358ccc0a8f36cc2656",
-    "signature": "RaQZy7VH7h/ob9tKVHxnFnNq68gWDQ0+pa24AqC9VmBSNohf1Oasgap25T3trhdeIHrSZ3pc3xXa2vfC0UgYCQ==",
+    "version": "0.9.1",
+    "package": "https://github.com/rtdesignstudio/devorbawp/releases/download/v0.9.1/devorbawp.zip",
+    "sha256": "69d7ebe64b592612d2ca11ceb1cc0f3b28efd0932a2f027ed7a14ccd1b28148d",
+    "signature": "F1nxIiwyZl0YMVPTMLAON4K2djlvu6kK6Op/Uy4qG6zIzovs/PCEGG896ESvvZg4Z0jFodckthocjYNArQHKAA==",
     "requires_wp": "6.5",
     "requires_php": "7.4",
     "tested_wp": "7.2",
-    "released": "2026-12-16T12:59:49Z",
-    "issued": "2026-12-16T13:00:10Z",
-    "expires": "2027-02-14T13:00:10Z",
+    "released": "2026-12-17T07:08:21Z",
+    "issued": "2026-12-17T07:08:42Z",
+    "expires": "2027-02-15T07:08:42Z",
     "revoked": [],
     "notes": [
+        {
+            "version": "0.9.1",
+            "date": "2026-12-16",
+            "items": [
+                "Content that is not translated (WPML parity). A new setting, Settings → Advanced → \"Content that is not translated\" (untranslated): \"Show “Not found”\" (404, the default, the behaviour of earlier versions) or \"Redirect to the default language\" (redirect, set by the WPML import). In redirect mode, a 404 under the prefix of another language whose path is a published item of the default language (a page path, a post or custom post type, a term archive) answers 301 to its translation in the requested language when it has one under another slug, else to the item itself, with the query string; the home of a language whose static front page has no published translation answers 301 to the main home. Hidden languages, feeds, the REST API and the admin are never redirected, and normal requests make no extra query (the lookup runs only on a 404 under a language prefix). In both modes the hreflang links and the switcher of the home leave out a language without a translation of the static front page (the switcher treats it as any untranslated page: skipped with \"skip missing\", else linked to that language's home; the language being read is always listed). A page path includes the posts page (page_for_posts).",
+                "The import sets three settings as WPML behaved, listed in the dry run (\"Settings the import sets\") and in the report: untranslated content is redirected; with ACFML (the plugin installed, an option of ACFML itself, or option values of another language stored as copies of default-language fields; a field merely named like en_title does not count) the ACF options fallback is turned off, so a language without its own value shows the field empty as with WPML, and ACF options pages read every language's own values (acf_options_per_language, new setting, off on other sites): ACFML stores and reads options per language whatever the field's Copy mode, so fields set to Copy no longer show the default language's values instead of their own options_{lang}_* values (an en contact email that differs from the default one is shown again, a language ACFML never saved stays empty); and an empty site language (WPLANG) becomes the default language's locale, so the login screen and the admin stay in that language (the report says when its language pack is not installed: until it is, the next save of Settings → General empties the site language again); a cancelled import puts the previous site language back.",
+                "The verification and untranslated content. A listed URL of another language that now redirects to the default language is reported apart (\"Redirects to the default language (untranslated)\"), not as a plain redirect and never as a failure. It says \"as with WPML\" only when the list shows WPML redirected that URL too: a line of the list may end with the status the site answered under WPML (https://www.example.com/en/category/news/ 301); lists from capture-urls hold no status.",
+                "capture-urls with a broken sitemap. A capture that finds no URL, or whose sitemaps all answer a sitemap index (a pilot's sitemap plugin answered its index for every sitemap), stops with a warning and exit code 1 instead of writing \"0 URLs\". from-db with the capture-urls.php script, on a copy where WPML runs, builds the list from the database with WPML's own permalinks: every language home (also as /{lang}/, which WPML may redirect: the verification expects that; a home with and without its trailing slash is listed once), the published posts of the viewable post types, the terms including empty ones (their archives answer too), and the published posts of the public post types WPML does not translate (a quiz plugin's, say) in the default language, read-only (wp devorba capture-urls --from-db only prints that command: WPML never runs next to DeVorbaWP).",
+                "ACF counts of the dry run. The dry run counted the ACF names of WPML's custom field settings, the import the ACF field settings, so the two disagreed (\"32 in the database\" before, \"0 updated, 81 local\" after, for fields also defined in acf-json). The dry run now counts what the import does (fields updated with their WPML mode, fields that keep their own mode, local fields left on the compatibility fallback), with the same labels; the ACF names of WPML's settings are listed on their own line.",
+                "Screenshots tab. The plugin's details window (Plugins → View details) has a Screenshots tab with the screenshots from the plugin's site; their images are loaded from devorba.rt.md when the window is opened (the only request the details window makes off the site).",
+                "Migration guide: the untranslated content setting and the import default, ACF options with ACFML, the site language, capture-urls from the database, and themes that test ICL_SITEPRESS_VERSION."
+            ]
+        },
         {
             "version": "0.9.0",
             "date": "2026-12-16",
@@ -61,13 +74,6 @@
                 "The offer: while the switch is off, administrators see \"DeVorbaWP found WooCommerce. Turn on shop translation?\" with Turn on and Not now (\"Not now\" hides it for good).",
                 "Automatically on for a site updated from 0.7.x or older with translated shop items or WooCommerce pages (also when WooCommerce is inactive during the update), and for a WPML import that brings translated products; cancelling that import turns it off again.",
                 "WP-CLI: wp devorba integration woocommerce on|off|status (off asks for --yes when shop items are translated)."
-            ]
-        },
-        {
-            "version": "0.7.5",
-            "date": "2026-12-15",
-            "items": [
-                "The cart no longer loses an item added while the cart page is open in another language when the cart holds a product without a translation in that language (shown as the original product). A page that changes the stored session in any way (the shipping rates of its language, for example) now keeps the cart saved by another request meanwhile."
             ]
         }
     ]

@@ -38,6 +38,39 @@ class Links {
 		foreach ( array( 'registered_post_type', 'unregistered_post_type', 'registered_taxonomy', 'unregistered_taxonomy' ) as $hook ) {
 			add_action( $hook, array( __CLASS__, 'flush_slug_cache' ) );
 		}
+		foreach ( array( 'devorba/translations/changed', 'update_option_' . Settings::OPTION, 'add_option_' . Settings::OPTION, 'permalink_structure_changed', 'switch_blog' ) as $hook ) {
+			add_action( $hook, array( __CLASS__, 'flush_resolved' ) );
+		}
+	}
+
+	/**
+	 * Depth of url_element() calls: the language switches made there are internal.
+	 *
+	 * @var int
+	 */
+	private static $resolving = 0;
+
+	/**
+	 * Whether a URL is being resolved to its element (url_element()): a language switch now is
+	 * DeVorbaWP's own, undone before anything is shown (listeners of devorba/language_switched
+	 * that reload per-language state, e.g. ACF field labels, can ignore it).
+	 */
+	public static function resolving(): bool {
+		return self::$resolving > 0;
+	}
+
+	/**
+	 * resolved_translation() results of this request: key => URL, or '' for null.
+	 *
+	 * @var array<string,string>
+	 */
+	private static $resolved = array();
+
+	/**
+	 * Forget the memoised resolved_translation() results (data or settings changed).
+	 */
+	public static function flush_resolved(): void {
+		self::$resolved = array();
 	}
 
 	/**
@@ -156,6 +189,7 @@ class Links {
 	 */
 	public static function flush_slug_cache(): void {
 		self::$slug_cache = null;
+		self::$resolved   = array();
 	}
 
 	/**
@@ -343,13 +377,35 @@ class Links {
 	/**
 	 * Permalink of the translation in $lang of the post or term a URL on this site points at, with the
 	 * URL's query string and fragment. Null when the URL is not one of this site's posts or terms, or
-	 * when that element has no translation in $lang (no fallback, unlike translate_url()).
+	 * when that element has no translation in $lang (no fallback, unlike translate_url()). With
+	 * $published, a post translation counts only when it is published.
+	 *
+	 * Only the element part of the path is mapped: what follows the element's own permalink path
+	 * (page/2/, feed/, comment-page-2/, a post's page number) is kept after the translation's. A
+	 * URL whose path does not start with its element's permalink path gives null, or with
+	 * $exact_path false the translation's own URL (link conversion). Results are
+	 * memoised for the request (until posts, terms, translations or settings change).
 	 */
-	public static function resolved_translation( string $url, string $lang ): ?string {
+	public static function resolved_translation( string $url, string $lang, bool $published = false, bool $exact_path = true ): ?string {
 		$settings = Settings::get();
 		if ( ! self::directory_mode() || ! in_array( $lang, $settings['languages'], true ) ) {
 			return null;
 		}
+		$key = $lang . '|' . ( $published ? 1 : 0 ) . ( $exact_path ? 1 : 0 ) . '|' . wp_cache_get_last_changed( 'posts' ) . '|' . wp_cache_get_last_changed( 'terms' ) . '|' . $url;
+		if ( ! isset( self::$resolved[ $key ] ) ) {
+			if ( count( self::$resolved ) >= 1000 ) {
+				self::$resolved = array();
+			}
+			$found                  = self::resolve_translation( $url, $lang, $published, $exact_path, $settings );
+			self::$resolved[ $key ] = null === $found ? '' : $found;
+		}
+		return '' === self::$resolved[ $key ] ? null : self::$resolved[ $key ];
+	}
+
+	/**
+	 * resolved_translation(), not memoised.
+	 */
+	private static function resolve_translation( string $url, string $lang, bool $published, bool $exact_path, array $settings ): ?string {
 		$parts = self::split( $url );
 		if ( null === $parts ) {
 			return null;
@@ -359,8 +415,40 @@ class Links {
 		if ( null === $element || ( $element instanceof \WP_Post && 'attachment' === $element->post_type ) || null === self::element_language( $element ) ) {
 			return null;
 		}
+		if ( $published && $element instanceof \WP_Post && ! self::published_translation( $element, $lang ) ) {
+			return null;
+		}
+		$own = self::split( (string) self::element_translation( $element, (string) self::element_language( $element ) ) );
+		if ( null === $own ) {
+			return null;
+		}
+		// Compared decoded and case-insensitively (%C8%9B and ț, as WordPress matches slugs).
+		$path = untrailingslashit( rawurldecode( $parts[1] ) );
+		$base = untrailingslashit( rawurldecode( $own[1] ) );
+		if ( 0 === strcasecmp( $path, $base ) ) {
+			$suffix = '';
+		} elseif ( 0 === stripos( $path, $base . '/' ) ) {
+			// page/2/, feed/, comment-page-2/... with the URL's own trailing slash.
+			$suffix = substr( rawurldecode( $parts[1] ), strlen( $base ) );
+		} elseif ( ! $exact_path ) {
+			// Another path to the element (a child term's short path, a ro element under /en/):
+			// the translation's own URL.
+			$suffix = '';
+		} else {
+			return null;
+		}
 		$translated = self::element_translation( $element, $lang );
-		return null === $translated ? null : $translated . $parts[2];
+		if ( null === $translated ) {
+			return null;
+		}
+		if ( '' !== $suffix ) {
+			if ( false !== strpos( $translated, '?' ) ) {
+				// A plain permalink (?p=): a path suffix cannot follow it.
+				return null;
+			}
+			$translated = untrailingslashit( $translated ) . $suffix;
+		}
+		return $translated . $parts[2];
 	}
 
 	/**
@@ -447,15 +535,29 @@ class Links {
 		$source = null === $source ? $settings['default_language'] : $source;
 
 		self::suspend();
-		Context::switch_to( $source );
+		self::$resolving++;
+		// Only when the URL is in another language than the current one.
+		$switch = Context::current() !== $source;
+		if ( $switch ) {
+			Context::switch_to( $source );
+		}
 		try {
-			$element = self::element_from_path( $neutral );
-			if ( null === $element ) {
-				$id      = url_to_postid( $parts[0] . $neutral . $parts[2] );
-				$element = $id ? get_post( $id ) : null;
-			}
+			// The element the URL names, never its translation (AdjustIds).
+			$element = self::without_adjust(
+				static function () use ( $neutral, $parts ) {
+					$element = self::element_from_path( $neutral );
+					if ( null === $element ) {
+						$id      = url_to_postid( $parts[0] . $neutral . $parts[2] );
+						$element = $id ? get_post( $id ) : null;
+					}
+					return $element;
+				}
+			);
 		} finally {
-			Context::switch_to( null );
+			if ( $switch ) {
+				Context::switch_to( null );
+			}
+			self::$resolving--;
 			self::resume();
 		}
 		return $element;

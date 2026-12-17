@@ -313,12 +313,15 @@ function Edit( { draft, setDraft, settings, catalog } ) {
 					onChange={ ( value ) => set( 'untranslated', value ) }
 				/>
 			</Group>
-			<Group title={ __( 'Links', 'devorba' ) }>
+			<Group title={ __( 'Links and IDs', 'devorba' ) }>
 				{ toggle(
 					'adjust_ids',
-					__( 'Adjust links to the current language', 'devorba' ),
 					__(
-						'On the site, links that themes and plugins build to a page in another language point to its translation in the language being read, when there is one. Custom field links and links in field text follow too.',
+						'Adjust links and IDs to the current language',
+						'devorba'
+					),
+					__(
+						'On the site, a page, post or term of another language that themes and plugins name by its ID gives its translation in the language being read, when there is one: links, query arguments (categories, tags, posts), terms read by ID and ACF relationship, post object, page link and taxonomy values, as WPML’s “Adjust IDs”. Custom field links and links in field text follow too. Never in the admin.',
 						'devorba'
 					)
 				) }

@@ -108,8 +108,9 @@ class SettingsStep {
 	 * set already or the locale is en_US (what an empty WPLANG means).
 	 *
 	 * @param string[] $languages Active languages after the import.
-	 * @return array untranslated, acf_options_fallback_off (0/1), acf_options_per_language (0/1),
-	 *               site_locale, site_locale_installed.
+	 * @return array adjust_ids (WPML's auto_adjust_ids: 1, 0, or null when WPML has none, then the
+	 *               current value is kept), untranslated, acf_options_fallback_off (0/1),
+	 *               acf_options_per_language (0/1), site_locale, site_locale_installed.
 	 */
 	public static function planned( Source $source, array $languages, string $default ): array {
 		$language = Languages::get( $default );
@@ -119,6 +120,7 @@ class SettingsStep {
 		}
 		$acfml = $source->uses_acfml( $languages, $default ) ? 1 : 0;
 		return array(
+			'adjust_ids'               => $source->auto_adjust_ids(),
 			'untranslated'             => 'redirect',
 			'acf_options_fallback_off' => $acfml,
 			'acf_options_per_language' => $acfml,
@@ -196,8 +198,9 @@ class SettingsStep {
 		if ( isset( $wpml['seo']['head_langs'] ) ) {
 			$in['hreflang'] = empty( $wpml['seo']['head_langs'] ) ? 0 : 1;
 		}
-		if ( isset( $wpml['auto_adjust_ids'] ) && is_scalar( $wpml['auto_adjust_ids'] ) ) {
-			$in['adjust_ids'] = empty( $wpml['auto_adjust_ids'] ) ? 0 : 1;
+		$adjust = $source->auto_adjust_ids();
+		if ( null !== $adjust ) {
+			$in['adjust_ids'] = $adjust;
 		}
 		// WPML Media: whether new content gets per-language media copies.
 		$media = $source->media_settings();
@@ -233,6 +236,9 @@ class SettingsStep {
 			);
 		}
 		$report['untranslated'] = $saved['untranslated'];
+		if ( null !== $adjust ) {
+			$report['adjust_ids'] = $saved['adjust_ids'];
+		}
 		if ( $planned['acf_options_fallback_off'] ) {
 			$report['acf_options_fallback_off'] = 1;
 		}
@@ -269,6 +275,12 @@ class SettingsStep {
 				count( $report['unknown_post_types'] ) + count( $report['unknown_taxonomies'] )
 			)
 		);
+		if ( $source->settings_recounted() ) {
+			$state = Engine::log( $state, __( 'WPML settings (icl_sitepress_settings) were read only after repairing their string lengths (the database copy was changed in another character set). Check the imported settings (Settings) against WPML\'s.', 'devorba' ) );
+		}
+		if ( $source->settings_unreadable() ) {
+			$state = Engine::log( $state, __( 'WPML settings (icl_sitepress_settings) could not be read: the languages come from WPML\'s tables, but its other settings (adjust IDs, synchronization, field modes, slugs) were not imported. Check the database copy (its character set) and run the import again.', 'devorba' ) );
+		}
 		$state['step_complete'] = true;
 		return $state;
 	}
@@ -341,7 +353,7 @@ class SettingsStep {
 		}
 		$ids   = array_map( 'intval', array_column( $rows, 'id' ) );
 		$trans = $wpdb->get_results(
-			'SELECT string_id, language, value FROM ' . $source->table( 'string_translations' ) . ' WHERE string_id IN (' . implode( ',', $ids ) . ') AND status = ' . Source::STATUS_COMPLETE . " AND value IS NOT NULL AND value <> '' ORDER BY id",
+			'SELECT string_id, language, value FROM ' . $source->table( 'string_translations' ) . ' WHERE string_id IN (' . implode( ',', $ids ) . ') AND ' . Source::usable_status_sql() . " AND value IS NOT NULL AND value <> '' ORDER BY id",
 			ARRAY_A
 		);
 		$by_id = array();

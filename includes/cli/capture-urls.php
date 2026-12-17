@@ -9,8 +9,9 @@
  * after this many URLs (default 10000). Reads the sitemap over HTTP and writes the same file as
  * capture-urls (the "# home:" line, then one URL per line). With from-db instead of <from>, the
  * list is built from this site's database with WPML's own permalinks (every language home, the
- * published posts, the terms (empty ones too) and the published posts of the post types WPML does
- * not translate): for a site whose sitemap cannot be read. Exits 1
+ * published posts, the terms (empty ones too), the post type archives, the author archives, and the
+ * published posts and terms that WPML does not translate): for a site whose sitemap cannot be read.
+ * From a sitemap, the sitemap index of each language in a directory is read too. Exits 1
  * when no URL was found. Writes nothing to the site.
  *
  * @package DeVorba

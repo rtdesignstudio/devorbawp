@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: DeVorbaWP\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/RTranslate\n"
-"POT-Creation-Date: 2026-12-16T15:38:12+00:00\n"
+"POT-Creation-Date: 2026-12-17T09:32:46+00:00\n"
 "PO-Revision-Date: 2026-12-09 08:04+0000\n"
 "Last-Translator: RT.md\n"
 "Language-Team: ro_RO\n"
@@ -522,10 +522,10 @@ msgstr "Limba nu este activă."
 msgid "The translation could not be created."
 msgstr "Traducerea nu a putut fi creată."
 
-#: includes/admin/class-app.php:71 includes/cli/class-import-command.php:752
+#: includes/admin/class-app.php:71 includes/cli/class-import-command.php:786
 #: includes/import/class-progress.php:29 src/admin/screens/overview.js:122
 #: src/admin/screens/strings.js:947 src/admin/screens/strings.js:1076
-#: src/admin/settings/advanced.js:389
+#: src/admin/settings/advanced.js:392
 msgid "Strings"
 msgstr "Texte"
 
@@ -773,7 +773,7 @@ msgid "This is everything that will be deleted. Read it, then confirm below."
 msgstr "Asta e tot ce se va șterge. Citește lista, apoi confirmă mai jos."
 
 #: includes/admin/class-import-page.php:271
-#: includes/cli/class-import-command.php:536
+#: includes/cli/class-import-command.php:561
 #: includes/import/class-cleanup.php:325
 msgid "There is no WPML data left to delete."
 msgstr "Nu mai există date WPML de șters."
@@ -1186,7 +1186,7 @@ msgid "Show all items"
 msgstr "Arată toate elementele"
 
 #: includes/admin/class-list-screens.php:347
-#: includes/cli/class-import-command.php:719
+#: includes/cli/class-import-command.php:744
 #: includes/core/class-switcher-menu.php:72
 #: includes/import/class-switcher-menus.php:269
 #: includes/import/class-switcher-menus.php:314
@@ -1766,7 +1766,7 @@ msgid "To use it, turn on %s in DeVorbaWP → Settings → Advanced."
 msgstr "Ca să-l folosești, pornește %s în DeVorbaWP → Setări → Avansat."
 
 #: includes/admin/class-upgrade-notices.php:179
-#: src/admin/settings/advanced.js:329
+#: src/admin/settings/advanced.js:332
 msgid "Fill empty option fields from the default language"
 msgstr "Completează câmpurile de opțiuni goale din limba implicită"
 
@@ -1872,7 +1872,7 @@ msgstr ""
 "redenumit ca folderul pluginului instalat. Pluginul instalat a rămas "
 "neatins. Încearcă din nou."
 
-#: includes/cli/capture-urls.php:28
+#: includes/cli/capture-urls.php:29
 msgid ""
 "Give the file to write: wp eval-file <plugin folder>/includes/cli/capture-"
 "urls.php <file> [<site URL>|from-db] [<most URLs>]"
@@ -1915,7 +1915,7 @@ msgstr ""
 
 #. translators: %s: database error.
 #: includes/cli/class-collation-command.php:92
-#: includes/cli/class-import-command.php:619
+#: includes/cli/class-import-command.php:644
 #, php-format
 msgid "The language joins fail: %s"
 msgstr "Interogările de limbă eșuează: %s"
@@ -1938,7 +1938,7 @@ msgstr "Lipsește --lang."
 msgid "The status must be draft, pending, private or publish."
 msgstr "Starea trebuie să fie draft, pending, private sau publish."
 
-#: includes/cli/class-import-command.php:112
+#: includes/cli/class-import-command.php:115
 msgid ""
 "Reset the import? The migration marker and the last import report are "
 "removed so that the WPML data can be imported again; the new import replaces "
@@ -1952,7 +1952,7 @@ msgstr ""
 "import, site-ul nu mai e migrat și nu mai are legături de traducere "
 "DeVorbaWP sau texte importate: atunci ai nevoie de un import nou."
 
-#: includes/cli/class-import-command.php:117
+#: includes/cli/class-import-command.php:120
 msgid ""
 "Make a full backup of the database before you continue. The import replaces "
 "the DeVorbaWP languages, settings, translation links and strings of this "
@@ -1962,11 +1962,11 @@ msgstr ""
 "înlocuiește limbile, setările, legăturile de traducere și textele DeVorbaWP "
 "ale acestui site cu datele WPML (datele WPML sunt doar citite). Continui?"
 
-#: includes/cli/class-import-command.php:131
+#: includes/cli/class-import-command.php:134
 msgid "Importing"
 msgstr "Se importă"
 
-#: includes/cli/class-import-command.php:194
+#: includes/cli/class-import-command.php:197
 msgid ""
 "An import is in progress: run the command again without --reset to resume "
 "it, or cancel it."
@@ -1975,18 +1975,18 @@ msgstr ""
 "reiei, sau anulează-l."
 
 #. translators: %s: file path.
-#: includes/cli/class-import-command.php:213
+#: includes/cli/class-import-command.php:216
 #, php-format
 msgid "Cannot read URLs from %s: give a readable file with one URL per line."
 msgstr ""
 "Nu se pot citi URL-uri din %s: dă un fișier care se poate citi, cu câte un "
 "URL pe rând."
 
-#: includes/cli/class-import-command.php:283
+#: includes/cli/class-import-command.php:286
 msgid "The import is finished and verified."
 msgstr "Importul s-a încheiat și a fost verificat."
 
-#: includes/cli/class-import-command.php:284
+#: includes/cli/class-import-command.php:287
 msgid ""
 "The import is finished, but the verification found problems: see the report "
 "above."
@@ -1994,7 +1994,7 @@ msgstr ""
 "Importul s-a încheiat, dar verificarea a găsit probleme: vezi raportul de "
 "mai sus."
 
-#: includes/cli/class-import-command.php:350
+#: includes/cli/class-import-command.php:355
 msgid ""
 "The sitemap could not be read completely (a limit was reached or a sitemap "
 "failed): the list may be partial."
@@ -2002,12 +2002,12 @@ msgstr ""
 "Sitemap-ul nu a putut fi citit complet (s-a atins o limită sau un sitemap a "
 "eșuat): lista poate fi parțială."
 
-#: includes/cli/class-import-command.php:369
+#: includes/cli/class-import-command.php:374
 msgid "Give the file to write with --file=<file>."
 msgstr "Dă fișierul în care se scrie cu --file=<fișier>."
 
 #. translators: %s: site URL.
-#: includes/cli/class-import-command.php:380
+#: includes/cli/class-import-command.php:391
 #, php-format
 msgid ""
 "No sitemap found at %s (tried wp-sitemap.xml, sitemap_index.xml and "
@@ -2017,7 +2017,7 @@ msgstr ""
 "sitemap_index.xml și sitemap.xml)."
 
 #. translators: %s: sitemap URL.
-#: includes/cli/class-import-command.php:386
+#: includes/cli/class-import-command.php:397
 #, php-format
 msgid ""
 "The sitemap at %s gave no URL: every sitemap answered a sitemap index (the "
@@ -2028,26 +2028,26 @@ msgstr ""
 "nimic."
 
 #. translators: %s: sitemap URL.
-#: includes/cli/class-import-command.php:388
+#: includes/cli/class-import-command.php:399
 #, php-format
 msgid "The sitemap at %s gave no URL. Nothing was written."
 msgstr "Sitemap-ul de la %s n-a dat niciun URL. Nu s-a scris nimic."
 
 #. translators: %s: file path.
-#: includes/cli/class-import-command.php:397
-#: includes/cli/class-import-command.php:443
+#: includes/cli/class-import-command.php:408
+#: includes/cli/class-import-command.php:468
 #, php-format
 msgid "Cannot write %s."
 msgstr "Nu se poate scrie %s."
 
 #. translators: 1: number of URLs, 2: sitemap URL, 3: file path.
-#: includes/cli/class-import-command.php:404
+#: includes/cli/class-import-command.php:415
 #, php-format
 msgid "Wrote %1$d URLs from %2$s to %3$s."
 msgstr "Au fost scrise %1$d URL-uri din %2$s în %3$s."
 
 #. translators: %s: the command to run.
-#: includes/cli/class-import-command.php:413
+#: includes/cli/class-import-command.php:438
 #, php-format
 msgid ""
 "--from-db needs WPML running, which DeVorbaWP never runs next to. On the "
@@ -2056,7 +2056,7 @@ msgstr ""
 "--from-db are nevoie ca WPML să ruleze, iar DeVorbaWP nu rulează niciodată "
 "lângă el. Pe copia unde WPML e activ, rulează: %s"
 
-#: includes/cli/class-import-command.php:420
+#: includes/cli/class-import-command.php:445
 msgid ""
 "On the copy where WPML still runs, build the list from the database instead: "
 "wp eval-file wp-content/plugins/devorbawp/includes/cli/capture-urls.php "
@@ -2065,7 +2065,7 @@ msgstr ""
 "Pe copia unde WPML încă rulează, fă lista din baza de date: wp eval-file wp-"
 "content/plugins/devorbawp/includes/cli/capture-urls.php <fișier> from-db"
 
-#: includes/cli/class-import-command.php:431
+#: includes/cli/class-import-command.php:456
 msgid ""
 "from-db reads the URLs with WPML's own functions, and WPML is not running on "
 "this site: run the same command on the copy where WPML is active."
@@ -2073,7 +2073,7 @@ msgstr ""
 "from-db citește URL-urile cu funcțiile WPML, iar WPML nu rulează pe acest "
 "site: rulează aceeași comandă pe copia unde WPML e activ."
 
-#: includes/cli/class-import-command.php:436
+#: includes/cli/class-import-command.php:461
 msgid ""
 "The database gave no URL (no WPML language or no published content). Nothing "
 "was written."
@@ -2082,12 +2082,12 @@ msgstr ""
 "publicat). Nu s-a scris nimic."
 
 #. translators: 1: number of URLs, 2: file path.
-#: includes/cli/class-import-command.php:450
+#: includes/cli/class-import-command.php:475
 #, php-format
 msgid "Wrote %1$d URLs from the database to %2$s."
 msgstr "Au fost scrise %1$d URL-uri din baza de date în %2$s."
 
-#: includes/cli/class-import-command.php:492
+#: includes/cli/class-import-command.php:517
 msgid ""
 "Did you make a full backup of the database and the files? Deleting the WPML "
 "data cannot be undone."
@@ -2096,17 +2096,17 @@ msgstr ""
 "datelor WPML e ireversibilă."
 
 #. translators: %s: the confirmation word (ȘTERGE).
-#: includes/cli/class-import-command.php:494
+#: includes/cli/class-import-command.php:519
 #, php-format
 msgid "Type %s to delete the WPML data:"
 msgstr "Scrie %s ca să ștergi datele WPML:"
 
-#: includes/cli/class-import-command.php:541
+#: includes/cli/class-import-command.php:566
 msgid "Dry run: nothing was deleted."
 msgstr "Rulare de probă: nu s-a șters nimic."
 
 #. translators: 1: tables, 2: options, 3: meta rows.
-#: includes/cli/class-import-command.php:563
+#: includes/cli/class-import-command.php:588
 #, php-format
 msgid ""
 "The WPML data was deleted: %1$d tables, %2$d options, %3$d meta rows (post, "
@@ -2115,16 +2115,16 @@ msgstr ""
 "Datele WPML au fost șterse: %1$d tabele, %2$d opțiuni, %3$d rânduri meta "
 "(meta de articole, termeni și utilizatori)."
 
-#: includes/cli/class-import-command.php:578
+#: includes/cli/class-import-command.php:603
 msgid "Deleting the WPML data removes exactly:"
 msgstr "Ștergerea datelor WPML elimină exact:"
 
-#: includes/cli/class-import-command.php:583
+#: includes/cli/class-import-command.php:608
 msgid "WPML data to delete"
 msgstr "Date WPML de șters"
 
 #. translators: %s: database error.
-#: includes/cli/class-import-command.php:617
+#: includes/cli/class-import-command.php:642
 #, php-format
 msgid ""
 "The DeVorbaWP tables could not be converted to the collation of the "
@@ -2134,60 +2134,76 @@ msgstr ""
 "WordPress: %s"
 
 #. translators: %s: messages of the failed checks.
-#: includes/cli/class-import-command.php:631
+#: includes/cli/class-import-command.php:656
 #, php-format
 msgid "Blocking checks failed: fix them before importing. %s"
 msgstr "Verificările blocante au eșuat: rezolvă-le înainte de import. %s"
 
-#: includes/cli/class-import-command.php:641
+#: includes/cli/class-import-command.php:666
 msgid "Analysis"
 msgstr "Analiză"
 
-#: includes/cli/class-import-command.php:644
+#: includes/cli/class-import-command.php:669
 msgid "Blocking checks failed: fix them before importing."
 msgstr "Verificările blocante au eșuat: rezolvă-le înainte de import."
 
-#: includes/cli/class-import-command.php:647
+#: includes/cli/class-import-command.php:672
 msgid "No blocking checks failed. Nothing was written."
 msgstr "Nicio verificare blocantă nu a eșuat. Nu s-a scris nimic."
 
-#: includes/cli/class-import-command.php:662
+#: includes/cli/class-import-command.php:687
 msgid "Checks"
 msgstr "Verificări"
 
-#: includes/cli/class-import-command.php:693
+#: includes/cli/class-import-command.php:718
 msgid "OK"
 msgstr "OK"
 
-#: includes/cli/class-import-command.php:695
+#: includes/cli/class-import-command.php:720
 msgid "WARNING"
 msgstr "AVERTISMENT"
 
-#: includes/cli/class-import-command.php:695
+#: includes/cli/class-import-command.php:720
 msgid "FAIL"
 msgstr "EȘUAT"
 
-#: includes/cli/class-import-command.php:719
+#: includes/cli/class-import-command.php:744
 msgid "hidden (stay hidden for visitors)"
 msgstr "ascunse (rămân ascunse pentru vizitatori)"
 
-#: includes/cli/class-import-command.php:721
+#: includes/cli/class-import-command.php:746
 msgid "Settings the import sets"
 msgstr "Setări puse de import"
 
-#: includes/cli/class-import-command.php:723 src/admin/settings/advanced.js:300
+#: includes/cli/class-import-command.php:750
+msgid "Adjust IDs"
+msgstr "Ajustarea ID-urilor"
+
+#: includes/cli/class-import-command.php:752
+msgid "off, as with WPML"
+msgstr "oprită, ca la WPML"
+
+#: includes/cli/class-import-command.php:753
+msgid ""
+"on, as with WPML: links, query arguments, terms and ACF relationship values "
+"of another language give their translation"
+msgstr ""
+"pornită, ca la WPML: linkurile, argumentele interogărilor, termenii și "
+"valorile ACF de relație din altă limbă dau traducerea lor"
+
+#: includes/cli/class-import-command.php:757 src/admin/settings/advanced.js:300
 msgid "Content that is not translated"
 msgstr "Conținutul netradus"
 
-#: includes/cli/class-import-command.php:723
+#: includes/cli/class-import-command.php:757
 msgid "redirect (301) to the default language, as with WPML"
 msgstr "redirecționare (301) spre limba implicită, ca la WPML"
 
-#: includes/cli/class-import-command.php:726
+#: includes/cli/class-import-command.php:760
 msgid "ACF options fallback"
 msgstr "Completarea opțiunilor ACF din limba implicită"
 
-#: includes/cli/class-import-command.php:726
+#: includes/cli/class-import-command.php:760
 msgid ""
 "off (ACFML): languages without their own values stay empty, as with WPML; "
 "turn it on to show the default language's values"
@@ -2196,11 +2212,11 @@ msgstr ""
 "pornește-o ca să arăți valorile limbii implicite"
 
 #
-#: includes/cli/class-import-command.php:729
+#: includes/cli/class-import-command.php:763
 msgid "ACF options pages"
 msgstr "Pagini de opțiuni ACF"
 
-#: includes/cli/class-import-command.php:729
+#: includes/cli/class-import-command.php:763
 msgid ""
 "per language (ACFML): every language has its own values, also for fields set "
 "to Copy, as with WPML"
@@ -2208,12 +2224,12 @@ msgstr ""
 "per limbă (ACFML): fiecare limbă are valorile ei, și pentru câmpurile setate "
 "pe Copiază, ca la WPML"
 
-#: includes/cli/class-import-command.php:734
+#: includes/cli/class-import-command.php:768
 msgid "Site language (WPLANG)"
 msgstr "Limba site-ului (WPLANG)"
 
 #. translators: %s: locale, e.g. ro_RO.
-#: includes/cli/class-import-command.php:737
+#: includes/cli/class-import-command.php:771
 #, php-format
 msgid ""
 "%s (its language pack is not installed: WordPress shows English until it is)"
@@ -2221,25 +2237,25 @@ msgstr ""
 "%s (pachetul ei de limbă nu e instalat: WordPress arată engleza până îl "
 "instalezi)"
 
-#: includes/cli/class-import-command.php:743 src/admin/settings/advanced.js:316
+#: includes/cli/class-import-command.php:777
 msgid "Links"
 msgstr "Legături"
 
-#: includes/cli/class-import-command.php:746
-#: includes/cli/class-import-command.php:748
+#: includes/cli/class-import-command.php:780
+#: includes/cli/class-import-command.php:782
 msgid "Orphan links (skipped)"
 msgstr "Legături orfane (omise)"
 
-#: includes/cli/class-import-command.php:746
-#: includes/cli/class-import-command.php:750
+#: includes/cli/class-import-command.php:780
+#: includes/cli/class-import-command.php:784
 msgid "total"
 msgstr "total"
 
-#: includes/cli/class-import-command.php:750
+#: includes/cli/class-import-command.php:784
 msgid "Groups to normalise"
 msgstr "Grupuri de normalizat"
 
-#: includes/cli/class-import-command.php:755
+#: includes/cli/class-import-command.php:789
 msgid ""
 "Strings of text domains that match no installed plugin or theme (imported: --"
 "all-string-domains)"
@@ -2247,7 +2263,7 @@ msgstr ""
 "Texte ale domeniilor care nu corespund niciunui plugin sau teme instalate "
 "(importate: --all-string-domains)"
 
-#: includes/cli/class-import-command.php:756
+#: includes/cli/class-import-command.php:790
 msgid ""
 "Strings skipped (text domain matches no installed plugin or theme: check the "
 "list)"
@@ -2255,36 +2271,36 @@ msgstr ""
 "Texte omise (domeniul nu corespunde niciunui plugin sau teme instalate: "
 "verifică lista)"
 
-#: includes/cli/class-import-command.php:760
-#: includes/cli/class-import-command.php:761
+#: includes/cli/class-import-command.php:794
+#: includes/cli/class-import-command.php:795
 msgid "Translated slugs"
 msgstr "Slug-uri traduse"
 
-#: includes/cli/class-import-command.php:760
+#: includes/cli/class-import-command.php:794
 msgid "post types"
 msgstr "tipuri de conținut"
 
-#: includes/cli/class-import-command.php:761
+#: includes/cli/class-import-command.php:795
 msgid "taxonomies"
 msgstr "taxonomii"
 
 #. translators: %s: field mode (copy, translate...).
-#: includes/cli/class-import-command.php:764
-#: includes/cli/class-import-command.php:768
-#: includes/cli/class-import-command.php:771
-#: includes/cli/class-import-command.php:773
-#: includes/cli/class-import-command.php:774
-#: includes/cli/class-import-command.php:775 src/admin/settings/advanced.js:326
+#: includes/cli/class-import-command.php:798
+#: includes/cli/class-import-command.php:802
+#: includes/cli/class-import-command.php:805
+#: includes/cli/class-import-command.php:807
+#: includes/cli/class-import-command.php:808
+#: includes/cli/class-import-command.php:809 src/admin/settings/advanced.js:329
 msgid "Custom fields"
 msgstr "Câmpuri personalizate"
 
 #. translators: %s: field mode (copy, translate...).
-#: includes/cli/class-import-command.php:764
+#: includes/cli/class-import-command.php:798
 #, php-format
 msgid "not ACF: %s"
 msgstr "nu sunt ACF: %s"
 
-#: includes/cli/class-import-command.php:768
+#: includes/cli/class-import-command.php:802
 msgid ""
 "ACF names in WPML's custom field settings (their mode comes from the ACF "
 "fields below)"
@@ -2292,67 +2308,67 @@ msgstr ""
 "Nume ACF din setările de câmpuri custom ale WPML (modul lor vine din "
 "câmpurile ACF de mai jos)"
 
-#: includes/cli/class-import-command.php:771
+#: includes/cli/class-import-command.php:805
 msgid "ACF fields"
 msgstr "Câmpuri ACF"
 
-#: includes/cli/class-import-command.php:771
+#: includes/cli/class-import-command.php:805
 msgid "ACF is not active: field translation modes will not be imported"
 msgstr ""
 "ACF nu e activ: modurile de traducere ale câmpurilor nu vor fi importate"
 
-#: includes/cli/class-import-command.php:773
+#: includes/cli/class-import-command.php:807
 msgid "ACF fields: updated with their WPML mode"
 msgstr "Câmpuri ACF: actualizate cu modul lor din WPML"
 
-#: includes/cli/class-import-command.php:774
+#: includes/cli/class-import-command.php:808
 msgid "ACF fields: keep their own mode"
 msgstr "Câmpuri ACF: își păstrează modul propriu"
 
-#: includes/cli/class-import-command.php:775
+#: includes/cli/class-import-command.php:809
 msgid "ACF fields, local (JSON or PHP): left on the compatibility fallback"
 msgstr ""
 "Câmpuri ACF locale (JSON sau PHP): rămân pe varianta de rezervă a "
 "compatibilității"
 
-#: includes/cli/class-import-command.php:777
+#: includes/cli/class-import-command.php:811
 msgid "Widgets"
 msgstr "Widgeturi"
 
-#: includes/cli/class-import-command.php:777
+#: includes/cli/class-import-command.php:811
 msgid "with a language"
 msgstr "cu o limbă"
 
-#: includes/cli/class-import-command.php:778
+#: includes/cli/class-import-command.php:812
 #: includes/core/class-switcher-menu.php:64 blocks/switcher/editor.js:51
 #: src/admin/settings/switcher.js:525
 msgid "Language switcher"
 msgstr "Selector de limbă"
 
-#: includes/cli/class-import-command.php:778
+#: includes/cli/class-import-command.php:812
 msgid "template"
 msgstr "șablon"
 
-#: includes/cli/class-import-command.php:779
-#: includes/cli/class-import-command.php:780
-#: includes/cli/class-import-command.php:781
-#: includes/cli/class-import-command.php:782
+#: includes/cli/class-import-command.php:813
+#: includes/cli/class-import-command.php:814
+#: includes/cli/class-import-command.php:815
+#: includes/cli/class-import-command.php:816
 msgid "Not imported"
 msgstr "Nu se importă"
 
-#: includes/cli/class-import-command.php:779
+#: includes/cli/class-import-command.php:813
 msgid "string packages (Gutenberg, page builders)"
 msgstr "pachete de texte (Gutenberg, page buildere)"
 
-#: includes/cli/class-import-command.php:780
+#: includes/cli/class-import-command.php:814
 msgid "translation jobs"
 msgstr "joburi de traducere"
 
-#: includes/cli/class-import-command.php:781
+#: includes/cli/class-import-command.php:815
 msgid "untranslated strings"
 msgstr "texte netraduse"
 
-#: includes/cli/class-import-command.php:782
+#: includes/cli/class-import-command.php:816
 msgid "links that are not posts or terms (comments, packages)"
 msgstr "legături care nu sunt articole sau termeni (comentarii, pachete)"
 
@@ -2536,12 +2552,12 @@ msgstr "Fișierul nu este un fișier PO valid sau codul limbii este invalid."
 msgid "Plugin not found: %s"
 msgstr "Pluginul nu a fost găsit: %s"
 
-#: includes/compat/wpml/class-module.php:404
+#: includes/compat/wpml/class-module.php:444
 msgid "Missing post ID."
 msgstr "Lipsește ID-ul articolului."
 
 #. translators: %d: post ID.
-#: includes/compat/wpml/class-module.php:409
+#: includes/compat/wpml/class-module.php:449
 #, php-format
 msgid "No post with ID %d."
 msgstr "Nu există niciun articol cu ID-ul %d."
@@ -3465,7 +3481,30 @@ msgstr ""
 msgid "Hidden languages (visitors are redirected, editors see them): %s"
 msgstr "Limbi ascunse (vizitatorii sunt redirecționați, editorii le văd): %s"
 
-#: includes/import/class-report-notes.php:98
+#: includes/import/class-report-notes.php:102
+msgid ""
+"Adjust IDs: on, as with WPML (\"Adjust IDs for multilingual "
+"functionality\"). On the site, links, query arguments, terms and ACF "
+"relationship, post object, page link and taxonomy values that name an "
+"element of another language give its translation in the current language "
+"(Settings, Advanced)."
+msgstr ""
+"Ajustarea ID-urilor: pornită, ca la WPML („Adjust IDs for multilingual "
+"functionality”). Pe site, linkurile, argumentele interogărilor, termenii și "
+"valorile ACF relationship, post object, page link și taxonomy care numesc un "
+"element din altă limbă dau traducerea lui în limba curentă (Setări, Avansat)."
+
+#: includes/import/class-report-notes.php:103
+msgid ""
+"Adjust IDs: off, as with WPML (\"Adjust IDs for multilingual functionality\" "
+"was off). IDs and links in theme code keep the element they name (Settings, "
+"Advanced)."
+msgstr ""
+"Ajustarea ID-urilor: oprită, ca la WPML („Adjust IDs for multilingual "
+"functionality” era oprită). ID-urile și linkurile din codul temei rămân la "
+"elementul pe care îl numesc (Setări, Avansat)."
+
+#: includes/import/class-report-notes.php:110
 msgid ""
 "Content that is not translated: an address in another language whose content "
 "is not translated into it is redirected (301) to the default language, as "
@@ -3475,7 +3514,7 @@ msgstr ""
 "ea e redirecționată (301) spre limba implicită, ca la WPML (Setări, Avansat, "
 "„Conținutul netradus”)."
 
-#: includes/import/class-report-notes.php:105
+#: includes/import/class-report-notes.php:117
 msgid ""
 "ACF options: languages without their own values stay empty, as with WPML "
 "(ACFML). Turn on \"ACF options fallback\" (Settings, Advanced, \"Fill empty "
@@ -3486,7 +3525,7 @@ msgstr ""
 "Pornește completarea opțiunilor ACF (Setări, Avansat, „Completează câmpurile "
 "de opțiuni goale din limba implicită”) ca să arăți valorile limbii implicite."
 
-#: includes/import/class-report-notes.php:112
+#: includes/import/class-report-notes.php:124
 msgid ""
 "ACF options pages: every language has its own values, as with ACFML, also "
 "for fields set to Copy (ACFML only copies them when an options page is "
@@ -3499,7 +3538,7 @@ msgstr ""
 "valorile ei (ca la ACFML)”."
 
 #. translators: %s: locale, e.g. ro_RO.
-#: includes/import/class-report-notes.php:120
+#: includes/import/class-report-notes.php:132
 #, php-format
 msgid ""
 "Site language set to %s (the locale of the default language, used on the "
@@ -3509,7 +3548,7 @@ msgstr ""
 "pe ecranul de autentificare și în admin, ca la WPML)."
 
 #. translators: %s: locale, e.g. ro_RO.
-#: includes/import/class-report-notes.php:123
+#: includes/import/class-report-notes.php:135
 #, php-format
 msgid ""
 "Its WordPress language pack is not installed: WordPress shows English until "
@@ -3522,7 +3561,7 @@ msgstr ""
 "install %s)."
 
 #. translators: 1: number of menus, 2: comma-separated menu names, 3: number of menu items.
-#: includes/import/class-report-notes.php:147
+#: includes/import/class-report-notes.php:159
 #, php-format
 msgid ""
 "Language switchers converted in menus: %1$d (menus: %2$s); WPML switcher "
@@ -3531,11 +3570,11 @@ msgstr ""
 "Selectoare de limbă convertite în meniuri: %1$d (meniuri: %2$s); elemente "
 "WPML de selector afișate ca selectoare DeVorbaWP: %3$d."
 
-#: includes/import/class-report-notes.php:154
+#: includes/import/class-report-notes.php:166
 msgid "To redo by hand (WPML switchers that cannot be converted):"
 msgstr "De refăcut manual (selectoare WPML care nu pot fi convertite):"
 
-#: includes/import/class-report-notes.php:161
+#: includes/import/class-report-notes.php:173
 msgid ""
 "Theme code that calls the WPML switcher keeps working through the WPML "
 "compatibility layer."
@@ -3590,13 +3629,13 @@ msgid "No SEO plugin with a WPML integration is active."
 msgstr "Niciun plugin SEO cu integrare WPML nu este activ."
 
 #. translators: 1: option name, 2: database error.
-#: includes/import/class-verify.php:206
+#: includes/import/class-verify.php:208
 #, php-format
 msgid "The import could not save %1$s: %2$s"
 msgstr "Importul nu a putut salva %1$s: %2$s"
 
 #. translators: 1: folder of this site, such as /site/, 2: the line to add, such as "# home: https://www.example.com".
-#: includes/import/class-verify.php:252
+#: includes/import/class-verify.php:254
 #, php-format
 msgid ""
 "The URL list has no \"# home:\" line and none of its URLs is under the "
@@ -3611,46 +3650,46 @@ msgstr ""
 "această linie, sau adaugă o primă linie de forma %2$s, cu adresa site-ului "
 "de pe care vine lista."
 
-#: includes/import/class-verify.php:410
+#: includes/import/class-verify.php:412
 msgid "Verification passed."
 msgstr "Verificarea a trecut."
 
-#: includes/import/class-verify.php:411
+#: includes/import/class-verify.php:413
 msgid "Verification found problems: see the report."
 msgstr "Verificarea a găsit probleme: vezi raportul."
 
-#: includes/import/class-verify.php:1286
+#: includes/import/class-verify.php:1315
 msgid "DeVorbaWP import report"
 msgstr "Raportul importului DeVorbaWP"
 
 #. translators: 1: start time, 2: end time (UTC).
-#: includes/import/class-verify.php:1288
+#: includes/import/class-verify.php:1317
 #, php-format
 msgid "Started %1$s, finished %2$s (UTC)."
 msgstr "Pornit %1$s, încheiat %2$s (UTC)."
 
-#: includes/import/class-verify.php:1289
+#: includes/import/class-verify.php:1318
 msgid "Verification: passed."
 msgstr "Verificare: trecută."
 
-#: includes/import/class-verify.php:1289
+#: includes/import/class-verify.php:1318
 msgid "Verification: problems found."
 msgstr "Verificare: s-au găsit probleme."
 
 #. translators: %s: comma-separated type names.
-#: includes/import/class-verify.php:1295
+#: includes/import/class-verify.php:1324
 #, php-format
 msgid "Types not registered on this site (skipped): %s"
 msgstr "Tipuri neînregistrate pe acest site (omise): %s"
 
 #. translators: 1: imported links, 2: normalised sources.
-#: includes/import/class-verify.php:1301
+#: includes/import/class-verify.php:1330
 #, php-format
 msgid "Translation links: %1$d imported, %2$d sources normalised."
 msgstr "Legături de traducere: %1$d importate, %2$d surse normalizate."
 
 #. translators: 1: updated fields, 2: fields kept, 3: local fields.
-#: includes/import/class-verify.php:1309
+#: includes/import/class-verify.php:1338
 #, php-format
 msgid ""
 "ACF fields: %1$d updated with their WPML mode, %2$d kept their own mode, "
@@ -3661,21 +3700,44 @@ msgstr ""
 "compatibilității."
 
 #. translators: 1: strings, 2: translations.
-#: includes/import/class-verify.php:1314
+#: includes/import/class-verify.php:1343
 #, php-format
 msgid "Strings: %1$d strings, %2$d translations."
 msgstr "Texte: %1$d texte, %2$d traduceri."
 
-#: includes/import/class-verify.php:1324
+#. translators: %d: number of string translations.
+#: includes/import/class-verify.php:1346
+#, php-format
+msgid ""
+"Translations marked \"needs update\" in WPML, imported as translated (WPML "
+"shows them): %d"
+msgstr ""
+"Traduceri marcate „necesită actualizare” în WPML, importate ca traduse (WPML "
+"le afișează): %d"
+
+#. translators: %d: number of strings.
+#: includes/import/class-verify.php:1350
+#, php-format
+msgid "ACF field group texts (labels, choices, instructions): %d"
+msgstr ""
+"Texte ale grupurilor de câmpuri ACF (etichete, opțiuni, instrucțiuni): %d"
+
+#. translators: %d: number of strings.
+#: includes/import/class-verify.php:1354
+#, php-format
+msgid "Texts of the WordPress context (default text domain): %d"
+msgstr "Texte din contextul WordPress (domeniul de text implicit): %d"
+
+#: includes/import/class-verify.php:1365
 msgid "Links (expected / imported):"
 msgstr "Legături (așteptate / importate):"
 
-#: includes/import/class-verify.php:1327
+#: includes/import/class-verify.php:1368
 msgid "mismatch"
 msgstr "nepotrivire"
 
 #. translators: %d: number of translation links.
-#: includes/import/class-verify.php:1332
+#: includes/import/class-verify.php:1373
 #, php-format
 msgid ""
 "Translation links created on this site during the import (not from WPML, "
@@ -3685,13 +3747,13 @@ msgstr ""
 "WPML, informativ): %d"
 
 #. translators: 1: expected strings, 2: imported strings.
-#: includes/import/class-verify.php:1335
+#: includes/import/class-verify.php:1376
 #, php-format
 msgid "Strings (expected / imported): %1$d / %2$d"
 msgstr "Texte (așteptate / importate): %1$d / %2$d"
 
 #. translators: %d: number of strings.
-#: includes/import/class-verify.php:1338
+#: includes/import/class-verify.php:1379
 #, php-format
 msgid ""
 "Strings registered on this site during the import (not from WPML, "
@@ -3701,17 +3763,17 @@ msgstr ""
 "informativ): %d"
 
 #. translators: 1: WPML translated slugs, 2: imported slug types.
-#: includes/import/class-verify.php:1341
+#: includes/import/class-verify.php:1382
 #, php-format
 msgid "Translated slugs (WPML / imported): %1$d / %2$d"
 msgstr "Slug-uri traduse (WPML / importate): %1$d / %2$d"
 
-#: includes/import/class-verify.php:1343
+#: includes/import/class-verify.php:1384
 msgid "URLs answering 200 (random sample per language):"
 msgstr "URL-uri care răspund cu 200 (eșantion aleatoriu pe limbă):"
 
 #. translators: %s: language code.
-#: includes/import/class-verify.php:1347
+#: includes/import/class-verify.php:1388
 #, php-format
 msgid ""
 "%s: hidden language, not requested (visitors are redirected to the default "
@@ -3721,7 +3783,7 @@ msgstr ""
 "implicită)"
 
 #. translators: %d: number of published items.
-#: includes/import/class-verify.php:1353
+#: includes/import/class-verify.php:1394
 #, php-format
 msgid ""
 "No URL was sampled, but this language has %d published items: nothing was "
@@ -3731,13 +3793,13 @@ msgstr ""
 "publicate: nu s-a verificat nimic."
 
 #. translators: %d: number of errors.
-#: includes/import/class-verify.php:1362
+#: includes/import/class-verify.php:1403
 #, php-format
 msgid "Database errors during the verification (it cannot pass): %d"
 msgstr "Erori ale bazei de date în timpul verificării (nu poate trece): %d"
 
 #. translators: %d: number of errors.
-#: includes/import/class-verify.php:1370
+#: includes/import/class-verify.php:1411
 #, php-format
 msgid ""
 "Database errors of other code during the verification (maybe another plugin; "
@@ -3747,7 +3809,7 @@ msgstr ""
 "plugin; nu pică verificarea): %d"
 
 #. translators: %d: number of URLs.
-#: includes/import/class-verify.php:1378
+#: includes/import/class-verify.php:1419
 #, php-format
 msgid ""
 "A list of %d URLs captured before the migration was given, but it was not "
@@ -3757,7 +3819,7 @@ msgstr ""
 "comparată."
 
 #. translators: 1: URLs answering 200, 2: URLs in the list.
-#: includes/import/class-verify.php:1385
+#: includes/import/class-verify.php:1426
 #, php-format
 msgid ""
 "URLs captured before the migration: %1$d of %2$d answer 200 without a "
@@ -3767,7 +3829,7 @@ msgstr ""
 "redirecționare."
 
 #. translators: 1: URLs answering 200, 2: URLs in the list, 3: URLs redirected to the default language.
-#: includes/import/class-verify.php:1388
+#: includes/import/class-verify.php:1429
 #, php-format
 msgid ""
 "URLs captured before the migration: %1$d of %2$d answer 200 without a "
@@ -3777,13 +3839,13 @@ msgstr ""
 "redirecționare, %3$d redirecționează spre limba implicită (netraduse)."
 
 #. translators: 1: URLs checked, 2: URLs given.
-#: includes/import/class-verify.php:1392
+#: includes/import/class-verify.php:1433
 #, php-format
 msgid "Only %1$d of the %2$d URLs given were checked."
 msgstr "Doar %1$d din cele %2$d URL-uri date au fost verificate."
 
 #. translators: %d: number of URLs.
-#: includes/import/class-verify.php:1396
+#: includes/import/class-verify.php:1437
 #, php-format
 msgid ""
 "Skipped, their language is hidden (visitors are redirected to the default "
@@ -3793,47 +3855,47 @@ msgstr ""
 "implicită): %d"
 
 #. translators: %d: number of URLs.
-#: includes/import/class-verify.php:1402
+#: includes/import/class-verify.php:1443
 #, php-format
 msgid "Missing (404/410): %d"
 msgstr "Lipsă (404/410): %d"
 
 #. translators: %d: number of URLs.
-#: includes/import/class-verify.php:1407
+#: includes/import/class-verify.php:1448
 #, php-format
 msgid "Other status codes: %d"
 msgstr "Alte coduri de stare: %d"
 
 #. translators: %d: number of URLs.
-#: includes/import/class-verify.php:1415
+#: includes/import/class-verify.php:1456
 #, php-format
 msgid "Redirect to the default language (not translated, as with WPML): %d"
 msgstr "Redirecționează spre limba implicită (netraduse, ca la WPML): %d"
 
 #. translators: %d: number of URLs.
-#: includes/import/class-verify.php:1419
+#: includes/import/class-verify.php:1460
 #, php-format
 msgid "Redirects to the default language (untranslated): %d"
 msgstr "Redirecționează spre limba implicită (netraduse): %d"
 
-#: includes/import/class-verify.php:1424
+#: includes/import/class-verify.php:1465
 msgid "(as with WPML)"
 msgstr "(ca la WPML)"
 
 #. translators: %d: number of URLs.
-#: includes/import/class-verify.php:1430
+#: includes/import/class-verify.php:1471
 #, php-format
 msgid "Redirected on this site (final URL answers 200): %d"
 msgstr "Redirecționate pe acest site (URL-ul final răspunde cu 200): %d"
 
 #. translators: %d: number of URLs.
-#: includes/import/class-verify.php:1435
+#: includes/import/class-verify.php:1476
 #, php-format
 msgid "In the sitemap now but not in the list: %d"
 msgstr "În sitemap acum, dar nu și în listă: %d"
 
 #. translators: %d: number of attempts.
-#: includes/import/class-verify.php:1441
+#: includes/import/class-verify.php:1482
 #, php-format
 msgid ""
 "The sitemap of this site was not read: the attempt did not finish %d times."
@@ -3841,13 +3903,13 @@ msgstr ""
 "Sitemap-ul acestui site nu a fost citit: încercarea nu s-a încheiat de %d "
 "ori."
 
-#: includes/import/class-verify.php:1443
+#: includes/import/class-verify.php:1484
 msgid ""
 "The sitemap could not be read completely: the list above may be partial."
 msgstr ""
 "Sitemap-ul nu a putut fi citit complet: lista de mai sus poate fi parțială."
 
-#: includes/import/class-verify.php:1449
+#: includes/import/class-verify.php:1490
 msgid "Log:"
 msgstr "Jurnal:"
 
@@ -3868,7 +3930,7 @@ msgstr ""
 "compatibilității."
 
 #. translators: 1: languages, 2: post types, 3: taxonomies, 4: custom fields, 5: slugs, 6: widgets, 7: unknown types.
-#: includes/import/steps/class-settings-step.php:262
+#: includes/import/steps/class-settings-step.php:268
 #, php-format
 msgid ""
 "Settings imported: %1$d languages, %2$d post types, %3$d taxonomies, %4$d "
@@ -3878,8 +3940,30 @@ msgstr ""
 "câmpuri personalizate, %5$d slug-uri, %6$d instanțe de widget; %7$d tipuri "
 "necunoscute omise."
 
+#: includes/import/steps/class-settings-step.php:279
+msgid ""
+"WPML settings (icl_sitepress_settings) were read only after repairing their "
+"string lengths (the database copy was changed in another character set). "
+"Check the imported settings (Settings) against WPML's."
+msgstr ""
+"Setările WPML (icl_sitepress_settings) au putut fi citite doar după "
+"repararea lungimilor textelor lor (copia bazei de date a fost modificată în "
+"alt set de caractere). Compară setările importate (Setări) cu cele din WPML."
+
+#: includes/import/steps/class-settings-step.php:282
+msgid ""
+"WPML settings (icl_sitepress_settings) could not be read: the languages come "
+"from WPML's tables, but its other settings (adjust IDs, synchronization, "
+"field modes, slugs) were not imported. Check the database copy (its "
+"character set) and run the import again."
+msgstr ""
+"Setările WPML (icl_sitepress_settings) nu au putut fi citite: limbile vin "
+"din tabelele WPML, dar celelalte setări (ajustarea ID-urilor, sincronizarea, "
+"modurile câmpurilor, slug-urile) nu au fost importate. Verifică copia bazei "
+"de date (setul ei de caractere) și rulează importul din nou."
+
 #. translators: 1: imported strings, 2: imported translations, 3: skipped strings and translations.
-#: includes/import/steps/class-strings-step.php:126
+#: includes/import/steps/class-strings-step.php:138
 #, php-format
 msgid "Strings imported: %1$d strings, %2$d translations, %3$d skipped."
 msgstr "Texte importate: %1$d texte, %2$d traduceri, %3$d omise."
@@ -4038,7 +4122,7 @@ msgid "Accounts & Privacy"
 msgstr "Conturi și confidențialitate"
 
 #: includes/integrations/woocommerce/class-texts.php:155
-#: src/admin/settings/advanced.js:422
+#: src/admin/settings/advanced.js:425
 msgid "Advanced"
 msgstr "Avansat"
 
@@ -4757,21 +4841,31 @@ msgstr ""
 msgid "Missing translations"
 msgstr "Traduceri lipsă"
 
+#: src/admin/settings/advanced.js:316
+msgid "Links and IDs"
+msgstr "Linkuri și ID-uri"
+
 #: src/admin/settings/advanced.js:319
-msgid "Adjust links to the current language"
-msgstr "Potrivește linkurile la limba curentă"
+msgid "Adjust links and IDs to the current language"
+msgstr "Potrivește linkurile și ID-urile la limba curentă"
 
-#: src/admin/settings/advanced.js:320
+#: src/admin/settings/advanced.js:323
 msgid ""
-"On the site, links that themes and plugins build to a page in another "
-"language point to its translation in the language being read, when there is "
-"one. Custom field links and links in field text follow too."
+"On the site, a page, post or term of another language that themes and "
+"plugins name by its ID gives its translation in the language being read, "
+"when there is one: links, query arguments (categories, tags, posts), terms "
+"read by ID and ACF relationship, post object, page link and taxonomy values, "
+"as WPML’s “Adjust IDs”. Custom field links and links in field text follow "
+"too. Never in the admin."
 msgstr ""
-"Pe site, linkurile pe care temele și pluginurile le fac spre o pagină în "
-"altă limbă duc la traducerea ei în limba în care citești, dacă există. La "
-"fel și linkurile din câmpurile personalizate și din textul lor."
+"Pe site, o pagină, un articol sau un termen din altă limbă pe care temele și "
+"pluginurile îl numesc prin ID dă traducerea lui în limba în care se citește, "
+"când există: linkurile, argumentele interogărilor (categorii, etichete, "
+"articole), termenii citiți după ID și valorile ACF relationship, post "
+"object, page link și taxonomy, ca „Adjust IDs” din WPML. Urmează și "
+"linkurile din câmpurile custom și din textul câmpurilor. Niciodată în admin."
 
-#: src/admin/settings/advanced.js:333
+#: src/admin/settings/advanced.js:336
 msgid ""
 "ACF and SCF options pages: on the site, a field that has no value in a "
 "language shows the value of the default language. Nothing is copied. A field "
@@ -4781,11 +4875,11 @@ msgstr ""
 "limbă arată valoarea din limba implicită. Nu se copiază nimic. Un câmp poate "
 "renunța prin setarea lui „Lasă gol în celelalte limbi”."
 
-#: src/admin/settings/advanced.js:340
+#: src/admin/settings/advanced.js:343
 msgid "ACF options pages: every language has its own values (as ACFML)"
 msgstr "Pagini de opțiuni ACF: fiecare limbă are valorile ei (ca la ACFML)"
 
-#: src/admin/settings/advanced.js:344
+#: src/admin/settings/advanced.js:347
 msgid ""
 "Fields set to Copy or Don’t translate are read and saved per language too, "
 "as ACFML did. Off: they share the value of the default language. The WPML "
@@ -4796,15 +4890,15 @@ msgstr ""
 "implicită. Importul din WPML îl pornește pentru site-urile care foloseau "
 "ACFML."
 
-#: src/admin/settings/advanced.js:350
+#: src/admin/settings/advanced.js:353
 msgid "Compatibility"
 msgstr "Compatibilitate"
 
-#: src/admin/settings/advanced.js:353 src/admin/settings/switcher.js:447
+#: src/admin/settings/advanced.js:356 src/admin/settings/switcher.js:447
 msgid "WPML compatibility"
 msgstr "Compatibilitate cu WPML"
 
-#: src/admin/settings/advanced.js:354
+#: src/admin/settings/advanced.js:357
 msgid ""
 "Themes and plugins written for WPML keep working: DeVorbaWP answers the WPML "
 "functions and hooks they use, and prints the language switcher they ask for. "
@@ -4815,15 +4909,15 @@ msgstr ""
 "afișează selectorul de limbă pe care îl cer. Dezactivează doar dacă nimic de "
 "pe site nu le folosește."
 
-#: src/admin/settings/advanced.js:360
+#: src/admin/settings/advanced.js:363
 msgid "Deleting"
 msgstr "Ștergere"
 
-#: src/admin/settings/advanced.js:363
+#: src/admin/settings/advanced.js:366
 msgid "Delete translations together with the original"
 msgstr "Șterge traducerile împreună cu originalul"
 
-#: src/admin/settings/advanced.js:367
+#: src/admin/settings/advanced.js:370
 msgid ""
 "Moving any version of a post to the trash, restoring it or deleting it "
 "permanently does the same to all its translations."
@@ -4831,20 +4925,20 @@ msgstr ""
 "Mutarea oricărei versiuni a unui articol la gunoi, restaurarea ei sau "
 "ștergerea definitivă face același lucru cu toate traducerile lui."
 
-#: src/admin/settings/advanced.js:374 src/admin/settings/content.js:496
+#: src/admin/settings/advanced.js:377 src/admin/settings/content.js:496
 msgid "WooCommerce"
 msgstr "WooCommerce"
 
-#: src/admin/settings/advanced.js:381
+#: src/admin/settings/advanced.js:384
 msgid "Resync products becomes available once a second language is active."
 msgstr ""
 "Resincronizarea produselor devine disponibilă după ce activezi a doua limbă."
 
-#: src/admin/settings/advanced.js:392
+#: src/admin/settings/advanced.js:395
 msgid "Register strings automatically while pages are viewed"
 msgstr "Înregistrează textele automat când sunt vizualizate paginile"
 
-#: src/admin/settings/advanced.js:396
+#: src/admin/settings/advanced.js:399
 msgid ""
 "The texts of the text domains below are added to Strings when a page that "
 "shows them is viewed, so texts a scan cannot find can be translated too."
@@ -4853,11 +4947,11 @@ msgstr ""
 "vizualizată o pagină care le afișează, ca să poți traduce și textele pe care "
 "scanarea nu le găsește."
 
-#: src/admin/settings/advanced.js:404
+#: src/admin/settings/advanced.js:407
 msgid "Text domains to register"
 msgstr "Domenii de text de înregistrat"
 
-#: src/admin/settings/advanced.js:405
+#: src/admin/settings/advanced.js:408
 msgid ""
 "One per line, or separated by commas. For example the text domain of the "
 "theme."
@@ -4865,7 +4959,7 @@ msgstr ""
 "Câte unul pe linie sau separate prin virgule. De exemplu, domeniul de text "
 "al temei."
 
-#: src/admin/settings/advanced.js:424
+#: src/admin/settings/advanced.js:427
 msgid ""
 "Search engines, missing translations, links, compatibility with WPML, "
 "deleting translations and registering strings."

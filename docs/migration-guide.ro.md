@@ -114,7 +114,11 @@ wp devorba capture-urls --from=https://www.example.com --file=urls-before.txt
 - `--max=<url-uri>`: se oprește după atâtea URL-uri (implicit 10000).
 
 URL-urile vin din sitemap-ul site-ului: `wp-sitemap.xml` (WordPress), `sitemap_index.xml` (Yoast
-SEO, Rank Math) sau `sitemap.xml`; indexurile de sitemap sunt urmate doar pe același host. Un
+SEO, Rank Math) sau `sitemap.xml`; indexurile de sitemap sunt urmate doar pe același host. Sub
+WPML, Yoast SEO servește câte un index de sitemap pentru fiecare limbă cu director, iar cel de la
+rădăcină poate lista doar limba implicită: captura citește și `/{lang}/sitemap_index.xml` (și
+`/{lang}/` cu numele fișierului sitemap-ului de la rădăcină) pentru fiecare limbă cu director și
+adaugă URL-urile lor, fiecare o singură dată; o limbă fără index propriu nu e o eroare. Un
 avertisment îți spune când lista poate fi parțială (s-a atins o limită sau un sitemap a eșuat).
 
 La verificare, URL-urile se compară după cale și query (schema, host-ul, slash-ul final și
@@ -153,8 +157,11 @@ wp eval-file wp-content/plugins/devorbawp/includes/cli/capture-urls.php urls-bef
 Listează, pentru fiecare limbă activă în WPML, pagina ei principală (cum o leagă WPML, și
 `/{lang}/`, pe care WPML o poate redirecționa: verificarea se așteaptă la asta), articolele și
 paginile ei publicate ale tipurilor de conținut publice și categoriile și termenii ei, inclusiv cei
-fără articole (și arhivele lor răspund); apoi articolele publicate ale tipurilor de conținut publice
-pe care WPML nu le traduce (ale unui plugin de chestionare, de exemplu), în limba implicită.
+fără articole (și arhivele lor răspund), arhivele tipurilor ei de conținut care au arhivă (toate în
+limba implicită; în altă limbă, cele cu articole publicate în ea) și arhivele autorilor articolelor
+ei publicate; apoi, în limba implicită, articolele publicate ale tipurilor de conținut publice pe
+care WPML nu le traduce (ale unui plugin de chestionare, de exemplu) și termenii, inclusiv cei fără
+articole, ai taxonomiilor publice pe care WPML nu le traduce.
 Folosește funcțiile de permalink ale WPML, deci sunt adresele pe care le servește WPML, fiecare o
 singură dată (cu și fără bară la final contează ca una). Doar citește baza
 de date. (`wp devorba capture-urls --from-db`, pe un site cu DeVorbaWP activ, nu poate face asta,
@@ -485,6 +492,47 @@ de pe pagina principală lasă pe dinafară o limbă care nu are traducerea prim
 traducerile lipsă”, altfel duce la pagina ei principală, ca la orice pagină netradusă; limba în care
 se citește apare mereu, ca element curent).
 
+### Ajustarea ID-urilor
+
+Setarea WPML **Adjust IDs for multilingual functionality** (`auto_adjust_ids`, pornită implicit)
+face ca un cod de temă care numește un ID fix de articol sau de termen să meargă în fiecare limbă:
+pe `/en/`, `wp_get_recent_posts( array( 'category' => 1 ) )` arată articolele traducerii în engleză
+a categoriei 1. Importul o preia ca **DeVorbaWP → Setări → Avansat → Potrivește linkurile și
+ID-urile la limba curentă** (`adjust_ids`), iar rularea de probă și raportul spun dacă e pornită.
+Un site importat cu un DeVorbaWP mai vechi (de dinainte de această setare) primește valoarea din
+WPML la actualizarea pluginului, cât timp setările WPML sunt încă în baza de date.
+
+Cu ea pornită, pe site (paginile publice și AJAX), un element din altă limbă numit prin ID-ul lui
+dă traducerea lui în limba în care se citește:
+
+- linkurile: `get_permalink()`, `get_term_link()` și linkurile din valorile ACF `url`, `link`,
+  `wysiwyg` și `textarea`;
+- argumentele oricărei interogări în afară de cea principală a paginii (`WP_Query`, `get_posts()`,
+  `wp_get_recent_posts()`, `get_pages()`): ID-urile de termeni din `cat`/`category`,
+  `category__in`, `category__and`, `category__not_in`, `tag_id`, `tag__in`, `tag__and`,
+  `tag__not_in` și din clauzele `tax_query` după `term_id` sau `term_taxonomy_id`; ID-urile de
+  articole din `p`, `page_id`, `post__in`, `post__not_in`, `post_parent`, `post_parent__in`,
+  `post_parent__not_in`;
+- termenii citiți după ID: `get_term()`, `get_category()`, `get_term_by( 'id' )` și termenii din
+  `get_the_terms()` (deci `get_the_category()`, `get_the_tags()`, `the_terms()`) și `get_terms()`
+  (cu argumentele `include`, `exclude`, `exclude_tree`, `child_of` și `parent`);
+- valorile ACF `relationship`, `post_object`, `page_link` și `taxonomy`.
+
+Un ID fără traducere în acea limbă rămâne cum e, la fel un articol a cărui traducere nu e vizibilă
+vizitatorilor (o ciornă). Ce nu acoperă, ca și WPML: articolele citite direct după ID
+(`get_post( 12 )`, `get_the_title( 12 )` arată chiar articolul 12), slug-urile (`category_name`, un
+`tax_query` după slug, de care se ocupă separat compatibilitatea WPML), fișierele media și
+interogarea principală a paginii (o decide adresa). Spre deosebire de WPML, nimic nu se ajustează
+în admin, în API-ul REST, în cron, în WP-CLI sau XML-RPC (codul care salvează trebuie să primească
+ID-urile date), nici într-un formular ACF pe site (`acf_form()`), ale cărui valori se salvează
+înapoi. Oprește setarea dacă o temă așteaptă, în fiecare limbă, exact ID-urile pe care le numește.
+
+O diferență față de ajustarea WPML: `wp_get_post_terms()` și `wp_get_object_terms()` dau termenii
+salvați ai articolului. WordPress (și pluginurile) păstrează în cache ce întorc ele pe articol, nu
+pe limbă (`has_term()`, `in_category()`, termenii unei bucle), așa că un rezultat ajustat ar ajunge
+în caseta de etichete din admin și ar fi salvat pe articol. Folosește `get_the_terms()` (ajustat)
+sau mapează un ID cu `apply_filters( 'wpml_object_id', $term_id, 'category', true )`.
+
 ### Opțiunile ACF și ACFML
 
 ACFML salvează valorile unei pagini de opțiuni ACF pe limbi (`options_en_*`); o limbă fără valori
@@ -521,6 +569,27 @@ raportul spune și asta: WordPress arată engleza până îl instalezi, iar urm�
 doar limbile instalate. Instalează pachetul (Panou → Actualizări sau
 `wp language core install ro_RO`). Ecranele DeVorbaWP urmează imediat limba site-ului (traducerile lor
 vin cu pluginul). Anularea importului pune la loc limba site-ului de dinainte.
+
+### Texte afișate de WPML pe care versiunile anterioare le omiteau
+
+Din 0.9.2 se importă trei feluri de texte WPML; raportul le numără pe fiecare pe linia „Texte”:
+
+- **Textele grupurilor de câmpuri ACF** (ACFML). WPML ține etichetele, instrucțiunile,
+  placeholder-ele, opțiunile, etichetele de buton și de layout traduse ale grupurilor de câmpuri ACF
+  în pachete „ACF Field Group”. Ele se importă în domeniul `acf-field-group-{id}` (le poți edita în
+  **DeVorbaWP → Texte**) și apar traduse pe site: `get_field_object()`, `acf_get_field()` și
+  eticheta valorii unui select (o opțiune „Activ” apare „Active” în engleză). Adminul, inclusiv
+  editorul grupului de câmpuri, păstrează originalele. Un text schimbat în grupul de câmpuri după
+  traducere arată noul original, ca în WPML. Celelalte pachete (Gutenberg, page builder-e) tot nu se
+  importă.
+- **Textele contextului `WordPress`.** WPML ține textele gettext ale domeniului implicit
+  (`_e( 'Statut' )` într-o temă, fără domeniu) în contextul `WordPress`, lângă slug-urile traduse.
+  Ele se importă în domeniul `default`, deci site-ul le arată traducerea ca înainte. Slug-urile
+  (citite de pasul de setări al importului) și etichetele taxonomiilor din acest context rămân pe
+  dinafară.
+- **Traducerile care trebuie actualizate.** Când originalul unui text se schimbă, WPML îi marchează
+  traducerile „needs update” și le arată în continuare (textul din subsolul unei teme, de exemplu).
+  Ele se importă ca traduse: verifică-le în **DeVorbaWP → Texte** când originalul s-a schimbat.
 
 ### Textele pluginurilor și temelor care lipsesc
 
@@ -657,6 +726,19 @@ iar apelurile pe `$sitepress` cu API-ul public, de exemplu
   ```php
   add_filter( 'devorba/compat/term_slugs', '__return_true' );
   ```
+- **Datele într-o limbă comutată.** O temă care afișează o parte din pagină în altă limbă cu
+  `do_action( 'wpml_switch_language', 'en' )` (și revine cu limba paginii sau cu `null`) primește
+  datele (`get_the_date()`, `the_date()`, `date_i18n()`, `wp_date()`) și textele WordPress în acea
+  limbă, ca sub WPML: comutarea schimbă și localizarea WordPress, iar revenirea o restabilește.
+  Pachetul de limbă al acelei localizări trebuie să fie instalat (Panou → Actualizări, sau
+  `wp language core install en_GB`), altfel WordPress afișează engleza. Fiecare comutare la altă
+  localizare reîncarcă fișierele de traducere încărcate (și, cu texte traduse ale grupurilor de
+  câmpuri ACF, câmpurile ACF încărcate), ca sub WPML: comută o dată în jurul unui bloc întreg, nu
+  la fiecare articol dintr-o buclă lungă.
+- **`wpml_permalink`.** `apply_filters( 'wpml_permalink', $url, 'en' )` cu URL-ul unui articol sau
+  termen care are o traducere publicată în engleză dă URL-ul acelei traduceri, ca sub WPML,
+  păstrând ce urmează după element în URL (`page/2/`, `feed/`, `comment-page-2/`); orice alt URL
+  primește doar prefixul limbii.
 
 ## 7. Ce nu se migrează
 

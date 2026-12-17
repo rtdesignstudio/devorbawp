@@ -5,9 +5,12 @@
  * languages are in directories: WPML may answer it with a redirect, which Verify expects), the
  * published posts of the viewable post types (no password, no attachments) and the terms of the
  * viewable taxonomies, empty ones included (their archive answers too), that WPML gives that language
- * (icl_translations). Then the published posts that WPML does not translate (no icl_translations
- * row, e.g. a quiz plugin's post type), in the default language. A URL is listed once: with and
- * without its trailing slash count as the same. Read-only.
+ * (icl_translations), the archives of the post types that have one (every such type in the default
+ * language; in another, the types with published posts in it) and the author archives of the authors
+ * of its published posts (0.9.2). Then, in the default language, the published posts and the terms
+ * (empty ones too) that WPML does not translate (no icl_translations row, e.g. a quiz plugin's post
+ * type or a plugin's taxonomy). A URL is listed once: with and without its trailing slash count as
+ * the same. Read-only.
  *
  * Meant for the copy where WPML still runs: the URLs come from WPML's own functions (the language
  * is switched with wpml_switch_language, each link goes through the wpml_permalink filter), so they
@@ -48,8 +51,10 @@ class DbUrls {
 	/**
 	 * The URLs, unique, at most $max.
 	 *
-	 * @param callable|null $link fn( string $kind, int $id, string $lang, string $taxonomy ): string,
-	 *                            $kind home (id 0), post or term (term_id); null: WPML's links.
+	 * @param callable|null $link fn( string $kind, int $id, string $lang, string $name ): string,
+	 *                            $kind home (id 0), post, term (term_id, $name = taxonomy),
+	 *                            archive (id 0, $name = post type) or author (user ID); null:
+	 *                            WPML's links.
 	 * @return string[]
 	 */
 	public static function build( ?callable $link = null, int $max = Verify::MAX_CAPTURE ): array {
@@ -74,23 +79,49 @@ class DbUrls {
 		}
 		$types      = self::post_types();
 		$taxonomies = self::taxonomies();
+		$archives   = self::archive_types( $types );
 		$default    = $source->default_language();
 		try {
 			foreach ( $source->active_languages() as $lang ) {
 				do_action( 'wpml_switch_language', $lang );
 				$add( $link( 'home', 0, $lang, '' ) );
 				$add( self::language_home( $source, $lang, $default ) );
+				// Post types with published posts in this language, and the authors of its posts.
+				$with_posts = array();
+				$authors    = array();
 				foreach ( self::posts( $source, $lang, $types ) as $id ) {
 					if ( count( $urls ) >= $max ) {
 						break 2;
 					}
 					$add( $link( 'post', $id, $lang, '' ) );
+					$post = get_post( $id );
+					if ( $post instanceof \WP_Post ) {
+						$with_posts[ $post->post_type ] = true;
+						if ( 'post' === $post->post_type && (int) $post->post_author > 0 ) {
+							$authors[ (int) $post->post_author ] = true;
+						}
+					}
 				}
 				foreach ( self::terms( $source, $lang, $taxonomies ) as $term ) {
 					if ( count( $urls ) >= $max ) {
 						break 2;
 					}
 					$add( $link( 'term', (int) $term['term_id'], $lang, (string) $term['taxonomy'] ) );
+				}
+				foreach ( $archives as $type ) {
+					if ( count( $urls ) >= $max ) {
+						break 2;
+					}
+					// Every archive in the default language (types WPML does not translate included).
+					if ( $lang === $default || isset( $with_posts[ $type ] ) ) {
+						$add( $link( 'archive', 0, $lang, $type ) );
+					}
+				}
+				foreach ( array_keys( $authors ) as $author ) {
+					if ( count( $urls ) >= $max ) {
+						break 2;
+					}
+					$add( $link( 'author', $author, $lang, '' ) );
 				}
 			}
 			if ( '' !== $default && count( $urls ) < $max ) {
@@ -100,6 +131,12 @@ class DbUrls {
 						break;
 					}
 					$add( $link( 'post', $id, $default, '' ) );
+				}
+				foreach ( self::untranslated_terms( $source, $taxonomies ) as $term ) {
+					if ( count( $urls ) >= $max ) {
+						break;
+					}
+					$add( $link( 'term', (int) $term['term_id'], $default, (string) $term['taxonomy'] ) );
 				}
 			}
 		} finally {
@@ -136,17 +173,41 @@ class DbUrls {
 	 * A URL as WPML serves it: the link of the element (or the home) through wpml_permalink.
 	 */
 	public static function wpml_link( string $kind, int $id, string $lang, string $taxonomy = '' ): string {
+		$full = true;
 		if ( 'home' === $kind ) {
 			$url = home_url( '/' );
 		} elseif ( 'post' === $kind ) {
 			$url = get_permalink( $id );
+		} elseif ( 'archive' === $kind || 'author' === $kind ) {
+			// Built in the switched language (WPML translates the archive slug): only its
+			// language part goes through wpml_permalink, there is no element to resolve.
+			$url  = 'archive' === $kind ? get_post_type_archive_link( $taxonomy ) : get_author_posts_url( $id );
+			$full = false;
 		} else {
 			$url = get_term_link( $id, $taxonomy );
 		}
 		if ( ! is_string( $url ) || '' === $url ) {
 			return '';
 		}
-		return (string) apply_filters( 'wpml_permalink', $url, $lang, true );
+		return (string) apply_filters( 'wpml_permalink', $url, $lang, $full );
+	}
+
+	/**
+	 * Post types with an archive (has_archive), among $types ('post' has none: its archive is the
+	 * posts page, a page).
+	 *
+	 * @param string[] $types
+	 * @return string[]
+	 */
+	private static function archive_types( array $types ): array {
+		$out = array();
+		foreach ( $types as $type ) {
+			$object = get_post_type_object( $type );
+			if ( $object instanceof \WP_Post_Type && ! empty( $object->has_archive ) && 'post' !== $type ) {
+				$out[] = $type;
+			}
+		}
+		return $out;
 	}
 
 	/**
@@ -257,6 +318,38 @@ class DbUrls {
 					yield $id;
 				}
 			} while ( count( $ids ) === self::CHUNK );
+		}
+	}
+
+	/**
+	 * Terms of the viewable taxonomies that have no icl_translations row (the taxonomies WPML does
+	 * not translate), empty ones included: [ term_id, taxonomy ] rows, by taxonomy and
+	 * term_taxonomy_id, in chunks. Only literal strings are compared with the WPML table (see posts()).
+	 *
+	 * @param string[] $taxonomies
+	 * @return \Generator<array>
+	 */
+	private static function untranslated_terms( Source $source, array $taxonomies ): \Generator {
+		global $wpdb;
+		foreach ( $taxonomies as $taxonomy ) {
+			$after = 0;
+			do {
+				$rows = (array) $wpdb->get_results(
+					$wpdb->prepare(
+						"SELECT tt.term_taxonomy_id, tt.term_id, tt.taxonomy FROM {$wpdb->term_taxonomy} tt WHERE tt.taxonomy = %s AND tt.term_taxonomy_id > %d"
+						. ' AND NOT EXISTS ( SELECT 1 FROM ' . $source->table( 'translations' ) . ' t WHERE t.element_id = tt.term_taxonomy_id AND t.element_type = %s ) ORDER BY tt.term_taxonomy_id LIMIT %d',
+						$taxonomy,
+						$after,
+						'tax_' . $taxonomy,
+						self::CHUNK
+					),
+					ARRAY_A
+				);
+				foreach ( $rows as $row ) {
+					$after = (int) $row['term_taxonomy_id'];
+					yield $row;
+				}
+			} while ( count( $rows ) === self::CHUNK );
 		}
 	}
 

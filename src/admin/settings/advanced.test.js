@@ -69,10 +69,10 @@ describe( 'Advanced section', () => {
 		mockApi();
 		await renderSettings( 'advanced' );
 		const adjust = screen.getByRole( 'checkbox', {
-			name: 'Adjust links to the current language',
+			name: 'Adjust links and IDs to the current language',
 		} );
 		expect( adjust ).toHaveAccessibleDescription(
-			/links that themes and plugins build to a page in another language/
+			/a page, post or term of another language that themes and plugins name by its ID/
 		);
 		fireEvent.click( adjust );
 		fireEvent.click(

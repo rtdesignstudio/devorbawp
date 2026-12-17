@@ -322,13 +322,11 @@ class Front {
 	}
 
 	private static function term_url( int $tt_id, string $taxonomy ): ?string {
-		$term = get_term_by( 'term_taxonomy_id', $tt_id, $taxonomy );
-		if ( ! $term instanceof \WP_Term ) {
-			return null;
-		}
+		// This very term and its URL, in its own language: not adjusted to the current one.
 		$url = Links::without_adjust(
-			static function () use ( $term ) {
-				return get_term_link( $term );
+			static function () use ( $tt_id, $taxonomy ) {
+				$term = get_term_by( 'term_taxonomy_id', $tt_id, $taxonomy );
+				return $term instanceof \WP_Term ? get_term_link( $term ) : null;
 			}
 		);
 		return is_string( $url ) && '' !== $url ? $url : null;

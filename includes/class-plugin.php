@@ -98,8 +98,9 @@ class Plugin {
 
 	/**
 	 * Defaults that changed: stored settings written before the change and missing the key keep
-	 * the old default (media_duplicate was 1 before 0.5.1). A new install has no stored settings
-	 * and gets the new defaults; a value the user chose is never touched.
+	 * the old default (media_duplicate was 1 before 0.5.1), or take what the WPML import would
+	 * have set (adjust_ids). A new install has no stored settings and gets the new defaults; a
+	 * value the user chose is never touched.
 	 */
 	public static function keep_previous_defaults(): void {
 		$stored = get_option( Core\Settings::OPTION, null );
@@ -119,6 +120,16 @@ class Plugin {
 			$changed                        = true;
 			if ( $off ) {
 				update_option( self::OPTIONS_FALLBACK_NOTICE, 1, false );
+			}
+		}
+		// Adjust IDs (adjust_ids, 0.6.0): settings stored before it existed never got WPML's
+		// value, the import being done. A site migrated from WPML whose WPML settings are still in
+		// the database takes WPML's auto_adjust_ids, as the import would have; otherwise the default.
+		if ( ! array_key_exists( 'adjust_ids', $stored ) && false !== get_option( Import\Checks::MIGRATED_OPTION, false ) ) {
+			$adjust = ( new Import\Source() )->auto_adjust_ids();
+			if ( null !== $adjust ) {
+				$stored['adjust_ids'] = $adjust;
+				$changed              = true;
 			}
 		}
 		if ( $changed ) {
@@ -295,6 +306,7 @@ class Plugin {
 		// After Options::init() and Widgets::init(): registration needs the declared options.
 		self::maybe_upgrade();
 		Core\Links::init();
+		Core\AdjustIds::init();
 		Core\Query::init();
 		Core\Slugs::init();
 		Core\Front::init();

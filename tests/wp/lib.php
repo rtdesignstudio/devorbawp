@@ -81,6 +81,8 @@ function devorba_test_go( string $url ): void {
 	$wp_query     = $wp_the_query;
 	$wp->query_vars = array();
 	$wp->matched_rule = $wp->matched_query = null;
+	// A new request: the `wp` action has not fired yet (AdjustIds and the cart read it).
+	unset( $GLOBALS['wp_actions']['wp'] );
 	$wp->main();
 }
 

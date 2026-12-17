@@ -42,7 +42,8 @@
  *
  * capture() reads the URLs of a site from its sitemap over HTTP (WordPress core wp-sitemap.xml,
  * or the sitemap_index.xml of Yoast SEO and Rank Math, or sitemap.xml), following sitemap
- * indexes and redirects on the same host only, with a limit on URLs, sitemaps, hops and time.
+ * indexes and redirects on the same host only, with a limit on URLs, sitemaps, hops and time; with
+ * the languages in directories, their own sitemap indexes too (/{lang}/sitemap_index.xml, 0.9.2).
  *
  * @package DeVorba
  */
@@ -1109,7 +1110,10 @@ class Verify {
 	 * @param string $base Site URL (its sitemap is looked up under its path, then at the root of its host).
 	 * @param array  $opts max (URLs, default 10000), deadline (microtime, 0 = none), sslverify
 	 *                     (default true), filter (apply devorba/import/verify_request_args: for
-	 *                     the site's own sitemap only).
+	 *                     the site's own sitemap only), languages (codes of the languages in
+	 *                     directories: their own sitemap index, /{lang}/sitemap_index.xml and
+	 *                     /{lang}/ + the file name of the sitemap found, as Yoast SEO serves under
+	 *                     WPML, is read too and merged; one that does not answer is skipped).
 	 * @return array urls (unique, in sitemap order), complete (false when a limit was hit, a
 	 *               sitemap failed or none was found), sitemap (the URL found, '' when none),
 	 *               indexes_only (true when every sitemap read was a sitemap index: a broken
@@ -1162,16 +1166,45 @@ class Verify {
 		$urls     = array();
 		$complete = true;
 		$urlsets  = 0;
-		while ( $queue ) {
-			list( $url, $body ) = array_shift( $queue );
+		// The sitemap indexes of the languages in directories, read once the site's own is done
+		// (outside the MAX_SITEMAPS budget of the site's own index: two per language at most;
+		// one the site's index listed already is not read again).
+		$later = array();
+		$root  = substr( $result['sitemap'], 0, strrpos( $result['sitemap'], '/' ) );
+		$file  = substr( $result['sitemap'], strlen( $root ) );
+		foreach ( isset( $opts['languages'] ) && is_array( $opts['languages'] ) ? $opts['languages'] : array() as $lang ) {
+			if ( ! is_string( $lang ) || ! preg_match( '/^[a-z0-9_-]+$/i', $lang ) ) {
+				continue;
+			}
+			foreach ( array_unique( array( '/sitemap_index.xml', $file ) ) as $name ) {
+				$loc           = $root . '/' . $lang . $name;
+				$later[ $loc ] = array( $loc, null, true );
+			}
+		}
+		while ( $queue || $later ) {
+			if ( ! $queue ) {
+				$queue = array_values( array_diff_key( $later, $seen ) );
+				$later = array();
+				foreach ( $queue as $entry ) {
+					$seen[ $entry[0] ] = true;
+				}
+				if ( ! $queue ) {
+					break;
+				}
+			}
+			$entry    = array_shift( $queue );
+			$url      = $entry[0];
+			$body     = $entry[1];
+			$optional = ! empty( $entry[2] );
 			if ( null === $body ) {
 				if ( $deadline > 0 && microtime( true ) >= $deadline ) {
 					$complete = false;
 					break;
 				}
 				$body = self::fetch( $url, $host, $args, $deadline );
-				if ( null === $body ) {
-					$complete = false;
+				if ( null === $body || ( $optional && ! preg_match( '/<(urlset|sitemapindex)\b/i', $body ) ) ) {
+					// A language without its own sitemap index is not a failure.
+					$complete = $complete && $optional;
 					continue;
 				}
 			}
@@ -1313,6 +1346,18 @@ class Verify {
 			$s = $steps['strings'];
 			/* translators: 1: strings, 2: translations. */
 			$lines[] = sprintf( __( 'Strings: %1$d strings, %2$d translations.', 'devorba' ), (int) ( $s['strings'] ?? 0 ), (int) ( $s['translations'] ?? 0 ) );
+			if ( ! empty( $s['needs_update'] ) ) {
+				/* translators: %d: number of string translations. */
+				$lines[] = '  ' . sprintf( __( 'Translations marked "needs update" in WPML, imported as translated (WPML shows them): %d', 'devorba' ), (int) $s['needs_update'] );
+			}
+			if ( ! empty( $s['acf_labels'] ) ) {
+				/* translators: %d: number of strings. */
+				$lines[] = '  ' . sprintf( __( 'ACF field group texts (labels, choices, instructions): %d', 'devorba' ), (int) $s['acf_labels'] );
+			}
+			if ( ! empty( $s['core_gettext'] ) ) {
+				/* translators: %d: number of strings. */
+				$lines[] = '  ' . sprintf( __( 'Texts of the WordPress context (default text domain): %d', 'devorba' ), (int) $s['core_gettext'] );
+			}
 			foreach ( (array) ( $s['skipped'] ?? array() ) as $reason => $n ) {
 				$lines[] = '  ' . sprintf( '%s: %d', $reason, (int) $n );
 			}

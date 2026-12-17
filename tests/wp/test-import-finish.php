@@ -779,11 +779,18 @@ function test_capture_urls_from_the_database() {
 		unregister_post_type( 'devorba_quiz' );
 		unregister_post_type( 'devorba_hidden' );
 	}
-	// Posts the test database had before this test (no icl_translations rows) are left out here.
+	// Posts and terms the test database had before this test (no icl_translations rows) are left out
+	// here, and so are the archives (test_capture_urls_from_the_database_lists_archives_and_untranslated_terms).
 	$urls = array_values(
 		array_filter(
 			$urls,
-			static function ( string $url ) use ( $page_ro ): bool {
+			static function ( string $url ) use ( $page_ro, $term, $empty ): bool {
+				if ( preg_match( '#/(archive|author)-#', $url ) ) {
+					return false;
+				}
+				if ( preg_match( '#/term-(\d+)-#', $url, $m ) ) {
+					return in_array( (int) $m[1], array( (int) $term['term_id'], (int) $empty['term_id'] ), true );
+				}
 				return ! preg_match( '#/post-(\d+)/$#', $url, $m ) || (int) $m[1] >= $page_ro;
 			}
 		)
@@ -2065,4 +2072,142 @@ function test_compare_list_status_needs_whitespace() {
 	);
 	devorba_assert_eq( array_keys( (array) get_option( Verify::COMPARE_REDIRECTS, array() ) ), array( '/d', '/e' ), 'only "url 301" and "url<tab>302" are marked as redirected by WPML' );
 	Verify::cleanup();
+}
+
+/**
+ * 0.9.2: under WPML, Yoast SEO serves a sitemap index per language in a directory
+ * (/{lang}/sitemap_index.xml), and the root one lists only the default language. capture-urls reads
+ * those of the languages in directories too and merges them; a language without one is no failure.
+ */
+function test_capture_urls_reads_the_sitemap_index_of_each_language() {
+	$seen  = array();
+	$index = static function ( string $prefix ): string {
+		return '<sitemapindex><sitemap><loc>https://src.example' . $prefix . '/post-sitemap.xml</loc></sitemap></sitemapindex>';
+	};
+	$http  = devorba_impf_http(
+		$seen,
+		static function ( string $url ) use ( $index ) {
+			switch ( $url ) {
+				case 'https://src.example/sitemap_index.xml':
+					return array( 200, $index( '' ) );
+				case 'https://src.example/post-sitemap.xml':
+					return array( 200, '<urlset><url><loc>https://src.example/a/</loc></url></urlset>' );
+				case 'https://src.example/en/sitemap_index.xml':
+					return array( 200, $index( '/en' ) );
+				case 'https://src.example/en/post-sitemap.xml':
+					return array( 200, '<urlset><url><loc>https://src.example/en/a/</loc></url><url><loc>https://src.example/a/</loc></url></urlset>' );
+				case 'https://src.example/ru/sitemap_index.xml':
+					// A page that is not a sitemap (a theme's 404 page answered 200).
+					return array( 200, '<html>Not found</html>' );
+			}
+			return 404;
+		}
+	);
+	try {
+		$r     = Verify::capture( 'https://src.example', array( 'languages' => array( 'en', 'ru', '../x' ) ) );
+		$plain = Verify::capture( 'https://src.example' );
+		Seed::site( array( 'ro', 'en', 'ru' ) );
+		$file = wp_tempnam( 'devorba-capture' );
+		$cli  = ( new ImportCommand() )->run_capture( array( 'file' => $file, 'from' => 'https://src.example' ) );
+		$list = file( $file, FILE_IGNORE_NEW_LINES );
+		unlink( $file );
+	} finally {
+		remove_filter( 'pre_http_request', $http, 10 );
+	}
+	devorba_assert_eq( $r['urls'], array( 'https://src.example/a/', 'https://src.example/en/a/' ), 'the URLs of the language sitemap indexes are merged, once each' );
+	devorba_assert( $r['complete'], 'a language without its own sitemap index is not a failure' );
+	devorba_assert( ! in_array( 'https://src.example/../x/sitemap_index.xml', array_column( $seen, 0 ), true ), 'only language codes are tried' );
+	devorba_assert_eq( $plain['urls'], array( 'https://src.example/a/' ), 'setup: without languages, only the root index' );
+	devorba_assert_eq( array( $cli['exit'], array_slice( $list, 1 ) ), array( 0, array( 'https://src.example/a/', 'https://src.example/en/a/' ) ), 'the command reads the sitemap index of the languages in directories' );
+}
+
+/**
+ * The sitemap indexes of the languages do not use up the sitemap budget of the site's own index:
+ * a root index listing MAX_SITEMAPS - 1 sitemaps is read whole.
+ */
+function test_capture_urls_language_indexes_outside_the_root_budget() {
+	$seen = array();
+	$n    = Verify::MAX_SITEMAPS - 1;
+	$http = devorba_impf_http(
+		$seen,
+		static function ( string $url ) use ( $n ) {
+			if ( 'https://src.example/sitemap_index.xml' === $url ) {
+				$body = '<sitemapindex>';
+				for ( $i = 1; $i <= $n; $i++ ) {
+					$body .= '<sitemap><loc>https://src.example/s-' . $i . '.xml</loc></sitemap>';
+				}
+				return array( 200, $body . '</sitemapindex>' );
+			}
+			if ( preg_match( '#^https://src\.example/s-(\d+)\.xml$#', $url, $m ) ) {
+				return array( 200, '<urlset><url><loc>https://src.example/p-' . $m[1] . '/</loc></url></urlset>' );
+			}
+			if ( 'https://src.example/en/sitemap_index.xml' === $url ) {
+				return array( 200, '<urlset><url><loc>https://src.example/en/a/</loc></url></urlset>' );
+			}
+			return 404;
+		}
+	);
+	try {
+		$r = Verify::capture( 'https://src.example', array( 'languages' => array( 'en', 'ru' ) ) );
+	} finally {
+		remove_filter( 'pre_http_request', $http, 10 );
+	}
+	devorba_assert( $r['complete'], 'complete: every sitemap of the root index was read' );
+	devorba_assert_eq( count( $r['urls'] ), $n + 1, 'the URLs of every root sitemap and of the en index' );
+}
+
+/**
+ * 0.9.2: from-db also lists the post type archives (has_archive) of each language (the default one:
+ * every such type; another: the types with published posts in it), the author archives of the
+ * authors with published posts in each language, and the terms (empty ones too) of the public
+ * taxonomies WPML does not translate, in the default language.
+ */
+function test_capture_urls_from_the_database_lists_archives_and_untranslated_terms() {
+	Seed::site( array( 'ro', 'en', 'ru' ) );
+	register_post_type( 'devorba_event', array( 'public' => true, 'has_archive' => 'evenimente' ) );
+	register_post_type( 'devorba_note', array( 'public' => true, 'has_archive' => true ) );
+	register_taxonomy( 'devorba_place', 'post', array( 'public' => true ) );
+	register_taxonomy( 'devorba_secret', 'post', array( 'public' => false ) );
+	try {
+		$ana     = wp_insert_user( array( 'user_login' => 'devorba_ana', 'user_pass' => wp_generate_password(), 'user_email' => 'ana@example.test' ) );
+		$ion     = wp_insert_user( array( 'user_login' => 'devorba_ion', 'user_pass' => wp_generate_password(), 'user_email' => 'ion@example.test' ) );
+		$nobody  = wp_insert_user( array( 'user_login' => 'devorba_nobody', 'user_pass' => wp_generate_password(), 'user_email' => 'nobody@example.test' ) );
+		$post_ro = (int) wp_insert_post( array( 'post_title' => 'A ro', 'post_status' => 'publish', 'post_author' => $ana ) );
+		$post_en = (int) wp_insert_post( array( 'post_title' => 'A en', 'post_status' => 'publish', 'post_author' => $ion ) );
+		$draft   = (int) wp_insert_post( array( 'post_title' => 'A draft', 'post_status' => 'draft', 'post_author' => $nobody ) );
+		$page_ru = (int) wp_insert_post( array( 'post_type' => 'page', 'post_title' => 'P ru', 'post_status' => 'publish', 'post_author' => $nobody ) );
+		$event   = (int) wp_insert_post( array( 'post_type' => 'devorba_event', 'post_title' => 'E en', 'post_status' => 'publish' ) );
+		$place   = wp_insert_term( 'Chisinau', 'devorba_place' );
+		$secret  = wp_insert_term( 'Secret', 'devorba_secret' );
+		Seed::group( 'post_post', array( 'ro' => $post_ro, 'en' => $post_en ) );
+		Seed::group( 'post_post', array( 'ru' => $draft ) );
+		Seed::group( 'post_page', array( 'ru' => $page_ru ) );
+		Seed::group( 'post_devorba_event', array( 'en' => $event ) );
+
+		$urls = \DeVorba\Import\DbUrls::build(
+			static function ( string $kind, int $id, string $lang, string $name = '' ): string {
+				return 'https://src.example/' . $lang . '/' . $kind . '-' . ( 'archive' === $kind ? $name : $id . ( '' === $name ? '' : '-' . $name ) ) . '/';
+			}
+		);
+	} finally {
+		unregister_post_type( 'devorba_event' );
+		unregister_post_type( 'devorba_note' );
+		unregister_taxonomy( 'devorba_place' );
+		unregister_taxonomy( 'devorba_secret' );
+	}
+	$of = static function ( string $pattern ) use ( $urls ): array {
+		return array_values( preg_grep( $pattern, $urls ) );
+	};
+	devorba_assert_eq(
+		$of( '#/archive-devorba_#' ),
+		array( 'https://src.example/ro/archive-devorba_event/', 'https://src.example/ro/archive-devorba_note/', 'https://src.example/en/archive-devorba_event/' ),
+		'post type archives: every one in the default language, those with posts in the other languages'
+	);
+	devorba_assert_eq(
+		$of( '#/author-#' ),
+		array( 'https://src.example/ro/author-' . $ana . '/', 'https://src.example/en/author-' . $ion . '/' ),
+		'author archives of the authors with published posts, in their language (no draft or page author)'
+	);
+	devorba_assert_eq( $of( '#-devorba_(place|secret)/$#' ), array( 'https://src.example/ro/term-' . $place['term_id'] . '-devorba_place/' ), 'the terms of a public taxonomy WPML does not translate, in the default language' );
+	devorba_assert( ! in_array( 'https://src.example/ro/term-' . $secret['term_id'] . '-devorba_secret/', $urls, true ), 'never a private taxonomy' );
 }

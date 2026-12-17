@@ -11,12 +11,15 @@
 
 namespace DeVorba\Cli;
 
+use DeVorba\Core\Links;
+use DeVorba\Core\Settings;
 use DeVorba\Import\Analysis;
 use DeVorba\Import\Checks;
 use DeVorba\Import\Cleanup;
 use DeVorba\Import\DbUrls;
 use DeVorba\Import\Engine;
 use DeVorba\Import\ImportError;
+use DeVorba\Import\Source;
 use DeVorba\Import\Verify;
 
 defined( 'ABSPATH' ) || exit;
@@ -290,7 +293,9 @@ class ImportCommand {
 	 *
 	 * Reads wp-sitemap.xml (WordPress), sitemap_index.xml (Yoast SEO, Rank
 	 * Math) or sitemap.xml over HTTP and follows sitemap indexes on the same
-	 * host. Run it before the migration, for example against the live site,
+	 * host. The sitemap index of each language in a directory
+	 * (/{lang}/sitemap_index.xml, which Yoast SEO serves under WPML) is read
+	 * too and merged. Run it before the migration, for example against the live site,
 	 * and give the file to `import-wpml --compare-urls` after. It works from
 	 * any site where DeVorbaWP is active (such as a development copy) with
 	 * --from set to the site. On a site where WPML is still active, DeVorbaWP
@@ -374,7 +379,13 @@ class ImportCommand {
 			return self::capture_from_db( $file, $max, $out );
 		}
 		$from = isset( $a['from'] ) && '' !== (string) $a['from'] ? esc_url_raw( (string) $a['from'] ) : (string) get_option( 'home' );
-		$r    = Verify::capture( $from, array( 'max' => $max ) );
+		$r    = Verify::capture(
+			$from,
+			array(
+				'max'       => $max,
+				'languages' => self::capture_languages(),
+			)
+		);
 		if ( '' === $r['sitemap'] ) {
 			/* translators: %s: site URL. */
 			$out['message'] = sprintf( __( 'No sitemap found at %s (tried wp-sitemap.xml, sitemap_index.xml and sitemap.xml).', 'devorba' ), $from ) . ' ' . self::from_db_hint();
@@ -403,6 +414,20 @@ class ImportCommand {
 		/* translators: 1: number of URLs, 2: sitemap URL, 3: file path. */
 		$out['message'] = sprintf( __( 'Wrote %1$d URLs from %2$s to %3$s.', 'devorba' ), $out['count'], $r['sitemap'], $file );
 		return $out;
+	}
+
+	/**
+	 * The languages whose own sitemap index capture-urls reads too (those in URL directories): from
+	 * DeVorbaWP's settings when it runs here in directory mode, else from WPML's settings (the
+	 * capture-urls script on the copy where WPML runs).
+	 *
+	 * @return string[]
+	 */
+	private static function capture_languages(): array {
+		if ( function_exists( 'devorba_active_languages' ) && ! DbUrls::source_running() && Links::directory_mode() ) {
+			return Links::prefixed_languages( Settings::get() );
+		}
+		return ( new Source() )->directory_languages();
 	}
 
 	/**
@@ -719,6 +744,15 @@ class ImportCommand {
 		$add( __( 'Languages', 'devorba' ), __( 'hidden (stay hidden for visitors)', 'devorba' ), $hidden ? implode( ', ', $hidden ) : '-' );
 		$planned = isset( $a['settings'] ) && is_array( $a['settings'] ) ? $a['settings'] : array();
 		$section = __( 'Settings the import sets', 'devorba' );
+		if ( isset( $planned['adjust_ids'] ) && is_scalar( $planned['adjust_ids'] ) ) {
+			$add(
+				$section,
+				__( 'Adjust IDs', 'devorba' ),
+				empty( $planned['adjust_ids'] )
+					? __( 'off, as with WPML', 'devorba' )
+					: __( 'on, as with WPML: links, query arguments, terms and ACF relationship values of another language give their translation', 'devorba' )
+			);
+		}
 		if ( isset( $planned['untranslated'] ) && 'redirect' === $planned['untranslated'] ) {
 			$add( $section, __( 'Content that is not translated', 'devorba' ), __( 'redirect (301) to the default language, as with WPML', 'devorba' ) );
 		}

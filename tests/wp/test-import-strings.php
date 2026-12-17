@@ -135,11 +135,12 @@ function test_packages_and_wordpress_context_skipped() {
 	Seed::string( 'ok', 'ok', 'Ok', array( 'en' => 'Ok EN' ) );
 	$state = devorba_imps_run();
 	$rows  = devorba_imps_rows();
-	devorba_assert_eq( array_keys( $rows ), array( 'long|' . str_repeat( 'é', 190 ) . '|c', 'ok||ok' ), 'only the plain string and the one that fits are imported' );
+	// 0.9.2: the ACF field group strings (ACFML) are imported too.
+	devorba_assert_eq( array_keys( $rows ), array( 'acf-field-group-12||label', 'acf-field-group-12||label2', 'long|' . str_repeat( 'é', 190 ) . '|c', 'ok||ok' ), 'only the plain strings, the ACF field group ones and the one that fits are imported' );
 	$skipped = $state['report']['strings']['skipped'];
 	devorba_assert_eq(
 		array( $skipped['wordpress'] ?? 0, $skipped['acf_field_group'] ?? 0, $skipped['gutenberg'] ?? 0, $skipped['package'] ?? 0, $skipped['too_long'] ?? 0 ),
-		array( 1, 2, 1, 1, 2 ),
+		array( 1, 0, 1, 1, 2 ),
 		'skips reported by reason'
 	);
 }
@@ -681,4 +682,71 @@ function test_code_scan_skips_only_an_unreadable_folder() {
 			}
 		}
 	);
+}
+
+/**
+ * 0.9.2: WPML keeps the gettext strings of the default text domain (`__( 'Statut' )` with no
+ * domain in a theme) in the context "WordPress", named md5 of the text. They were skipped with
+ * the slugs; they are imported into the default domain, so the front shows them. The slugs (the
+ * settings step reads them) and the taxonomy labels stay skipped.
+ */
+function test_wordpress_context_gettext_strings_imported() {
+	devorba_imps_site();
+	Seed::string( 'WordPress', md5( 'Statut' ), 'Statut', array( 'en' => 'Status' ) );
+	Seed::string( 'WordPress', md5( 'Post' ), 'Post', array( 'en' => 'Verb EN' ), array( 'gettext_context' => 'verb' ) );
+	Seed::string( 'WordPress', 'URL slug: product', 'produs', array( 'en' => 'product' ) );
+	Seed::string( 'WordPress', 'URL category tax slug', 'categorie', array( 'en' => 'category' ) );
+	Seed::string( 'WordPress', 'taxonomy singular name: Regiune', 'Regiune', array( 'en' => 'Region' ) );
+	$state = devorba_imps_run();
+	$rows  = devorba_imps_rows();
+	devorba_assert_eq( array_keys( $rows ), array( 'default||' . md5( 'Statut' ), 'default|verb|' . md5( 'Post' ) ), 'the gettext strings of the context WordPress land in the default domain' );
+	devorba_assert_eq( $rows[ 'default||' . md5( 'Statut' ) ]['en'], 'Status', 'with their translation' );
+	devorba_assert_eq( $state['report']['strings']['skipped']['wordpress'] ?? 0, 3, 'slugs and taxonomy labels still skipped' );
+	devorba_assert_eq( $state['report']['strings']['core_gettext'] ?? null, 2, 'the report counts them' );
+	devorba_assert( false !== strpos( Verify::build_report( $state )['text'], 'Texts of the WordPress context (default text domain): 2' ), 'the report text says so' );
+	$verify = devorba_imps_counts( $state );
+	devorba_assert( $verify['strings']['ok'], 'the verification counts them (expected ' . $verify['strings']['expected'] . ', imported ' . $verify['strings']['imported'] . ')' );
+
+	devorba_gt_front_after_import( '/en/' );
+	devorba_assert_eq( __( 'Statut' ), 'Status', 'the front shows the translation' );
+	devorba_assert_eq( _x( 'Post', 'verb' ), 'Verb EN', 'with its gettext context' );
+}
+
+/**
+ * 0.9.2: WPML still shows a string translation whose status is 3 ("needs update": the original
+ * changed since). Imported as translated; the report counts them.
+ */
+function test_needs_update_translations_imported() {
+	devorba_imps_site();
+	Seed::string( 'admin_texts_theme_mods_x', '[theme_mods_x]copyright', '© Fundația', array( 'en' => array( '© Foundation', 3 ), 'ru' => array( '© Фонд', 10 ) ) );
+	Seed::string( 'd', 'only-old', 'Vechi', array( 'en' => array( 'Old', 3 ) ) );
+	Seed::string( 'd', 'waiting', 'Asteapta', array( 'en' => array( 'Waiting', 1 ) ) );
+	Seed::string( 'd', 'progress', 'Lucru', array( 'en' => array( 'Work', 2 ) ) );
+	$state = devorba_imps_run();
+	$rows  = devorba_imps_rows();
+	devorba_assert_eq( array_keys( $rows ), array( 'admin_texts_theme_mods_x||[theme_mods_x]copyright', 'd||only-old' ), 'strings whose only translation needs an update are imported; other statuses are not' );
+	devorba_assert_eq( array( $rows['admin_texts_theme_mods_x||[theme_mods_x]copyright']['en'], $rows['admin_texts_theme_mods_x||[theme_mods_x]copyright']['ru'], $rows['d||only-old']['en'] ), array( '© Foundation', '© Фонд', 'Old' ), 'status 3 imported as translated' );
+	devorba_assert_eq( array( $state['report']['strings']['translations'], $state['report']['strings']['needs_update'] ?? null ), array( 3, 2 ), 'the report counts them' );
+	$verify = devorba_imps_counts( $state );
+	devorba_assert( $verify['strings']['ok'], 'the verification expects them' );
+	devorba_assert( false !== strpos( Verify::build_report( $state )['text'], 'imported as translated (WPML shows them): 2' ), 'the report text says so' );
+	$analysis = Analysis::run();
+	devorba_assert_eq( $analysis['strings']['d'] ?? 0, 1, 'the analysis counts them as importable' );
+}
+
+/**
+ * The front end after an import: translations apply to the request at $path.
+ */
+function devorba_gt_front_after_import( string $path ): void {
+	\DeVorba\Strings\Gettext::reset();
+	devorba_test_request( $path );
+}
+
+/**
+ * The verification's counts (Verify::counts) for a finished strings step.
+ */
+function devorba_imps_counts( array $state ): array {
+	$m = new \ReflectionMethod( Verify::class, 'counts' );
+	$m->setAccessible( true );
+	return $m->invoke( null, $state );
 }

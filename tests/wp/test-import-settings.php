@@ -477,7 +477,7 @@ function test_analysis_lists_the_settings_the_import_sets() {
 	update_option( 'WPLANG', '' );
 	devorba_is_acfml_option( 'phone', 'field_is_phone', array( 'ro' => '+40 1', 'ru' => '+7 1' ) );
 	$a = \DeVorba\Import\Analysis::run();
-	devorba_assert_eq( $a['settings'] ?? null, array( 'untranslated' => 'redirect', 'acf_options_fallback_off' => 1, 'acf_options_per_language' => 1, 'site_locale' => 'ro_RO', 'site_locale_installed' => in_array( 'ro_RO', get_available_languages(), true ) ), 'the analysis has them' );
+	devorba_assert_eq( $a['settings'] ?? null, array( 'adjust_ids' => null, 'untranslated' => 'redirect', 'acf_options_fallback_off' => 1, 'acf_options_per_language' => 1, 'site_locale' => 'ro_RO', 'site_locale_installed' => in_array( 'ro_RO', get_available_languages(), true ) ), 'the analysis has them' );
 	$rows = array();
 	foreach ( \DeVorba\Cli\ImportCommand::analysis_rows( $a ) as $r ) {
 		if ( 'Settings the import sets' === $r['section'] ) {

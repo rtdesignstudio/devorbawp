@@ -22,6 +22,18 @@ class Source {
 	const STATUS_COMPLETE = 10;
 
 	/**
+	 * icl_string_translations.status of a translation whose original changed since ("needs
+	 * update"). WPML still shows it, so the importer takes it as translated (0.9.2).
+	 */
+	const STATUS_NEEDS_UPDATE = 3;
+
+	/**
+	 * Context prefix of the strings of ACFML's field group packages (labels, choices...), the only
+	 * package strings the importer reads.
+	 */
+	const ACF_FIELD_GROUP_PREFIX = 'acf-field-group-';
+
+	/**
 	 * Tables the importer reads.
 	 */
 	const TABLES = array( 'translations', 'languages', 'strings', 'string_translations' );
@@ -113,18 +125,126 @@ class Source {
 	}
 
 	/**
+	 * Options already read by read_option(): name => [ value, stored ].
+	 *
+	 * @var array<string,array>
+	 */
+	private $options = array();
+
+	/**
+	 * Options read only after recount_lengths(): name => true.
+	 *
+	 * @var array<string,bool>
+	 */
+	private $recounted = array();
+
+	/**
+	 * A serialized option of WPML, unserialized; null when absent or unreadable.
+	 *
+	 * The value is read as stored, whatever the connection charset: over a connection that is not
+	 * utf8mb4 (DB_CHARSET latin1, or empty with a latin1 server default) every letter outside that
+	 * charset comes back as "?", the serialized string lengths no longer match and unserialize()
+	 * fails. WPML settings often hold such letters (custom field names with diacritics), so the
+	 * stored bytes are read again (HEX()) when the first read does not unserialize. A value whose
+	 * string lengths were broken in the database itself (a dump or search-replace in the wrong
+	 * charset) is read after recounting them.
+	 *
+	 * @return mixed
+	 */
+	private function read_option( string $name ) {
+		global $wpdb;
+		if ( isset( $this->options[ $name ] ) ) {
+			return $this->options[ $name ][0];
+		}
+		$raw   = $this->raw_option( $name );
+		$value = self::unserialize( $raw );
+		if ( null === $value && null !== $raw ) {
+			$hex   = $wpdb->get_var( $wpdb->prepare( "SELECT HEX(option_value) FROM {$wpdb->options} WHERE option_name = %s LIMIT 1", $name ) );
+			$bytes = is_string( $hex ) && '' !== $hex ? (string) hex2bin( $hex ) : $raw;
+			$value = self::unserialize( $bytes );
+			if ( null === $value ) {
+				$value = self::unserialize( self::recount_lengths( $bytes ) );
+				if ( null !== $value ) {
+					$this->recounted[ $name ] = true;
+				}
+			}
+		}
+		$this->options[ $name ] = array( $value, null !== $raw );
+		return $value;
+	}
+
+	/**
+	 * A serialized string with the length of every string recounted (s:N:"...";).
+	 */
+	public static function recount_lengths( string $raw ): string {
+		$out = preg_replace_callback(
+			'/s:\d+:"(.*?)";(?=[sibdaON]:|N;|}|$)/s',
+			static function ( array $m ): string {
+				return 's:' . strlen( $m[1] ) . ':"' . $m[1] . '";';
+			},
+			$raw
+		);
+		return is_string( $out ) ? $out : $raw;
+	}
+
+	/**
+	 * Whether icl_sitepress_settings could be read only after recounting its string lengths: a
+	 * string holding `";s:` (or similar) may then have been cut short, so the import says so.
+	 */
+	public function settings_recounted(): bool {
+		$this->read_option( 'icl_sitepress_settings' );
+		return ! empty( $this->recounted['icl_sitepress_settings'] );
+	}
+
+	/**
+	 * Whether icl_sitepress_settings is stored but could not be read (then settings() is empty).
+	 */
+	public function settings_unreadable(): bool {
+		$value = $this->read_option( 'icl_sitepress_settings' );
+		return $this->options['icl_sitepress_settings'][1] && ! is_array( $value );
+	}
+
+	/**
 	 * icl_sitepress_settings, unserialized.
 	 */
 	public function settings(): array {
-		$value = self::unserialize( $this->raw_option( 'icl_sitepress_settings' ) );
+		$value = $this->read_option( 'icl_sitepress_settings' );
 		return is_array( $value ) ? $value : array();
+	}
+
+	/**
+	 * WPML's "Adjust IDs for multilingual functionality" (auto_adjust_ids in icl_sitepress_settings):
+	 * 1 or 0, or null when WPML has no value. Every scalar form WPML or a migration tool may have
+	 * stored is read: integers, booleans, "1"/"0", "true"/"false", "on"/"off", "yes"/"no"; an empty
+	 * string is off. Anything else (an array, an unknown word) counts as no value.
+	 */
+	public function auto_adjust_ids(): ?int {
+		$settings = $this->settings();
+		if ( ! array_key_exists( 'auto_adjust_ids', $settings ) ) {
+			return null;
+		}
+		$value = $settings['auto_adjust_ids'];
+		if ( is_bool( $value ) || is_int( $value ) || is_float( $value ) ) {
+			return empty( $value ) ? 0 : 1;
+		}
+		if ( ! is_string( $value ) ) {
+			return null;
+		}
+		$value = strtolower( trim( $value ) );
+		if ( in_array( $value, array( '1', 'true', 'on', 'yes' ), true ) ) {
+			return 1;
+		}
+		if ( in_array( $value, array( '', '0', 'false', 'off', 'no' ), true ) ) {
+			return 0;
+		}
+		return is_numeric( $value ) ? ( 0.0 === (float) $value ? 0 : 1 ) : null;
 	}
 
 	/**
 	 * The WPML Media settings (_wpml_media option), or an empty array.
 	 */
 	public function media_settings(): array {
-		$value = self::unserialize( $this->raw_option( '_wpml_media' ) );
+		$value = $this->read_option( '_wpml_media' );
 		return is_array( $value ) ? $value : array();
 	}
 
@@ -146,6 +266,27 @@ class Source {
 		$out    = array_values( array_intersect( $order, $active ) );
 		foreach ( $active as $code ) {
 			if ( ! in_array( $code, $out, true ) ) {
+				$out[] = $code;
+			}
+		}
+		return $out;
+	}
+
+	/**
+	 * Codes of the active WPML languages that have a directory in their URLs (language_negotiation_type
+	 * 1): all but the default one, unless it has a directory too. Empty for the other URL formats.
+	 *
+	 * @return string[]
+	 */
+	public function directory_languages(): array {
+		$settings = $this->settings();
+		if ( ! isset( $settings['language_negotiation_type'] ) || 1 !== (int) $settings['language_negotiation_type'] ) {
+			return array();
+		}
+		$default = $this->default_language();
+		$out     = array();
+		foreach ( $this->active_languages() as $code ) {
+			if ( $code !== $default || ! empty( $settings['urls']['directory_for_default_language'] ) ) {
 				$out[] = $code;
 			}
 		}
@@ -299,10 +440,27 @@ class Source {
 	}
 
 	/**
-	 * SQL condition: string $alias has at least one complete, non-empty translation.
+	 * SQL condition: string $alias has at least one usable (complete or needing an update),
+	 * non-empty translation.
 	 */
 	public function translated_sql( string $alias = 's' ): string {
-		return 'EXISTS ( SELECT 1 FROM ' . $this->table( 'string_translations' ) . " st WHERE st.string_id = {$alias}.id AND st.status = " . self::STATUS_COMPLETE . " AND st.value IS NOT NULL AND st.value <> '' )";
+		return 'EXISTS ( SELECT 1 FROM ' . $this->table( 'string_translations' ) . " st WHERE st.string_id = {$alias}.id AND " . self::usable_status_sql( 'st' ) . " AND st.value IS NOT NULL AND st.value <> '' )";
+	}
+
+	/**
+	 * SQL condition: the translation $alias has a status WPML shows on the site (complete, or
+	 * needing an update).
+	 */
+	public static function usable_status_sql( string $alias = '' ): string {
+		return ( '' === $alias ? '' : $alias . '.' ) . 'status IN (' . self::STATUS_COMPLETE . ', ' . self::STATUS_NEEDS_UPDATE . ')';
+	}
+
+	/**
+	 * SQL condition: string $alias is one the importer reads: outside packages, or in an ACF field
+	 * group package (ACFML).
+	 */
+	public static function importable_sql( string $alias = 's' ): string {
+		return '( ' . self::no_package_sql( $alias ) . " OR {$alias}.context LIKE '" . self::ACF_FIELD_GROUP_PREFIX . "%' )";
 	}
 
 	/**
@@ -313,7 +471,8 @@ class Source {
 	}
 
 	/**
-	 * Strings the importer reads: outside packages, with a complete, non-empty translation; with
+	 * Strings the importer reads: outside packages (ACF field group ones included), with a usable,
+	 * non-empty translation; with
 	 * $upto > 0, only those up to that id (the progress of the strings step).
 	 */
 	public function strings_count( int $upto = 0 ): int {
@@ -322,23 +481,25 @@ class Source {
 			return 0;
 		}
 		$range = $upto > 0 ? $wpdb->prepare( ' AND s.id <= %d', $upto ) : '';
-		return (int) $wpdb->get_var( 'SELECT COUNT(*) FROM ' . $this->table( 'strings' ) . ' s WHERE ' . self::no_package_sql() . ' AND ' . $this->translated_sql() . $range );
+		return (int) $wpdb->get_var( 'SELECT COUNT(*) FROM ' . $this->table( 'strings' ) . ' s WHERE ' . self::importable_sql() . ' AND ' . $this->translated_sql() . $range );
 	}
 
 	/**
-	 * Strings that belong to a package and have a complete, non-empty translation (not imported).
+	 * Strings that belong to a package other than an ACF field group and have a usable, non-empty
+	 * translation (not imported).
 	 */
 	public function package_strings_count(): int {
 		global $wpdb;
 		if ( ! $this->table_exists( 'strings' ) || ! $this->table_exists( 'string_translations' ) ) {
 			return 0;
 		}
-		return (int) $wpdb->get_var( 'SELECT COUNT(*) FROM ' . $this->table( 'strings' ) . ' s WHERE NOT ' . self::no_package_sql() . ' AND ' . $this->translated_sql() );
+		return (int) $wpdb->get_var( 'SELECT COUNT(*) FROM ' . $this->table( 'strings' ) . ' s WHERE NOT ' . self::importable_sql() . ' AND ' . $this->translated_sql() );
 	}
 
 	/**
-	 * Next strings after $after_id that are outside packages and have at least one complete,
-	 * non-empty translation, each with 'translations' => [ lang => value ] (complete ones only).
+	 * Next strings after $after_id that the importer reads (importable_sql()) and have at least one
+	 * usable, non-empty translation, each with 'translations' => [ lang => value ] (usable ones only)
+	 * and 'needs_update' => [ lang => true ] (those whose status is "needs update").
 	 */
 	public function strings_batch( int $after_id, int $limit ): array {
 		global $wpdb;
@@ -348,7 +509,7 @@ class Source {
 		$rows = $wpdb->get_results(
 			$wpdb->prepare(
 				'SELECT s.id, s.language, s.context, s.name, s.value, s.gettext_context FROM ' . $this->table( 'strings' ) . ' s'
-				. ' WHERE s.id > %d AND ' . self::no_package_sql() . ' AND ' . $this->translated_sql() . ' ORDER BY s.id LIMIT %d',
+				. ' WHERE s.id > %d AND ' . self::importable_sql() . ' AND ' . $this->translated_sql() . ' ORDER BY s.id LIMIT %d',
 				$after_id,
 				max( 1, $limit )
 			),
@@ -359,16 +520,21 @@ class Source {
 		}
 		$ids   = array_map( 'intval', array_column( $rows, 'id' ) );
 		$trans = $wpdb->get_results(
-			'SELECT string_id, language, value FROM ' . $this->table( 'string_translations' )
-			. ' WHERE string_id IN (' . implode( ',', $ids ) . ') AND status = ' . self::STATUS_COMPLETE . " AND value IS NOT NULL AND value <> '' ORDER BY id",
+			'SELECT string_id, language, value, status FROM ' . $this->table( 'string_translations' )
+			. ' WHERE string_id IN (' . implode( ',', $ids ) . ') AND ' . self::usable_status_sql() . " AND value IS NOT NULL AND value <> '' ORDER BY id",
 			ARRAY_A
 		);
 		$by_id = array();
+		$stale = array();
 		foreach ( $trans as $t ) {
 			$by_id[ (int) $t['string_id'] ][ (string) $t['language'] ] = (string) $t['value'];
+			if ( self::STATUS_NEEDS_UPDATE === (int) $t['status'] ) {
+				$stale[ (int) $t['string_id'] ][ (string) $t['language'] ] = true;
+			}
 		}
 		foreach ( $rows as &$row ) {
 			$row['translations'] = isset( $by_id[ (int) $row['id'] ] ) ? $by_id[ (int) $row['id'] ] : array();
+			$row['needs_update'] = isset( $stale[ (int) $row['id'] ] ) ? $stale[ (int) $row['id'] ] : array();
 		}
 		unset( $row );
 		return $rows;

@@ -249,7 +249,7 @@ class Relations {
 			$translated .= $fragment;
 		} else {
 			// Only a post or term with a translation changes; everything else is kept as it is.
-			$translated = Links::resolved_translation( $absolute, $lang );
+			$translated = Links::resolved_translation( $absolute, $lang, false, false );
 			if ( null === $translated ) {
 				return null;
 			}

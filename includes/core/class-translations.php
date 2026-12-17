@@ -180,6 +180,16 @@ class Translations {
 	}
 
 	/**
+	 * Whether the row of an element is in the object cache (found or known missing): row() would
+	 * not query.
+	 */
+	public static function is_cached( string $type, int $id ): bool {
+		$found = false;
+		wp_cache_get( self::row_key( $type, $id ), self::CACHE_GROUP, false, $found );
+		return (bool) $found;
+	}
+
+	/**
 	 * Load the rows of many elements and the groups they belong to in two queries and fill the
 	 * object cache, so per-element reads on a list page cost no further queries.
 	 *

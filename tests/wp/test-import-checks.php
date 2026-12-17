@@ -205,13 +205,14 @@ function test_analysis_counts_and_not_imported() {
 	devorba_assert_eq( $a['orphans'], 3, 'missing posts, terms and NULL elements are orphans' );
 	devorba_assert_eq( $a['orphans_by_type'], array( 'post_page' => 2, 'tax_category' => 1 ), 'orphans by type' );
 	devorba_assert_eq( $a['normalize_groups'], 1, 'one group needs a new original (V4)' );
-	devorba_assert_eq( $a['strings'], array( 'WordPress' => 2, 'theme' => 1 ), 'importable strings by domain' );
+	// 0.9.2: a translation that needs an update (status 3) counts: WPML still shows it.
+	devorba_assert_eq( $a['strings'], array( 'WordPress' => 2, 'theme' => 2 ), 'importable strings by domain' );
 	devorba_assert_eq( $a['slugs'], array( 'post_type' => 1, 'taxonomy' => 1 ), 'translated slugs' );
 	devorba_assert_eq( $a['field_modes']['non_acf'], array( 'copy' => 1, 'translate' => 1 ), 'non-ACF field modes' );
 	devorba_assert_eq( array( $a['field_modes']['acf_db'], $a['field_modes']['acf_local'] ), array( 1, 1 ), 'ACF fields in the database and local' );
 	devorba_assert_eq( $a['widgets'], 2, 'widgets with a language' );
 	devorba_assert_eq( $a['switcher_template'], 'wpml-legacy-dropdown', 'switcher template' );
-	devorba_assert_eq( $a['not_imported'], array( 'packages' => 2, 'jobs' => 2, 'untranslated_strings' => 4, 'other_links' => 2 ), 'what is not imported (other links: packages and comments)' );
+	devorba_assert_eq( $a['not_imported'], array( 'packages' => 2, 'jobs' => 2, 'untranslated_strings' => 3, 'other_links' => 2 ), 'what is not imported (other links: packages and comments)' );
 
 	// Source, read-only.
 	$s    = new Source();
@@ -230,8 +231,9 @@ function test_analysis_counts_and_not_imported() {
 
 	$strings = $s->strings_batch( 0, 100 );
 	$names   = array_column( $strings, 'name' );
-	devorba_assert_eq( $names, array( md5( 'Hello' ), 'URL slug: proiect', 'URL category tax slug' ), 'strings_batch: translated, not in a package' );
+	devorba_assert_eq( $names, array( md5( 'Hello' ), md5( 'Pending' ), 'URL slug: proiect', 'URL category tax slug' ), 'strings_batch: translated (complete or needing an update), not in a package' );
 	devorba_assert_eq( $strings[0]['translations'], array( 'en' => 'Hello' ), 'with their complete translations' );
+	devorba_assert_eq( array( $strings[1]['translations'], $strings[1]['needs_update'], $strings[0]['needs_update'] ), array( array( 'en' => 'Pending' ), array( 'en' => true ), array() ), 'and those needing an update, marked' );
 	devorba_assert_eq( count( $s->strings_batch( (int) $strings[0]['id'], 1 ) ), 1, 'strings_batch honours the cursor and limit' );
 
 	$w = $s->widget_languages();

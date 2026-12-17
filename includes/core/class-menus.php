@@ -180,13 +180,19 @@ class Menus {
 		if ( $terms ) {
 			// Loaded now instead of by update_menu_item_cache() right after: no extra query.
 			_prime_term_caches( $terms, false );
-			$by_tax = array();
-			foreach ( $terms as $term_id ) {
-				$term = get_term( $term_id );
-				if ( $term instanceof \WP_Term ) {
-					$by_tax[ $term->taxonomy ][] = (int) $term->term_taxonomy_id;
+			// The items' own terms (AdjustIds would give their translations).
+			$by_tax = Links::without_adjust(
+				static function () use ( $terms ) {
+					$by_tax = array();
+					foreach ( $terms as $term_id ) {
+						$term = get_term( $term_id );
+						if ( $term instanceof \WP_Term ) {
+							$by_tax[ $term->taxonomy ][] = (int) $term->term_taxonomy_id;
+						}
+					}
+					return $by_tax;
 				}
-			}
+			);
 			foreach ( $by_tax as $taxonomy => $tt_ids ) {
 				Translations::prime_rows( 'tax_' . $taxonomy, $tt_ids );
 			}

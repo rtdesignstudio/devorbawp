@@ -67,7 +67,7 @@ class ReportNotes {
 	}
 
 	/**
-	 * The settings the import set to behave as WPML (settings step, 0.9.1): untranslated content
+	 * The settings the import set to behave as WPML (settings step, 0.9.1): adjust IDs (0.9.2), untranslated content
 	 * redirected, the ACF options fallback turned off and options read per language for ACFML, the
 	 * site language.
 	 *
@@ -76,6 +76,9 @@ class ReportNotes {
 	private static function imported_behaviour( array $steps ): array {
 		$settings = isset( $steps['settings'] ) && is_array( $steps['settings'] ) ? $steps['settings'] : array();
 		$lines    = array();
+		if ( isset( $settings['adjust_ids'] ) && is_scalar( $settings['adjust_ids'] ) ) {
+			$lines[] = self::adjust_ids_text( ! empty( $settings['adjust_ids'] ) );
+		}
 		if ( isset( $settings['untranslated'] ) && 'redirect' === $settings['untranslated'] ) {
 			$lines[] = self::untranslated_text();
 		}
@@ -89,6 +92,15 @@ class ReportNotes {
 			$lines[] = self::site_locale_text( (string) $settings['site_locale']['locale'], ! empty( $settings['site_locale']['installed'] ) );
 		}
 		return $lines;
+	}
+
+	/**
+	 * WPML's "Adjust IDs for multilingual functionality", carried over on or off (report).
+	 */
+	public static function adjust_ids_text( bool $on ): string {
+		return $on
+			? __( 'Adjust IDs: on, as with WPML ("Adjust IDs for multilingual functionality"). On the site, links, query arguments, terms and ACF relationship, post object, page link and taxonomy values that name an element of another language give its translation in the current language (Settings, Advanced).', 'devorba' )
+			: __( 'Adjust IDs: off, as with WPML ("Adjust IDs for multilingual functionality" was off). IDs and links in theme code keep the element they name (Settings, Advanced).', 'devorba' );
 	}
 
 	/**

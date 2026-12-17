@@ -150,7 +150,7 @@ class Analysis {
 	 */
 	private static function strings( Source $source ): array {
 		global $wpdb;
-		$rows = $wpdb->get_results( 'SELECT s.context, COUNT(*) AS n FROM ' . $source->table( 'strings' ) . ' s WHERE ' . Source::no_package_sql() . ' AND ' . $source->translated_sql() . ' GROUP BY s.context ORDER BY s.context', ARRAY_A );
+		$rows = $wpdb->get_results( 'SELECT s.context, COUNT(*) AS n FROM ' . $source->table( 'strings' ) . ' s WHERE ' . Source::importable_sql() . ' AND ' . $source->translated_sql() . ' GROUP BY s.context ORDER BY s.context', ARRAY_A );
 		$out  = array();
 		foreach ( $rows as $row ) {
 			$out[ (string) $row['context'] ] = (int) $row['n'];
@@ -196,12 +196,13 @@ class Analysis {
 
 	private static function packages( Source $source ): int {
 		global $wpdb;
-		return (int) $wpdb->get_var( 'SELECT COUNT(DISTINCT string_package_id) FROM ' . $source->table( 'strings' ) . ' WHERE string_package_id > 0' );
+		// ACF field group packages are imported (StringsStep).
+		return (int) $wpdb->get_var( 'SELECT COUNT(DISTINCT s.string_package_id) FROM ' . $source->table( 'strings' ) . ' s WHERE NOT ' . Source::importable_sql() );
 	}
 
 	private static function untranslated( Source $source ): int {
 		global $wpdb;
-		return (int) $wpdb->get_var( 'SELECT COUNT(*) FROM ' . $source->table( 'strings' ) . ' s WHERE ' . Source::no_package_sql() . ' AND NOT ' . $source->translated_sql() );
+		return (int) $wpdb->get_var( 'SELECT COUNT(*) FROM ' . $source->table( 'strings' ) . ' s WHERE ' . Source::importable_sql() . ' AND NOT ' . $source->translated_sql() );
 	}
 
 	private static function jobs( Source $source ): int {

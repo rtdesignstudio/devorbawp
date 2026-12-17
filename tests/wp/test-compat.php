@@ -226,12 +226,74 @@ function test_compat_post_language_details() {
 function test_compat_permalink() {
 	$f = devorba_compat_fixture();
 	devorba_assert_eq( apply_filters( 'wpml_permalink', home_url_raw( '/en/about/' ), 'ru' ), home_url_raw( '/ru/about/' ), 'prefix only' );
-	devorba_assert_eq( apply_filters( 'wpml_permalink', home_url_raw( '/en/about/' ), 'ro' ), home_url_raw( '/about/' ), 'prefix removed for default' );
+	devorba_assert_eq( apply_filters( 'wpml_permalink', home_url_raw( '/contact/' ), 'en' ), home_url_raw( '/en/contact/' ), 'no translation: prefix only' );
+	devorba_assert_eq( apply_filters( 'wpml_permalink', home_url_raw( '/en/nothing-here/' ), 'ro' ), home_url_raw( '/nothing-here/' ), 'prefix removed for default' );
+	// 0.9.2: a URL of a post or term with a translation in the target language gives that
+	// translation's URL (as WPML does), not the same slug under the other prefix (which redirects).
+	devorba_assert_eq( apply_filters( 'wpml_permalink', home_url_raw( '/despre/' ), 'en' ), home_url_raw( '/en/about/' ), 'ro URL to en: the translation' );
+	devorba_assert_eq( apply_filters( 'wpml_permalink', home_url_raw( '/en/about/?x=1' ), 'ro' ), home_url_raw( '/despre/?x=1' ), 'en URL to ro: the translation, query kept' );
+	devorba_assert_eq( apply_filters( 'wpml_permalink', get_term_link( $f['cat_ro'], 'category' ), 'en' ), get_term_link( $f['cat_en'], 'category' ), 'a term URL: its translation' );
 	devorba_assert_eq( apply_filters( 'wpml_permalink', home_url_raw( '/en/about/' ), 'ro', true ), home_url_raw( '/despre/' ), 'full: translation url' );
 	devorba_assert_eq( apply_filters( 'wpml_permalink', home_url_raw( '/en/about/' ), 'ru', true ), home_url_raw( '/ru/' ), 'full: missing goes home' );
 	devorba_assert_eq( apply_filters( 'wpml_permalink', 'https://other.example/x/', 'en' ), 'https://other.example/x/', 'foreign url untouched' );
 	devorba_test_go( home_url_raw( '/en/' ) );
-	devorba_assert_eq( apply_filters( 'wpml_permalink', home_url_raw( '/despre/' ) ), home_url_raw( '/en/despre/' ), 'language defaults to current' );
+	devorba_assert_eq( apply_filters( 'wpml_permalink', home_url_raw( '/contact/' ) ), home_url_raw( '/en/contact/' ), 'language defaults to current' );
+	devorba_assert_eq( apply_filters( 'wpml_permalink', home_url_raw( '/despre/' ) ), home_url_raw( '/en/about/' ), 'language defaults to current, translation resolved' );
+}
+
+/**
+ * wpml_permalink without $full maps only the element part of a URL: paged archives, feeds,
+ * comment pages and paged posts keep their suffix. Repeated calls are memoized and make no
+ * language switch.
+ */
+function test_compat_permalink_keeps_path_suffixes() {
+	$f  = devorba_compat_fixture();
+	$ro = devorba_test_post( array( 'post_name' => 'stire', 'post_title' => 'Stire' ), 'ro' );
+	$en = devorba_test_post( array( 'post_name' => 'news-item', 'post_title' => 'News item' ), 'en' );
+	Translations::set( 'post_post', $en, 'en', (int) Translations::row( 'post_post', $ro )['group_id'], 'ro' );
+	$cat_ro  = get_term_link( $f['cat_ro'], 'category' );
+	$cat_en  = get_term_link( $f['cat_en'], 'category' );
+	$post_ro = get_permalink( $ro );
+	$post_en = get_permalink( $en );
+	devorba_assert( '' !== $cat_en && $cat_en !== $cat_ro && $post_en !== $post_ro, 'setup: links differ' );
+	$cases = array(
+		'paged term archive'       => array( $cat_ro . 'page/2/', $cat_en . 'page/2/' ),
+		'term feed'                => array( $cat_ro . 'feed/', $cat_en . 'feed/' ),
+		'post feed'                => array( $post_ro . 'feed/', $post_en . 'feed/' ),
+		'comment page'             => array( $post_ro . 'comment-page-2/', $post_en . 'comment-page-2/' ),
+		'paged post'               => array( $post_ro . '2/', $post_en . '2/' ),
+		'paged archive with query' => array( $cat_ro . 'page/3/?x=1', $cat_en . 'page/3/?x=1' ),
+		'the post itself'          => array( $post_ro, $post_en ),
+		'without trailing slash'   => array( untrailingslashit( $post_ro ), $post_en ),
+	);
+	foreach ( $cases as $name => $case ) {
+		devorba_assert_eq( apply_filters( 'wpml_permalink', $case[0], 'en' ), $case[1], $name . ': ro to en, suffix kept' );
+	}
+	devorba_assert_eq( apply_filters( 'wpml_permalink', $cat_en . 'page/2/', 'ro' ), $cat_ro . 'page/2/', 'paged term archive: en to ro' );
+
+	devorba_test_go( home_url_raw( '/' ) );
+	$switches = 0;
+	$count    = static function () use ( &$switches ) {
+		$switches++;
+	};
+	add_action( 'devorba/language_switched', $count );
+	$url   = $cat_ro . 'page/2/';
+	$first = apply_filters( 'wpml_permalink', $url, 'en' );
+	devorba_assert_eq( $switches, 0, 'a URL in the current language: no language switch' );
+	$queries = 0;
+	$spy     = static function ( $sql ) use ( &$queries ) {
+		$queries++;
+		return $sql;
+	};
+	add_filter( 'query', $spy );
+	for ( $i = 0; $i < 5; $i++ ) {
+		apply_filters( 'wpml_permalink', $url, 'en' );
+	}
+	remove_filter( 'query', $spy );
+	remove_action( 'devorba/language_switched', $count );
+	devorba_assert_eq( $first, $cat_en . 'page/2/', 'resolved' );
+	devorba_assert_eq( $queries, 0, 'the same URL again: memoized, no query' );
+	devorba_assert_eq( $switches, 0, 'and no language switch' );
 }
 
 function test_compat_element_filters() {
@@ -326,4 +388,81 @@ function test_compat_non_scalar_arguments() {
 	do_action( 'wpml_set_element_language_details', array( 'element_id' => array( 1 ), 'element_type' => $obj, 'language_code' => 'en' ) );
 	do_action( 'wpml_switch_language', array( 'en' ) );
 	devorba_assert_eq( apply_filters( 'wpml_current_language', null ), 'ro', 'array language ignored' );
+}
+
+/**
+ * Run $fn with ro_RO and ru_RU counted as installed (WP_Locale_Switcher switches only to installed
+ * locales; the test site has no core language packs) and the core catalog of ru_RU read from
+ * tests/fixtures/locale (a few day and month names).
+ *
+ * @return mixed What $fn returns.
+ */
+function devorba_test_with_locales( callable $fn ) {
+	$switcher  = $GLOBALS['wp_locale_switcher'];
+	$available = new \ReflectionProperty( \WP_Locale_Switcher::class, 'available_languages' );
+	$available->setAccessible( true );
+	$installed = $available->getValue( $switcher );
+	$available->setValue( $switcher, array_values( array_unique( array_merge( (array) $installed, array( 'ro_RO', 'ru_RU' ) ) ) ) );
+	$mofile = static function ( $file, $domain ) {
+		return 'default' === $domain ? dirname( __DIR__ ) . '/fixtures/locale/' . basename( (string) $file ) : $file;
+	};
+	add_filter( 'load_textdomain_mofile', $mofile, 10, 2 );
+	try {
+		return $fn();
+	} finally {
+		while ( is_locale_switched() ) {
+			restore_previous_locale();
+		}
+		remove_filter( 'load_textdomain_mofile', $mofile, 10 );
+		$available->setValue( $switcher, $installed );
+	}
+}
+
+/**
+ * 0.9.2: a theme switches the language around a block (wpml_switch_language): under WPML, dates
+ * printed inside the switch come out in that language. The switch changes the WordPress locale
+ * too (only when it differs) and switching back restores it exactly, nested switches included.
+ */
+function test_compat_switch_language_switches_the_locale() {
+	devorba_compat_fixture();
+	devorba_test_go( home_url_raw( '/' ) );
+	$monday = gmmktime( 12, 0, 0, 6, 6, 2022 );
+	devorba_test_with_locales(
+		static function () use ( $monday ) {
+			$page = determine_locale();
+			devorba_assert_eq( $page, 'ro_RO', 'setup: the page locale' );
+			$english = date_i18n( 'l, F Y', $monday );
+
+			do_action( 'wpml_switch_language', 'ro' );
+			devorba_assert( ! is_locale_switched(), 'switching to the page language does not switch the locale' );
+			do_action( 'wpml_switch_language', null );
+
+			do_action( 'wpml_switch_language', 'ru' );
+			devorba_assert_eq( determine_locale(), 'ru_RU', 'the locale follows the switch' );
+			devorba_assert_eq( date_i18n( 'l, F Y', $monday ), 'Понедельник, Июнь 2022', 'date_i18n in the switched language' );
+			devorba_assert_eq( wp_date( 'l', $monday ), 'Понедельник', 'wp_date too' );
+
+			do_action( 'wpml_switch_language', 'en' );
+			devorba_assert_eq( array( determine_locale(), date_i18n( 'l, F Y', $monday ) ), array( 'en_US', 'Monday, June 2022' ), 'a nested switch' );
+			devorba_switch_language( 'ru' );
+			devorba_switch_language( null );
+			devorba_assert_eq( determine_locale(), 'en_US', 'devorba_switch_language inside leaves the locale alone' );
+
+			do_action( 'wpml_switch_language', 'ro' );
+			devorba_assert_eq( devorba_current_language(), 'ro', 'back to the page language' );
+			devorba_assert( ! is_locale_switched(), 'every locale switch undone' );
+			devorba_assert_eq( array( determine_locale(), date_i18n( 'l, F Y', $monday ) ), array( $page, $english ), 'the locale and the dates are restored' );
+
+			do_action( 'wpml_switch_language', 'ru' );
+			do_action( 'wpml_switch_language', null );
+			devorba_assert( ! is_locale_switched(), 'null restores the locale too' );
+			devorba_assert_eq( date_i18n( 'l', $monday ), 'Monday', 'dates back after null' );
+
+			$previous = apply_filters( 'wpml_current_language', null );
+			do_action( 'wpml_switch_language', 'all' );
+			do_action( 'wpml_switch_language', 'ru' );
+			do_action( 'wpml_switch_language', $previous );
+			devorba_assert( ! is_locale_switched(), 'the previous/switch/back pattern restores the locale' );
+		}
+	);
 }

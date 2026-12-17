@@ -112,8 +112,12 @@ wp devorba capture-urls --from=https://www.example.com --file=urls-before.txt
 - `--max=<urls>`: stop after this many URLs (default 10000).
 
 The URLs come from the site's sitemap: `wp-sitemap.xml` (WordPress), `sitemap_index.xml` (Yoast
-SEO, Rank Math) or `sitemap.xml`, following sitemap indexes on the same host only. A warning says
-when the list may be partial (a limit was reached or a sitemap failed).
+SEO, Rank Math) or `sitemap.xml`, following sitemap indexes on the same host only. Under WPML,
+Yoast SEO serves a sitemap index per language in a directory, and the root one may list only the
+default language: the capture also reads `/{lang}/sitemap_index.xml` (and `/{lang}/` with the file
+name of the root sitemap) for each language in a directory and merges their URLs, each once; a
+language without its own index is no failure. A warning says when the list may be partial (a limit
+was reached or a sitemap failed).
 
 URLs are later compared by path and query (scheme, host, trailing slash and percent-encoding are
 ignored; URLs with unencoded non-ASCII characters, such as Cyrillic, are fine), so a list
@@ -149,8 +153,11 @@ wp eval-file wp-content/plugins/devorbawp/includes/cli/capture-urls.php urls-bef
 
 It lists, for every active WPML language, its home (as WPML links it, and `/{lang}/`, which WPML may
 redirect: the verification expects that), its published posts and pages of the public post types and
-its categories and terms, empty ones included (their archives answer too); then the published posts
-of the public post types WPML does not translate (a quiz plugin's, say), in the default language. It
+its categories and terms, empty ones included (their archives answer too), the archives of its post
+types that have one (every such type in the default language; in another language, the types with
+published posts in it) and the author archives of the authors of its published posts; then, in the
+default language, the published posts of the public post types WPML does not translate (a quiz
+plugin's, say) and the terms, empty ones included, of the public taxonomies WPML does not translate. It
 uses WPML's own permalink functions, so they are the addresses WPML serves, each listed once (with
 and without a trailing slash count as one). It only reads the database. (`wp devorba capture-urls --from-db`, on a site
 where DeVorbaWP is active, cannot do it, since WPML never runs there: it prints this command.)
@@ -469,6 +476,46 @@ language that has no translation of the static front page: `/ru/` is not announc
 home (the switcher skips the language with "skip missing", else links to its home, as for any page
 that is not translated; the language being read is always listed, as the current item).
 
+### Adjust IDs
+
+WPML's **Adjust IDs for multilingual functionality** (`auto_adjust_ids`, on by default) lets theme
+code that names a fixed post or term ID work in every language: on `/en/`,
+`wp_get_recent_posts( array( 'category' => 1 ) )` lists the posts of the English translation of
+category 1. The import carries the setting over as **DeVorbaWP → Settings → Advanced → Adjust
+links to the current language** (`adjust_ids`), and the dry run and the report say whether it is on.
+A site imported with an older DeVorbaWP (before the setting existed) gets WPML's value when the
+plugin is updated, as long as WPML's settings are still in the database.
+
+With it on, on the site (front-end pages and AJAX) an element of another language named by its ID
+gives its translation in the language being read:
+
+- links: `get_permalink()`, `get_term_link()`, and links in ACF `url`, `link`, `wysiwyg` and
+  `textarea` values;
+- query arguments of every query except the page's main one (`WP_Query`, `get_posts()`,
+  `wp_get_recent_posts()`, `get_pages()`): term IDs in `cat`/`category`, `category__in`,
+  `category__and`, `category__not_in`, `tag_id`, `tag__in`, `tag__and`, `tag__not_in` and in
+  `tax_query` clauses by `term_id` or `term_taxonomy_id`; post IDs in `p`, `page_id`, `post__in`,
+  `post__not_in`, `post_parent`, `post_parent__in`, `post_parent__not_in`;
+- terms read by ID: `get_term()`, `get_category()`, `get_term_by( 'id' )`, and the terms of
+  `get_the_terms()` (so `get_the_category()`, `get_the_tags()`, `the_terms()`) and `get_terms()`
+  (with their `include`, `exclude`, `exclude_tree`, `child_of` and `parent` arguments);
+- ACF `relationship`, `post_object`, `page_link` and `taxonomy` values.
+
+An ID with no translation in that language stays as it is, and so does a post whose translation
+visitors cannot see (a draft). What it does not cover, as with WPML: posts read directly by ID
+(`get_post( 12 )`, `get_the_title( 12 )` show post 12 itself), slugs (`category_name`, a
+`tax_query` by slug, which the WPML compatibility handles on its own), attachments, and the main query of the page
+(the URL decides it). Unlike WPML, nothing is adjusted in the admin, the REST API, cron, WP-CLI or
+XML-RPC (code that saves must get the IDs it was given), nor in a front-end ACF form
+(`acf_form()`), whose values are saved back. Turn the setting off if a theme expects the IDs it
+names in every language.
+
+One difference from WPML's adjustment: `wp_get_post_terms()` and `wp_get_object_terms()` give the
+post's stored terms. WordPress (and plugins) cache what they return per post, not per language
+(`has_term()`, `in_category()`, the terms of a loop), so an adjusted result would reach the admin's
+tag box and be saved onto the post. Use `get_the_terms()` (adjusted), or map an ID with
+`apply_filters( 'wpml_object_id', $term_id, 'category', true )`.
+
 ### ACF options and ACFML
 
 ACFML stores the values of an ACF options page per language (`options_en_*`); a language without
@@ -504,6 +551,25 @@ reason) empties the site language again, since that screen lists only installed 
 the pack (Dashboard → Updates, or `wp language core install ro_RO`). DeVorbaWP's own screens follow
 the site language at once (their translations come with the plugin). Cancelling the import puts back
 the site language that was there before.
+
+### Strings WPML showed that earlier versions skipped
+
+Three kinds of WPML strings are imported since 0.9.2; the report counts each on the "Strings" line:
+
+- **ACF field group texts** (ACFML). WPML keeps the translated labels, instructions, placeholders,
+  choices, button and layout labels of ACF field groups in "ACF Field Group" packages. They are
+  imported under the domain `acf-field-group-{id}` (editable in **DeVorbaWP → Strings**) and shown
+  translated on the site: `get_field_object()`, `acf_get_field()` and the label of a select value
+  (a choice "Activ" shows "Active" in English). The admin, and the field group editor, keep the
+  originals. A text changed in the field group since its translation shows the new original, as with
+  WPML. Other packages (Gutenberg, page builders) are still not imported.
+- **Texts of the context `WordPress`.** WPML keeps the gettext strings of the default text domain
+  (`_e( 'Statut' )` in a theme, with no domain) in the context `WordPress`, next to the translated
+  slugs. They are imported into the domain `default`, so the site shows their translation as before.
+  The slugs (read by the import's settings step) and the taxonomy labels of that context stay out.
+- **Translations that need an update.** When the original of a string changes, WPML marks its
+  translations "needs update" and keeps showing them (a theme's footer text, say). They are imported
+  as translated: check them in **DeVorbaWP → Strings** when the original changed.
 
 ### Strings of missing plugins and themes
 
@@ -637,6 +703,19 @@ Two more WPML behaviours that theme code relies on:
   ```php
   add_filter( 'devorba/compat/term_slugs', '__return_true' );
   ```
+- **Dates in a switched language.** A theme that prints part of a page in another language with
+  `do_action( 'wpml_switch_language', 'en' )` (and back with the page language or `null`) gets
+  dates (`get_the_date()`, `the_date()`, `date_i18n()`, `wp_date()`) and WordPress texts in that
+  language, as under WPML: the switch changes the WordPress locale too, and switching back restores
+  it. The language pack of that locale must be installed (Dashboard → Updates, or
+  `wp language core install en_GB`), or WordPress prints English. Each switch to another locale
+  reloads the loaded translation files (and, with translated ACF field group texts, ACF's loaded
+  fields), as under WPML: switch once around a whole block rather than once per post of a long
+  loop.
+- **`wpml_permalink`.** `apply_filters( 'wpml_permalink', $url, 'en' )` with the URL of a post or
+  term that has a published English translation gives that translation's URL, as under WPML,
+  with what follows the element in the URL kept (`page/2/`, `feed/`, `comment-page-2/`); any
+  other URL only gets the language prefix.
 
 ## 7. What is not migrated
 

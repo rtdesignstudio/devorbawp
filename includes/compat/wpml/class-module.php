@@ -37,6 +37,14 @@ class Module {
 	private static $switch_original = null;
 
 	/**
+	 * One entry per switch made through wpml_switch_language: whether it switched the WordPress
+	 * locale too (switch_to_locale()), so unwinding it restores exactly that many.
+	 *
+	 * @var bool[]
+	 */
+	private static $locale_switches = array();
+
+	/**
 	 * String maps used by translate_string() in this request: lang => [ strings version, map ].
 	 *
 	 * @var array
@@ -165,6 +173,9 @@ class Module {
 		if ( null === $lang || ( self::$switch_depth > 0 && ( $lang === self::$switch_original || Context::ALL === $lang ) ) ) {
 			while ( self::$switch_depth > 0 ) {
 				devorba_switch_language( null );
+				if ( array_pop( self::$locale_switches ) ) {
+					restore_previous_locale();
+				}
 				self::$switch_depth--;
 			}
 			self::$switch_original = null;
@@ -173,13 +184,37 @@ class Module {
 		if ( 0 === self::$switch_depth ) {
 			self::$switch_original = devorba_current_language();
 		}
+		// The locale first: determine_locale() still gives the locale in force before the switch.
+		self::$locale_switches[] = self::switch_locale( $lang );
 		devorba_switch_language( $lang );
 		self::$switch_depth++;
+	}
+
+	/**
+	 * Switch the WordPress locale to the one of $lang, as WPML does (dates, core and theme
+	 * texts printed inside the switch follow it). Only for an active language whose locale
+	 * differs from the locale in force and is installed. Whether it switched.
+	 */
+	private static function switch_locale( string $lang ): bool {
+		if ( ! function_exists( 'switch_to_locale' ) || ! isset( $GLOBALS['wp_locale_switcher'] ) ) {
+			return false;
+		}
+		$active = devorba_active_languages();
+		$locale = isset( $active[ $lang ]['locale'] ) ? (string) $active[ $lang ]['locale'] : '';
+		if ( '' === $locale || determine_locale() === $locale ) {
+			return false;
+		}
+		return switch_to_locale( $locale );
 	}
 
 	public static function reset_switches(): void {
 		self::$switch_depth    = 0;
 		self::$switch_original = null;
+		while ( array() !== self::$locale_switches ) {
+			if ( array_pop( self::$locale_switches ) ) {
+				restore_previous_locale();
+			}
+		}
 	}
 
 	/**
@@ -367,7 +402,12 @@ class Module {
 	 * term_taxonomy_id of a term id in a taxonomy, or 0.
 	 */
 	public static function term_taxonomy_id( int $term_id, string $taxonomy ): int {
-		$term = get_term( $term_id, $taxonomy );
+		// This very term, never its translation (AdjustIds): the WPML API names elements exactly.
+		$term = Links::without_adjust(
+			static function () use ( $term_id, $taxonomy ) {
+				return get_term( $term_id, $taxonomy );
+			}
+		);
 		return $term instanceof \WP_Term ? (int) $term->term_taxonomy_id : 0;
 	}
 
@@ -422,8 +462,11 @@ class Module {
 	}
 
 	/**
-	 * URL in another language. By default only the language prefix changes; with $full the
-	 * object behind the URL is resolved and its translation's URL is returned.
+	 * URL in another language. By default the URL of a post or term with a published translation
+	 * in $lang becomes that translation's URL (a suffix after the element, such as page/2/ or
+	 * feed/, is kept; Links::resolved_translation()) and any other URL only changes its prefix;
+	 * with $full the object behind the URL is resolved and its translation's URL is returned (the
+	 * language home when it has none).
 	 *
 	 * @param mixed       $url
 	 * @param string|null $lang Defaults to the current language.
@@ -440,7 +483,10 @@ class Module {
 			if ( $full ) {
 				$url = devorba_translate_url( $url, $lang );
 			} elseif ( Links::directory_mode() ) {
-				$url = Links::localize( $url, $lang );
+				// A post or term with a published translation in $lang gives that translation's URL,
+				// as WPML does; any other URL only changes its prefix.
+				$resolved = Links::resolved_translation( $url, $lang, true );
+				$url      = null !== $resolved ? $resolved : Links::localize( $url, $lang );
 			}
 		}
 		return esc_url_raw( $url );
@@ -529,7 +575,11 @@ class Module {
 				$obj->post_status = $post ? $post->post_status : '';
 			} elseif ( 0 === strpos( $element_type, 'tax_' ) ) {
 				$term_id      = self::term_id( (int) $member['id'], substr( $element_type, 4 ) );
-				$term         = $term_id ? get_term( $term_id, substr( $element_type, 4 ) ) : null;
+				$term         = $term_id ? Links::without_adjust(
+					static function () use ( $term_id, $element_type ) {
+						return get_term( $term_id, substr( $element_type, 4 ) );
+					}
+				) : null;
 				$obj->term_id = null === $term_id ? '0' : (string) $term_id;
 				$obj->name    = $term instanceof \WP_Term ? $term->name : '';
 			}
