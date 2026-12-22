@@ -483,6 +483,10 @@ set to **Redirect to the default language** (`untranslated: redirect`), which th
   string is kept;
 - `/ru/` answers 301 to the main home while the static front page has no published Russian
   translation (with the latest posts on the front page, `/ru/` is a real listing and stays);
+- the posts page (Settings → Reading) is a page like the others: `/ru/news/` answers 301 to `/news/`
+  while that page has no Russian translation. WPML answered 200 there, with a list of the Russian
+  posts only, empty when there are none. If the site has posts in that language, translate the posts
+  page, so that they have their list;
 - hidden languages keep their own redirect (to visitors), and feeds, the REST API and the admin are
   never redirected. Normal pages cost nothing: the lookup runs only on a "not found" under a
   language prefix.

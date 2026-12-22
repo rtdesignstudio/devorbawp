@@ -316,6 +316,13 @@ Read the full guide before migrating a live site: [English](docs/migration-guide
 
 ## Changelog
 
+### 0.9.4 (2026-12-22, small findings of the 0.9.3 test)
+
+- **Translations that leave out a value** of the original (a missing `%s`) are now listed in the WPML dry run and the import report, with their domain and language, not only counted.
+- **Strings screen:** the status filters wrap in a narrow window, so **Not shown** can be reached at a width of 1024 px.
+- **WP-CLI:** `wp help devorba strings` lists only the real subcommands (`scan`, `export`, `import`, `unsafe`).
+- Migration guide: what the address of an untranslated posts page answers, compared with WPML.
+
 ### 0.9.3 (2026-12-22, a translation can no longer stop a page, and pilot leftovers)
 
 - **A translation whose placeholders do not match the original is never shown.** WPML may hold translations it never displayed; one of them had one `%s` too many, and once imported it made `sprintf()` throw on PHP 8, so every page that used it answered 500 for logged-in users. Such translations are now left out wherever stored translations are served (gettext, plurals, `icl_t()`, `wpml_translate_single_string`, `devorba_translate_string()`) and the original text is shown. Sites already migrated are protected from the first request after the update, without a new import. The translations stay stored, so you can correct them.

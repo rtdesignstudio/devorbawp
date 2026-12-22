@@ -2,7 +2,8 @@
 /**
  * WP-CLI: wp devorba strings scan | export | import | unsafe.
  *
- * run() holds the logic and returns data (testable without WP-CLI output); scan() prints.
+ * The run*() methods hold the logic and return data (testable without WP-CLI output); the others
+ * print. WP-CLI makes a subcommand of every public method that is not static, so run*() are static.
  *
  * @package DeVorba
  */
@@ -59,7 +60,7 @@ class StringsCommand {
 	 * @param array $assoc_args Flags.
 	 */
 	public function scan( $args = array(), $assoc_args = array() ): void {
-		$result = $this->run( (array) $assoc_args );
+		$result = self::run( (array) $assoc_args );
 		if ( isset( $result['error'] ) ) {
 			\WP_CLI::error( $result['error'] );
 			return;
@@ -109,7 +110,7 @@ class StringsCommand {
 	 * @param array $assoc_args Flags.
 	 */
 	public function export( $args = array(), $assoc_args = array() ): void {
-		$result = $this->run_export( (array) $assoc_args );
+		$result = self::run_export( (array) $assoc_args );
 		if ( isset( $result['error'] ) ) {
 			\WP_CLI::error( $result['error'] );
 			return;
@@ -150,7 +151,7 @@ class StringsCommand {
 	 * @param array $assoc_args Flags.
 	 */
 	public function import( $args = array(), $assoc_args = array() ): void {
-		$result = $this->run_import( isset( $args[0] ) ? (string) $args[0] : '', (array) $assoc_args );
+		$result = self::run_import( isset( $args[0] ) ? (string) $args[0] : '', (array) $assoc_args );
 		if ( isset( $result['error'] ) ) {
 			\WP_CLI::error( $result['error'] );
 			return;
@@ -214,7 +215,7 @@ class StringsCommand {
 	 * @param array $assoc_args Flags.
 	 */
 	public function unsafe( $args = array(), $assoc_args = array() ): void {
-		$result = $this->run_unsafe( (array) $assoc_args );
+		$result = self::run_unsafe( (array) $assoc_args );
 		$format = isset( $assoc_args['format'] ) ? (string) $assoc_args['format'] : 'table';
 		if ( 'ids' === $format ) {
 			\WP_CLI::line( implode( ' ', array_values( array_unique( array_column( $result['rows'], 'id' ) ) ) ) );
@@ -236,7 +237,7 @@ class StringsCommand {
 	 *
 	 * @param array $assoc_args lang, fewer.
 	 */
-	public function run_unsafe( array $assoc_args ): array {
+	public static function run_unsafe( array $assoc_args ): array {
 		$langs = isset( $assoc_args['lang'] ) && '' !== (string) $assoc_args['lang'] ? array( strtolower( (string) $assoc_args['lang'] ) ) : array();
 		$rows  = FormatGuard::find( $langs, empty( $assoc_args['fewer'] ) ? array( Format::UNSAFE ) : array( Format::UNSAFE, Format::FEWER ) );
 		return array(
@@ -251,7 +252,7 @@ class StringsCommand {
 	 *
 	 * @param array $assoc_args domain, lang, file.
 	 */
-	public function run_export( array $assoc_args ): array {
+	public static function run_export( array $assoc_args ): array {
 		$domain = isset( $assoc_args['domain'] ) ? (string) $assoc_args['domain'] : '';
 		$lang   = isset( $assoc_args['lang'] ) ? strtolower( (string) $assoc_args['lang'] ) : '';
 		if ( '' === $domain || '' === $lang ) {
@@ -278,7 +279,7 @@ class StringsCommand {
 	 * @param string $file       Path of the .po file.
 	 * @param array  $assoc_args domain, lang, register-unknown.
 	 */
-	public function run_import( string $file, array $assoc_args ): array {
+	public static function run_import( string $file, array $assoc_args ): array {
 		$domain = isset( $assoc_args['domain'] ) ? (string) $assoc_args['domain'] : '';
 		$lang   = isset( $assoc_args['lang'] ) ? strtolower( (string) $assoc_args['lang'] ) : '';
 		if ( '' === $file || '' === $domain || '' === $lang ) {
@@ -310,8 +311,8 @@ class StringsCommand {
 	 *
 	 * @param array $assoc_args theme, plugin, domain, dry-run.
 	 */
-	public function run( array $assoc_args ): array {
-		$dirs = $this->directories( ! empty( $assoc_args['theme'] ), isset( $assoc_args['plugin'] ) ? (string) $assoc_args['plugin'] : '' );
+	public static function run( array $assoc_args ): array {
+		$dirs = self::directories( ! empty( $assoc_args['theme'] ), isset( $assoc_args['plugin'] ) ? (string) $assoc_args['plugin'] : '' );
 		if ( is_string( $dirs ) ) {
 			return array( 'error' => $dirs );
 		}
@@ -321,7 +322,7 @@ class StringsCommand {
 		}
 		$dry_run = ! empty( $assoc_args['dry-run'] );
 		$domain  = isset( $assoc_args['domain'] ) ? (string) $assoc_args['domain'] : '';
-		$source  = $this->source( ! empty( $assoc_args['theme'] ), isset( $assoc_args['plugin'] ) ? (string) $assoc_args['plugin'] : '' );
+		$source  = self::source( ! empty( $assoc_args['theme'] ), isset( $assoc_args['plugin'] ) ? (string) $assoc_args['plugin'] : '' );
 		return array(
 			'dirs'    => $dirs,
 			'summary' => Scanner::register( $found, $domain, $dry_run, $source ),
@@ -333,7 +334,7 @@ class StringsCommand {
 	 * Source ids of the scan target (Sources, comma-separated): the active theme and its parent,
 	 * the plugin (its first plugin file). '' when the plugin folder has no plugin file.
 	 */
-	private function source( bool $theme, string $plugin ): string {
+	private static function source( bool $theme, string $plugin ): string {
 		$ids = array();
 		if ( $theme || '' === $plugin ) {
 			$ids[] = 'theme:' . get_stylesheet();
@@ -359,7 +360,7 @@ class StringsCommand {
 	 *
 	 * @return string[]|string
 	 */
-	private function directories( bool $theme, string $plugin ) {
+	private static function directories( bool $theme, string $plugin ) {
 		$dirs = array();
 		if ( $theme || '' === $plugin ) {
 			$dirs[] = get_stylesheet_directory();

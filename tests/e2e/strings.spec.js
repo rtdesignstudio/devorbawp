@@ -56,6 +56,31 @@ test( 'editor translates an untranslated theme string, sees it on the front end 
 	);
 } );
 
+test( 'every status filter is inside the panel in a 1024px window', async ( {
+	page,
+	loginAs,
+} ) => {
+	await page.setViewportSize( { width: 1024, height: 768 } );
+	await loginAs( page, 'editor' );
+	// The address asks for the fourth filter, which is offered then even with nothing to show.
+	await page.goto(
+		'/wp-admin/admin.php?page=devorba-strings&status=unsafe&lang=en'
+	);
+	const buttons = page.locator( '.devorba-strings__status button' );
+	await expect( buttons ).toHaveCount( 4 );
+	const panel = await page.locator( '.devorba-strings__main' ).boundingBox();
+	for ( const button of await buttons.all() ) {
+		const box = await button.boundingBox();
+		expect( box.x ).toBeGreaterThanOrEqual( panel.x );
+		expect( box.x + box.width ).toBeLessThanOrEqual(
+			panel.x + panel.width
+		);
+	}
+	await page.screenshot( {
+		path: test.info().outputPath( 'strings-1024.png' ),
+	} );
+} );
+
 test( 'translator without unfiltered_html cannot add markup and keeps the typed translation', async ( {
 	page,
 	loginAs,

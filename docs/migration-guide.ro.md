@@ -499,6 +499,10 @@ pe care îl pune importul:
   din adresă se păstrează;
 - `/ru/` răspunde cu 301 spre pagina principală cât timp prima pagină statică nu are o traducere
   publicată în rusă (cu ultimele articole pe prima pagină, `/ru/` e o listă reală și rămâne);
+- pagina de articole (Setări → Citire) e o pagină ca oricare alta: `/ru/noutati/` răspunde cu 301
+  spre `/noutati/` cât timp pagina nu are o traducere în rusă. WPML răspundea acolo cu 200 și arăta
+  doar articolele în rusă, adică o listă goală dacă nu există niciunul. Dacă site-ul are articole în
+  limba respectivă, tradu pagina de articole, ca ele să aibă lista lor;
 - limbile ascunse își păstrează redirecționarea lor (pentru vizitatori), iar fluxurile RSS, API-ul
   REST și adminul nu sunt redirecționate niciodată. Paginile obișnuite nu costă nimic: căutarea
   rulează doar la o adresă „negăsită” sub prefixul unei limbi.

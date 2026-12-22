@@ -914,8 +914,28 @@
 		overflow: hidden;
 	}
 
+	// Four statuses do not fit on one line in a narrow panel (a 1024px
+	// window): they wrap, and the gaps draw the lines between them.
 	&__status {
-		flex: none;
+		flex: 0 1 auto;
+		flex-wrap: wrap;
+		gap: 1px;
+		background: #949494;
+
+		// Only this control; the general rules above are about its states.
+		// stylelint-disable-next-line no-descending-specificity
+		.components-button.devorba-segmented__item {
+			flex: 1 0 auto;
+			justify-content: center;
+
+			&:not(.is-pressed):not(:hover) {
+				background: $devorba-surface;
+			}
+
+			+ .devorba-segmented__item {
+				border-left: 0;
+			}
+		}
 	}
 
 	&__language,

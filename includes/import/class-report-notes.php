@@ -56,8 +56,8 @@ class ReportNotes {
 
 	/**
 	 * Translations that are not shown because sprintf() would throw (strings step, 0.9.3): a line
-	 * with the total and what to do, then one line per translation (bounded); and the number of
-	 * those that drop arguments.
+	 * with the total and what to do, then one line per translation (bounded); and the same for
+	 * those that drop arguments, which are shown.
 	 *
 	 * @return string[]
 	 */
@@ -71,13 +71,7 @@ class ReportNotes {
 				$formats['total'],
 				'wp devorba strings unsafe'
 			);
-			foreach ( $formats['list'] as $row ) {
-				$lines[] = sprintf( '  %s [%s]: %s', $row['domain'], $row['lang'], str_replace( array( "\r", "\n" ), ' ', $row['source'] ) );
-			}
-			if ( $formats['total'] > count( $formats['list'] ) ) {
-				/* translators: %d: number of translations. */
-				$lines[] = '  ' . sprintf( __( '… and %d more', 'devorba' ), $formats['total'] - count( $formats['list'] ) );
-			}
+			$lines = array_merge( $lines, self::format_rows( $formats['list'], $formats['total'] ) );
 		}
 		if ( $formats['fewer'] > 0 ) {
 			$lines[] = sprintf(
@@ -86,6 +80,27 @@ class ReportNotes {
 				$formats['fewer'],
 				'wp devorba strings unsafe --fewer'
 			);
+			// Reports of imports made before 0.9.4 have only the number.
+			if ( array() !== $formats['fewer_list'] ) {
+				$lines = array_merge( $lines, self::format_rows( $formats['fewer_list'], $formats['fewer'] ) );
+			}
+		}
+		return $lines;
+	}
+
+	/**
+	 * One line per listed translation of FormatReport, then how many are not listed.
+	 *
+	 * @return string[]
+	 */
+	private static function format_rows( array $rows, int $total ): array {
+		$lines = array();
+		foreach ( $rows as $row ) {
+			$lines[] = sprintf( '  %s [%s]: %s', $row['domain'], $row['lang'], str_replace( array( "\r", "\n" ), ' ', $row['source'] ) );
+		}
+		if ( $total > count( $rows ) ) {
+			/* translators: %d: number of translations. */
+			$lines[] = '  ' . sprintf( __( '… and %d more', 'devorba' ), $total - count( $rows ) );
 		}
 		return $lines;
 	}

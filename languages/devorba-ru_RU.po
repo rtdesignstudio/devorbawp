@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: DeVorbaWP\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/RTranslate\n"
-"POT-Creation-Date: 2026-12-22T08:33:47+00:00\n"
+"POT-Creation-Date: 2026-12-22T12:25:23+00:00\n"
 "PO-Revision-Date: 2026-12-09 08:04+0000\n"
 "Last-Translator: RT.md\n"
 "Language-Team: ru_RU\n"
@@ -2242,7 +2242,7 @@ msgstr "Связи-сироты (пропущены)"
 #: includes/cli/class-import-command.php:781
 #: includes/cli/class-import-command.php:785
 #: includes/cli/class-import-command.php:798
-#: includes/cli/class-import-command.php:804
+#: includes/cli/class-import-command.php:805
 msgid "total"
 msgstr "всего"
 
@@ -2282,36 +2282,36 @@ msgstr ""
 "Переводы, в которых пропущено значение из оригинала (показываются; проверьте "
 "их)"
 
-#: includes/cli/class-import-command.php:806
-#: includes/cli/class-import-command.php:807
+#: includes/cli/class-import-command.php:810
+#: includes/cli/class-import-command.php:811
 msgid "Translated slugs"
 msgstr "Переведённые слаги"
 
-#: includes/cli/class-import-command.php:806
+#: includes/cli/class-import-command.php:810
 msgid "post types"
 msgstr "типы записей"
 
-#: includes/cli/class-import-command.php:807
+#: includes/cli/class-import-command.php:811
 msgid "taxonomies"
 msgstr "таксономии"
 
 #. translators: %s: field mode (copy, translate...).
-#: includes/cli/class-import-command.php:810
 #: includes/cli/class-import-command.php:814
-#: includes/cli/class-import-command.php:817
-#: includes/cli/class-import-command.php:819
-#: includes/cli/class-import-command.php:820
-#: includes/cli/class-import-command.php:821 src/admin/settings/advanced.js:329
+#: includes/cli/class-import-command.php:818
+#: includes/cli/class-import-command.php:821
+#: includes/cli/class-import-command.php:823
+#: includes/cli/class-import-command.php:824
+#: includes/cli/class-import-command.php:825 src/admin/settings/advanced.js:329
 msgid "Custom fields"
 msgstr "Произвольные поля"
 
 #. translators: %s: field mode (copy, translate...).
-#: includes/cli/class-import-command.php:810
+#: includes/cli/class-import-command.php:814
 #, php-format
 msgid "not ACF: %s"
 msgstr "не ACF: %s"
 
-#: includes/cli/class-import-command.php:814
+#: includes/cli/class-import-command.php:818
 msgid ""
 "ACF names in WPML's custom field settings (their mode comes from the ACF "
 "fields below)"
@@ -2319,37 +2319,37 @@ msgstr ""
 "Имена ACF в настройках произвольных полей WPML (их режим берётся из полей "
 "ACF ниже)"
 
-#: includes/cli/class-import-command.php:817
+#: includes/cli/class-import-command.php:821
 msgid "ACF fields"
 msgstr "Поля ACF"
 
-#: includes/cli/class-import-command.php:817
+#: includes/cli/class-import-command.php:821
 msgid "ACF is not active: field translation modes will not be imported"
 msgstr "ACF не активен: режимы перевода полей не будут импортированы"
 
-#: includes/cli/class-import-command.php:819
+#: includes/cli/class-import-command.php:823
 msgid "ACF fields: updated with their WPML mode"
 msgstr "Поля ACF: обновлены режимом из WPML"
 
-#: includes/cli/class-import-command.php:820
+#: includes/cli/class-import-command.php:824
 msgid "ACF fields: keep their own mode"
 msgstr "Поля ACF: сохраняют собственный режим"
 
-#: includes/cli/class-import-command.php:821
+#: includes/cli/class-import-command.php:825
 msgid "ACF fields, local (JSON or PHP): left on the compatibility fallback"
 msgstr ""
 "Поля ACF, локальные (JSON или PHP): оставлены на резервном варианте "
 "совместимости"
 
-#: includes/cli/class-import-command.php:823
+#: includes/cli/class-import-command.php:827
 msgid "Widgets"
 msgstr "Виджеты"
 
-#: includes/cli/class-import-command.php:823
+#: includes/cli/class-import-command.php:827
 msgid "with a language"
 msgstr "с языком"
 
-#: includes/cli/class-import-command.php:825
+#: includes/cli/class-import-command.php:829
 msgid ""
 "Admin texts of WPML String Translation (declared for translation: option, "
 "strings)"
@@ -2357,36 +2357,36 @@ msgstr ""
 "Тексты админки из String Translation (WPML), объявленные для перевода: "
 "опция, строки"
 
-#: includes/cli/class-import-command.php:827
+#: includes/cli/class-import-command.php:831
 #: includes/core/class-switcher-menu.php:64 blocks/switcher/editor.js:51
 #: src/admin/settings/switcher.js:525
 msgid "Language switcher"
 msgstr "Переключатель языков"
 
-#: includes/cli/class-import-command.php:827
+#: includes/cli/class-import-command.php:831
 msgid "template"
 msgstr "шаблон"
 
-#: includes/cli/class-import-command.php:828
-#: includes/cli/class-import-command.php:829
-#: includes/cli/class-import-command.php:830
-#: includes/cli/class-import-command.php:831
+#: includes/cli/class-import-command.php:832
+#: includes/cli/class-import-command.php:833
+#: includes/cli/class-import-command.php:834
+#: includes/cli/class-import-command.php:835
 msgid "Not imported"
 msgstr "Не импортируется"
 
-#: includes/cli/class-import-command.php:828
+#: includes/cli/class-import-command.php:832
 msgid "string packages (Gutenberg, page builders)"
 msgstr "пакеты строк (Gutenberg, конструкторы страниц)"
 
-#: includes/cli/class-import-command.php:829
+#: includes/cli/class-import-command.php:833
 msgid "translation jobs"
 msgstr "задания на перевод"
 
-#: includes/cli/class-import-command.php:830
+#: includes/cli/class-import-command.php:834
 msgid "untranslated strings"
 msgstr "непереведённые строки"
 
-#: includes/cli/class-import-command.php:831
+#: includes/cli/class-import-command.php:835
 msgid "links that are not posts or terms (comments, packages)"
 msgstr ""
 "связи, которые не являются записями или терминами (комментарии, пакеты)"
@@ -2488,36 +2488,36 @@ msgstr ""
 msgid "%s is shown to visitors."
 msgstr "%s показан посетителям."
 
-#: includes/cli/class-strings-command.php:76
+#: includes/cli/class-strings-command.php:77
 msgid "No translatable strings found."
 msgstr "Переводимые строки не найдены."
 
 #. translators: %d: number of strings.
-#: includes/cli/class-strings-command.php:83
+#: includes/cli/class-strings-command.php:84
 #, php-format
 msgid "Dry run: %d new strings would be registered."
 msgstr "Пробный запуск: было бы зарегистрировано новых строк — %d."
 
 #. translators: %d: number of strings.
-#: includes/cli/class-strings-command.php:86
+#: includes/cli/class-strings-command.php:87
 #, php-format
 msgid "Registered %d new strings."
 msgstr "Зарегистрировано новых строк: %d."
 
 #. translators: %s: file path.
-#: includes/cli/class-strings-command.php:119
+#: includes/cli/class-strings-command.php:120
 #, php-format
 msgid "Exported to %s."
 msgstr "Экспортировано в %s."
 
 #. translators: %s: original text.
-#: includes/cli/class-strings-command.php:160
+#: includes/cli/class-strings-command.php:161
 #, php-format
 msgid "No matching string: %s"
 msgstr "Нет подходящей строки: %s"
 
 #. translators: %s: original text.
-#: includes/cli/class-strings-command.php:164
+#: includes/cli/class-strings-command.php:165
 #, php-format
 msgid ""
 "Imported but not shown (its placeholders do not match the original and would "
@@ -2527,13 +2527,13 @@ msgstr ""
 "остановили бы страницу с ошибкой): %s"
 
 #. translators: %s: original text.
-#: includes/cli/class-strings-command.php:168
+#: includes/cli/class-strings-command.php:169
 #, php-format
 msgid "The translation leaves out a value (placeholder) of the original: %s"
 msgstr "В переводе пропущено значение (подстановка) из оригинала: %s"
 
 #. translators: 1: translations imported, 2: strings registered, 3: entries skipped.
-#: includes/cli/class-strings-command.php:171
+#: includes/cli/class-strings-command.php:172
 #, php-format
 msgid ""
 "Imported %1$d translations, registered %2$d strings, skipped %3$d entries."
@@ -2541,38 +2541,38 @@ msgstr ""
 "Импортировано переводов: %1$d, зарегистрировано строк: %2$d, пропущено "
 "записей: %3$d."
 
-#: includes/cli/class-strings-command.php:230
+#: includes/cli/class-strings-command.php:231
 msgid "Every saved translation can be shown."
 msgstr "Все сохранённые переводы можно показывать."
 
-#: includes/cli/class-strings-command.php:258
+#: includes/cli/class-strings-command.php:259
 msgid "Both --domain and --lang are required."
 msgstr "Необходимы оба параметра: --domain и --lang."
 
 #. translators: %s: file path.
-#: includes/cli/class-strings-command.php:265
+#: includes/cli/class-strings-command.php:266
 #, php-format
 msgid "Could not write %s."
 msgstr "Не удалось записать %s."
 
-#: includes/cli/class-strings-command.php:285
+#: includes/cli/class-strings-command.php:286
 msgid "A file, --domain and --lang are required."
 msgstr "Необходимы файл, --domain и --lang."
 
 #. translators: %s: file path.
-#: includes/cli/class-strings-command.php:289
+#: includes/cli/class-strings-command.php:290
 #, php-format
 msgid "Cannot read %s."
 msgstr "Не удаётся прочитать %s."
 
 #. translators: %s: language code.
-#: includes/cli/class-strings-command.php:293
+#: includes/cli/class-strings-command.php:294
 #, php-format
 msgid "The language %s is not active."
 msgstr "Язык %s не активен."
 
 #. translators: %s: text domain.
-#: includes/cli/class-strings-command.php:297
+#: includes/cli/class-strings-command.php:298
 #, php-format
 msgid ""
 "No strings are registered for the domain %s. Use --register-unknown to "
@@ -2581,12 +2581,12 @@ msgstr ""
 "Для домена %s нет зарегистрированных строк. Используйте --register-unknown, "
 "чтобы создать их."
 
-#: includes/cli/class-strings-command.php:302
+#: includes/cli/class-strings-command.php:303
 msgid "The file is not a valid PO file, or the language code is invalid."
 msgstr "Файл не является допустимым PO-файлом, или код языка недопустим."
 
 #. translators: %s: plugin slug.
-#: includes/cli/class-strings-command.php:372
+#: includes/cli/class-strings-command.php:373
 #, php-format
 msgid "Plugin not found: %s"
 msgstr "Плагин не найден: %s"
@@ -3526,14 +3526,8 @@ msgstr ""
 "Исправьте их в разделе «Строки» (фильтр «Не показываются»); полный список: "
 "%2$s"
 
-#. translators: %d: number of translations.
-#: includes/import/class-report-notes.php:79
-#, php-format
-msgid "… and %d more"
-msgstr "… и ещё %d"
-
 #. translators: 1: number of translations, 2: a WP-CLI command.
-#: includes/import/class-report-notes.php:85
+#: includes/import/class-report-notes.php:79
 #, php-format
 msgid ""
 "Translations that leave out a value (placeholder) of the original: %1$d. "
@@ -3542,14 +3536,20 @@ msgstr ""
 "Переводы, в которых пропущено значение (подстановка) из оригинала: %1$d. Они "
 "показываются; проверьте, что ничего не потеряно: %2$s"
 
+#. translators: %d: number of translations.
+#: includes/import/class-report-notes.php:103
+#, php-format
+msgid "… and %d more"
+msgstr "… и ещё %d"
+
 #. translators: %s: comma-separated language codes.
-#: includes/import/class-report-notes.php:104
+#: includes/import/class-report-notes.php:119
 #, php-format
 msgid "Hidden languages (visitors are redirected, editors see them): %s"
 msgstr "Скрытые языки (посетители перенаправляются, редакторы их видят): %s"
 
 #. translators: 1: number of options, 2: option name.
-#: includes/import/class-report-notes.php:149
+#: includes/import/class-report-notes.php:164
 #, php-format
 msgid ""
 "Admin texts registered in WPML String Translation are translated, as with "
@@ -3577,7 +3577,7 @@ msgstr[2] ""
 "WordPress, Настройки сайта). Они хранятся в опции %2$s; чтобы больше их не "
 "переводить, удалите её (wp option delete %2$s)."
 
-#: includes/import/class-report-notes.php:170
+#: includes/import/class-report-notes.php:185
 msgid ""
 "Adjust IDs: on, as with WPML (\"Adjust IDs for multilingual "
 "functionality\"). On the site, links, query arguments, terms and ACF "
@@ -3590,7 +3590,7 @@ msgstr ""
 "relationship, post object, page link и taxonomy, указывающие на элемент "
 "другого языка, дают его перевод на текущем языке (Настройки, Дополнительно)."
 
-#: includes/import/class-report-notes.php:171
+#: includes/import/class-report-notes.php:186
 msgid ""
 "Adjust IDs: off, as with WPML (\"Adjust IDs for multilingual functionality\" "
 "was off). IDs and links in theme code keep the element they name (Settings, "
@@ -3600,7 +3600,7 @@ msgstr ""
 "functionality» была выключена). ID и ссылки в коде темы указывают на тот же "
 "элемент, что и раньше (Настройки, Дополнительно)."
 
-#: includes/import/class-report-notes.php:178
+#: includes/import/class-report-notes.php:193
 msgid ""
 "Content that is not translated: an address in another language whose content "
 "is not translated into it is redirected (301) to the default language, as "
@@ -3610,7 +3610,7 @@ msgstr ""
 "этот язык не переведено, перенаправляется (301) на язык по умолчанию, как в "
 "WPML (Настройки, Дополнительно, «Непереведённое содержимое»)."
 
-#: includes/import/class-report-notes.php:185
+#: includes/import/class-report-notes.php:200
 msgid ""
 "ACF options: languages without their own values stay empty, as with WPML "
 "(ACFML). Turn on \"ACF options fallback\" (Settings, Advanced, \"Fill empty "
@@ -3622,7 +3622,7 @@ msgstr ""
 "«Заполнять пустые поля настроек из языка по умолчанию»), чтобы показывать "
 "значения языка по умолчанию."
 
-#: includes/import/class-report-notes.php:192
+#: includes/import/class-report-notes.php:207
 msgid ""
 "ACF options pages: every language has its own values, as with ACFML, also "
 "for fields set to Copy (ACFML only copies them when an options page is "
@@ -3635,7 +3635,7 @@ msgstr ""
 "ACF: у каждого языка свои значения (как в ACFML)»."
 
 #. translators: %s: locale, e.g. ro_RO.
-#: includes/import/class-report-notes.php:200
+#: includes/import/class-report-notes.php:215
 #, php-format
 msgid ""
 "Site language set to %s (the locale of the default language, used on the "
@@ -3645,7 +3645,7 @@ msgstr ""
 "странице входа и в админке, как в WPML)."
 
 #. translators: %s: locale, e.g. ro_RO.
-#: includes/import/class-report-notes.php:203
+#: includes/import/class-report-notes.php:218
 #, php-format
 msgid ""
 "Its WordPress language pack is not installed: WordPress shows English until "
@@ -3658,7 +3658,7 @@ msgstr ""
 "language core install %s)."
 
 #. translators: 1: number of menus, 2: comma-separated menu names, 3: number of menu items.
-#: includes/import/class-report-notes.php:227
+#: includes/import/class-report-notes.php:242
 #, php-format
 msgid ""
 "Language switchers converted in menus: %1$d (menus: %2$s); WPML switcher "
@@ -3667,12 +3667,12 @@ msgstr ""
 "Переключателей языков преобразовано в меню: %1$d (меню: %2$s); элементов "
 "переключателя WPML, показанных как переключатели DeVorbaWP: %3$d."
 
-#: includes/import/class-report-notes.php:234
+#: includes/import/class-report-notes.php:249
 msgid "To redo by hand (WPML switchers that cannot be converted):"
 msgstr ""
 "Переделайте вручную (переключатели WPML, которые нельзя преобразовать):"
 
-#: includes/import/class-report-notes.php:241
+#: includes/import/class-report-notes.php:256
 msgid ""
 "Theme code that calls the WPML switcher keeps working through the WPML "
 "compatibility layer."

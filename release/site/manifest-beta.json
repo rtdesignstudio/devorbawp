@@ -2,18 +2,29 @@
     "format": 1,
     "slug": "devorbawp",
     "channel": "beta",
-    "version": "0.9.2",
-    "package": "https://github.com/rtdesignstudio/devorbawp/releases/download/v0.9.2/devorbawp.zip",
-    "sha256": "8e0564c86060d94955c8da36ecd03d9f84b0bde376f502c77a24c36e99ecb9da",
-    "signature": "N7V4ZDr+wF8vTc71H9gEdh0+AfHR8WplH6jwDNsXh4CqlyZPphrY3S+KqtI1gE7r2H9X7l61AQ5i+/sS7hYVAw==",
+    "version": "0.9.3",
+    "package": "https://github.com/rtdesignstudio/devorbawp/releases/download/v0.9.3/devorbawp.zip",
+    "sha256": "d38c31b83e946772a2f55fea849f027d6aa652ecd0ffa80a12ae0741dd844979",
+    "signature": "FZSoLPfdZLa7HoehuvKcWonP1ywwPRJLYe5Zocokzn/acVHGJIxwXvGEgycoYR0TtXrIUJLA24z/sbfJH6ooBg==",
     "requires_wp": "6.5",
     "requires_php": "7.4",
     "tested_wp": "7.2",
-    "released": "2026-12-17T12:37:46Z",
-    "issued": "2026-12-17T12:38:10Z",
-    "expires": "2027-02-15T12:38:10Z",
+    "released": "2026-12-22T11:28:30Z",
+    "issued": "2026-12-22T11:28:52Z",
+    "expires": "2027-02-20T11:28:52Z",
     "revoked": [],
     "notes": [
+        {
+            "version": "0.9.3",
+            "date": "2026-12-22",
+            "items": [
+                "A translation whose placeholders do not match the original is never shown. WPML may hold translations it never displayed; one of them had one %s too many, and once imported it made sprintf() throw on PHP 8, so every page that used it answered 500 for logged-in users. Such translations are now left out wherever stored translations are served (gettext, plurals, icl_t(), wpml_translate_single_string, devorba_translate_string()) and the original text is shown. Sites already migrated are protected from the first request after the update, without a new import. The translations stay stored, so you can correct them.",
+                "Finding them. The WPML dry run and import report, and the .po import, list them and count the ones that leave out a placeholder; the Strings screen explains it under the field, marks the strings and has the filter Not shown; new command wp devorba strings unsafe (exit code 1 when there is any).",
+                "Admin texts of WPML String Translation. A stray option named 0 in WPML's list is no longer imported, and is removed from sites that have it. Keys WPML took from a config file, not registered by hand, are declared only when they have a translation (plugins removed long ago no longer show up in the report).",
+                "Fewer queries with \"Adjust links and IDs\" on. On default-language pages, ACF relationship fields, get_term() by ID and queries by post or term ID read the language of each ID on its own. The languages of all terms are now read once per page, and those of the posts named in the ACF fields of a list in one query.",
+                "Migration guide: translations that are not shown, testing as a logged-in user, add-ons that only connect a plugin to WPML, hidden WPML translations that become visible."
+            ]
+        },
         {
             "version": "0.9.2",
             "date": "2026-12-17",
@@ -70,15 +81,6 @@
                 "Compare list fixes from the pilot. URLs with unencoded non-ASCII characters (Cyrillic, U+202F) were corrupted (parse_url() turned some bytes into _) and the database then refused the whole list, silently: they are now percent-encoded before parsing and compared in both forms. capture-urls writes the home of the captured site on the first line (# home: <url>), and the import maps that folder to this site's folder, so a site in a sub folder is checked on its copy, not on the original. A list or import state the database refuses to save stops the import with the error (the pilot's verification looped forever on a state it could not save); the sitemap phase runs at most 3 times.",
                 "Cancel. While a batch holds the import lock (up to 5 minutes after a killed batch), the cancel answers \"try again within 5 minutes\" instead of an error, and a cancelled import leaves the site not migrated. A batch whose lock was taken over (it ran past 5 minutes) stops without saving its state.",
                 "Migration guide: a troubleshooting section about the collation."
-            ]
-        },
-        {
-            "version": "0.8.1",
-            "date": "2026-12-15",
-            "items": [
-                "Turning shop translation off from Settings → Integrations: the confirmation now has a title (\"Turn off shop translation?\"), and Turn off saves right away (the page reloads, as after \"Save changes\"); Cancel leaves everything as it was.",
-                "A message after each change: after the switch is saved off or on in Settings, and after Turn on in the offer, the next screen says \"Shop translation is off…\" or \"Shop translation is on…\", once. It is a one-time flag of the user, no longer a devorba_woo=on URL parameter, so a reload or dismissing another notice there does not show it again.",
-                "Stock alignment notice: it says when the alignment happened (date and time in the site's timezone). Each alignment replaces the notice with its own products, an alignment that changes nothing leaves none, and turning the switch off removes a notice not yet dismissed, so an old one can no longer look like a new alignment. _devorba_stock_before_align holds the stock from before the latest alignment (a second alignment, after the switch was off, replaces the backups of the first)."
             ]
         }
     ]

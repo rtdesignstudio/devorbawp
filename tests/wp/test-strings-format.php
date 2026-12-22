@@ -243,6 +243,12 @@ function test_po_import_reports_formats() {
 	devorba_assert_eq( \DeVorba\Strings\Po::import( str_replace( '%s done', 'Up to 5%% off', $po ), 'admin_texts_acme', 'en', true )['not_shown'], array(), 'site texts are not judged' );
 }
 
+function test_cli_strings_subcommands() {
+	$out = (string) shell_exec( 'WP_CLI_PAGER=cat wp --no-color --path=' . escapeshellarg( rtrim( ABSPATH, '/' ) ) . ' help devorba strings 2>/dev/null' );
+	preg_match_all( '/^  ([a-z_-]+)  /m', (string) substr( $out, (int) strpos( $out, 'SUBCOMMANDS' ) ), $m );
+	devorba_assert_eq( $m[1], array( 'export', 'import', 'scan', 'unsafe' ), 'only the documented subcommands: ' . $out );
+}
+
 function test_cli_lists_unsafe_translations() {
 	devorba_test_langs();
 	$cli = new \DeVorba\Cli\StringsCommand();
@@ -282,6 +288,11 @@ function test_wpml_import_and_dry_run_report_formats() {
 		return DEVORBA_SF_SOURCE === $row['value'] && 'quiz / en' === $row['item'];
 	} );
 	devorba_assert_eq( count( $rows ), 1, 'a dry-run row names it' );
+	devorba_assert_eq( $a['formats']['fewer_list'], array( array( 'domain' => 'quiz', 'source' => '%s dropped', 'lang' => 'en' ) ), 'the dropped arguments are listed too' );
+	$rows = array_filter( \DeVorba\Cli\ImportCommand::analysis_rows( $a ), static function ( array $row ): bool {
+		return '%s dropped' === $row['value'] && 'quiz / en' === $row['item'];
+	} );
+	devorba_assert_eq( count( $rows ), 1, 'with a dry-run row' );
 
 	$state = array();
 	do {
@@ -297,5 +308,12 @@ function test_wpml_import_and_dry_run_report_formats() {
 	devorba_assert_eq( __( DEVORBA_SF_SOURCE, 'quiz' ), DEVORBA_SF_SOURCE, 'and not shown' );
 	$text = implode( "\n", \DeVorba\Import\ReportNotes::lines( $state['report'] ) );
 	devorba_assert( false !== strpos( $text, 'not shown: 62' ) && false !== strpos( $text, 'quiz [en]: ' . DEVORBA_SF_SOURCE ) && false !== strpos( $text, 'and 12 more' ) && false !== strpos( $text, 'original: 1.' ), 'the report lists them: ' . $text );
+	devorba_assert( false !== strpos( $text, 'quiz [en]: %s dropped' ) && 1 === substr_count( $text, '… and ' ), 'and the dropped arguments: ' . $text );
+	$old = $got;
+	unset( $old['fewer_list'] );
+	$text = implode( "\n", \DeVorba\Import\ReportNotes::lines( array( 'strings' => array( 'formats' => $old ) ) ) );
+	devorba_assert( false !== strpos( $text, 'original: 1.' ) && 1 === substr_count( $text, '… and ' ), 'a report made before 0.9.4 keeps the number alone: ' . $text );
+	$old = \DeVorba\Import\FormatReport::add( $old, 'quiz', '%s late', 'en', 'tarziu' );
+	devorba_assert_eq( array( $old['fewer'], count( $old['fewer_list'] ) ), array( 2, 1 ), 'an import continued after the update lists the rest' );
 	devorba_assert_eq( \DeVorba\Import\ReportNotes::lines( array( 'strings' => array( 'strings' => 1 ) ) ), \DeVorba\Import\ReportNotes::lines( array() ), 'an older report without the count adds no line' );
 }

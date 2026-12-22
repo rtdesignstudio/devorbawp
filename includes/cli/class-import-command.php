@@ -801,7 +801,11 @@ class ImportCommand {
 			}
 		}
 		if ( $formats['fewer'] > 0 ) {
-			$add( __( 'Translations that leave out a value of the original (shown; check them)', 'devorba' ), __( 'total', 'devorba' ), $formats['fewer'] );
+			$section = __( 'Translations that leave out a value of the original (shown; check them)', 'devorba' );
+			$add( $section, __( 'total', 'devorba' ), $formats['fewer'] );
+			foreach ( $formats['fewer_list'] as $row ) {
+				$add( $section, $row['domain'] . ' / ' . $row['lang'], $row['source'], $row['lang'] );
+			}
 		}
 		$add( __( 'Translated slugs', 'devorba' ), __( 'post types', 'devorba' ), $a['slugs']['post_type'] );
 		$add( __( 'Translated slugs', 'devorba' ), __( 'taxonomies', 'devorba' ), $a['slugs']['taxonomy'] );

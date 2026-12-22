@@ -1,7 +1,7 @@
 <?php
 /**
  * The imported translations that will not be shown because they would make sprintf() throw
- * (Strings\Format::UNSAFE), and the number of those that drop arguments: counted by the strings
+ * (Strings\Format::UNSAFE), and those that drop arguments (shown, to be checked): counted by the strings
  * step for the report, and by the dry run from the WPML tables. They are imported unchanged, to be
  * corrected on the Strings screen.
  *
@@ -25,13 +25,14 @@ class FormatReport {
 	const MAX_SOURCE = 160;
 
 	/**
-	 * Empty result: total and list (domain, source, lang) of the unsafe ones, number of the ones
-	 * that drop arguments.
+	 * Empty result: total and list (domain, source, lang) of the unsafe ones, number and list of
+	 * the ones that drop arguments.
 	 */
 	const NONE = array(
-		'total' => 0,
-		'list'  => array(),
-		'fewer' => 0,
+		'total'      => 0,
+		'list'       => array(),
+		'fewer'      => 0,
+		'fewer_list' => array(),
 	);
 
 	/**
@@ -40,16 +41,24 @@ class FormatReport {
 	public static function add( array $out, string $domain, string $source, string $lang, string $translation ): array {
 		$status = FormatGuard::status( $domain, $source, $translation );
 		if ( Format::FEWER === $status ) {
-			++$out['fewer'];
-		} elseif ( Format::UNSAFE === $status ) {
-			++$out['total'];
-			if ( count( $out['list'] ) < self::MAX_LISTED ) {
-				$out['list'][] = array(
-					'domain' => $domain,
-					'source' => mb_substr( $source, 0, self::MAX_SOURCE, 'UTF-8' ),
-					'lang'   => $lang,
-				);
-			}
+			return self::count( $out, 'fewer', 'fewer_list', $domain, $source, $lang );
+		}
+		return Format::UNSAFE === $status ? self::count( $out, 'total', 'list', $domain, $source, $lang ) : $out;
+	}
+
+	/**
+	 * Count a translation, and list it while there is room.
+	 */
+	private static function count( array $out, string $total, string $list, string $domain, string $source, string $lang ): array {
+		++$out[ $total ];
+		// An import started before 0.9.4 has no list of the ones that drop arguments.
+		$out[ $list ] = $out[ $list ] ?? array();
+		if ( count( $out[ $list ] ) < self::MAX_LISTED ) {
+			$out[ $list ][] = array(
+				'domain' => $domain,
+				'source' => mb_substr( $source, 0, self::MAX_SOURCE, 'UTF-8' ),
+				'lang'   => $lang,
+			);
 		}
 		return $out;
 	}
@@ -100,9 +109,11 @@ class FormatReport {
 		}
 		$out['total'] = isset( $value['total'] ) ? (int) $value['total'] : 0;
 		$out['fewer'] = isset( $value['fewer'] ) ? (int) $value['fewer'] : 0;
-		foreach ( isset( $value['list'] ) && is_array( $value['list'] ) ? $value['list'] : array() as $row ) {
-			if ( is_array( $row ) && isset( $row['domain'], $row['source'], $row['lang'] ) ) {
-				$out['list'][] = array_map( 'strval', $row );
+		foreach ( array( 'list', 'fewer_list' ) as $list ) {
+			foreach ( isset( $value[ $list ] ) && is_array( $value[ $list ] ) ? $value[ $list ] : array() as $row ) {
+				if ( is_array( $row ) && isset( $row['domain'], $row['source'], $row['lang'] ) ) {
+					$out[ $list ][] = array_map( 'strval', $row );
+				}
 			}
 		}
 		return $out;
