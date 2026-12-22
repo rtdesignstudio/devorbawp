@@ -145,14 +145,15 @@ function test_settings_roundtrip_every_section_keeps_values() {
 	devorba_assert( in_array( 'price', array_column( $data['catalog']['fields']['keys'], 'key' ), true ), 'catalog lists the configured field keys' );
 
 	// Every top-level key of the settings belongs to one section, except the widget languages
-	// (kept in each widget's form) and the URL mode (one value only).
+	// (kept in each widget's form), the URL mode (one value only) and the ACF text rule (set by the
+	// WPML import only).
 	$owned = array();
 	foreach ( $data['schema'] as $paths ) {
 		foreach ( $paths as $path ) {
 			$owned[ explode( '.', $path )[0] ] = true;
 		}
 	}
-	devorba_assert_eq( array_values( array_diff( array_keys( $before ), array_keys( $owned ) ) ), array( 'widget_languages' ), 'every setting but widget_languages is in a section' );
+	devorba_assert_eq( array_values( array_diff( array_keys( $before ), array_keys( $owned ) ) ), array( 'acf_options_fallback_text', 'widget_languages' ), 'every setting but these two is in a section' );
 
 	foreach ( $data['schema'] as $section => $paths ) {
 		$payload = devorba_ar_section_payload( $data['settings'], $paths );

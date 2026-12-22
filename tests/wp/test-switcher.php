@@ -43,9 +43,12 @@ function test_no_queried_object_links_home() {
 	devorba_test_go( home_url_raw( '/en/?s=abc' ) );
 	devorba_assert( is_search(), 'is search' );
 	$by = devorba_switcher_by_code( devorba_get_switcher_items() );
-	devorba_assert_eq( $by['ro']['url'], home_url_raw( '/' ), 'ro home' );
-	devorba_assert_eq( $by['ru']['url'], home_url_raw( '/ru/' ), 'ru home' );
+	devorba_assert_eq( $by['ro']['url'], home_url_raw( '/?s=abc' ), 'a search keeps its words: ro' );
+	devorba_assert_eq( $by['ru']['url'], home_url_raw( '/ru/?s=abc' ), 'and ru' );
 	devorba_assert( $by['en']['active'], 'en active' );
+	devorba_test_go( home_url_raw( '/en/?s=' . rawurlencode( 'a&b "c" ș' ) ) );
+	$by = devorba_switcher_by_code( devorba_get_switcher_items() );
+	devorba_assert_eq( $by['ru']['url'], home_url_raw( '/ru/?s=' . rawurlencode( 'a&b "c" ș' ) ), 'encoded' );
 }
 
 function test_html_escaped_and_accessible() {

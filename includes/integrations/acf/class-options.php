@@ -52,7 +52,9 @@
  * reads options per language (options_{lang}_{field}); its Copy mode only copies the value when it is
  * saved. So with this setting a Copy or Don't translate field is read from and saved to options_{lang}
  * like any other, and the field modes keep their meaning for posts only. The fallback (above) still
- * decides what an empty language shows; the import turns it off with ACFML (WPML showed it empty).
+ * decides what an empty language shows; the import turns it off with ACFML (WPML showed it empty),
+ * and turns acf_options_fallback_text on when the ACFML of the site completes text fields set to
+ * Translate from the default language (0.9.4, see untranslated_text()).
  *
  * Behaviour to know (ACFML parity): get_fields( 'option' ) in a non-default language lists only the
  * stored options_{lang} rows. Rewritten and explicit reads of the same field share ACF's value cache
@@ -263,6 +265,29 @@ class Options {
 	}
 
 	/**
+	 * Field types ACFML completes from the default language.
+	 */
+	const TEXT_TYPES = array( 'text', 'textarea', 'wysiwyg' );
+
+	/**
+	 * The rule of ACFML (DefaultLanguageFallbackHooks), with the site fallback off and the setting
+	 * acf_options_fallback_text on: a text field set to Translate that was never saved in this
+	 * language (no reference row). One saved empty stays empty.
+	 *
+	 * @param string $post_id
+	 * @param array  $field
+	 */
+	private static function untranslated_text( string $post_id, array $field ): bool {
+		$settings = \DeVorba\Core\Settings::get();
+		return empty( $settings['acf_options_fallback'] ) && ! empty( $settings['acf_options_fallback_text'] )
+			&& empty( $field[ self::NO_FALLBACK ] )
+			&& in_array( $field['type'] ?? '', self::TEXT_TYPES, true )
+			&& 'translate' === Fields::mode_for_field( $field )
+			&& function_exists( 'acf_get_metadata' )
+			&& empty( acf_get_metadata( $post_id, (string) $field['name'], true ) );
+	}
+
+	/**
 	 * Whether the read is part of a row write (add_row() and the other row functions read the
 	 * current rows, then write them all back): the fallback value must never be written to the
 	 * language. Only called when the fallback would apply.
@@ -388,6 +413,9 @@ class Options {
 			// name is already its full meta name ({parent}_{i}_{sub}), the same on "options".
 			return acf_get_value( 'options', $field );
 		}
+		if ( $active && ! $admin && $top['key'] === $field['key'] && self::untranslated_text( $post_id, $field ) && ! self::in_row_write() ) {
+			return acf_get_value( 'options', $field );
+		}
 		if ( ! $active || $admin || $top['key'] !== $field['key'] || ! self::fallback_on( $field ) || ! self::is_empty( $value, $post_id, $field ) || self::in_row_write() ) {
 			return $value;
 		}
@@ -461,7 +489,7 @@ class Options {
 		if ( self::is_shared( $field ) ) {
 			return $default;
 		}
-		return $rewritten && ! $admin && self::fallback_on( $field ) && ! self::in_row_write() ? $default : $reference;
+		return $rewritten && ! $admin && ( self::fallback_on( $field ) || self::untranslated_text( $post_id, $field ) ) && ! self::in_row_write() ? $default : $reference;
 	}
 
 	/**

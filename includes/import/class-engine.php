@@ -227,10 +227,11 @@ class Engine {
 	}
 
 	/**
-	 * The writes of a start (the caller holds the lock and checked the preconditions). With
-	 * $restart, the migration marker and the old report go right after the snapshot, before the
-	 * tables are emptied: a request that dies while emptying them never leaves a site marked
-	 * migrated without its DeVorba data (the deletion of the WPML data needs the marker).
+	 * The writes of a start (the caller holds the lock and checked the preconditions), in this
+	 * order: the snapshot (with $restart, also copies of the tables), the state of an import in
+	 * progress, then prepare(): the migration marker and the old report go before the tables are
+	 * emptied. A request that dies on the way never leaves a site marked migrated without its
+	 * DeVorba data (the deletion of the WPML data needs the marker), and can always be cancelled.
 	 */
 	private function begin( array $opts, bool $restart ): void {
 		// The strings step reads the active code afresh (kept for the rest of this run).
@@ -240,34 +241,45 @@ class Engine {
 		Verify::cleanup();
 		$compare  = Verify::save_compare_list( isset( $opts['compare_urls'] ) && is_array( $opts['compare_urls'] ) ? $opts['compare_urls'] : array() );
 		$settings = get_option( Settings::OPTION, null );
-		update_option(
+		$previous = null;
+		if ( $restart ) {
+			// What a cancel puts back: the earlier migration (its tables, marker, report and state).
+			$this->back_up_tables();
+			$previous = array(
+				'migrated' => get_option( Checks::MIGRATED_OPTION, false ),
+				'report'   => get_option( self::REPORT, false ),
+				'state'    => get_option( self::STATE, false ),
+			);
+		}
+		// Throws when the database refuses it: nothing was emptied yet.
+		Verify::store(
 			self::SNAPSHOT,
 			array(
+				'previous'    => $previous,
 				'exists'      => null !== $settings,
 				'settings'    => $settings,
 				// The stock alignment marker: the import resets it (Upgrade::after_import()); a cancel
 				// that leaves the WooCommerce switch off puts it back.
 				'aligned'     => get_option( \DeVorba\Integrations\Woocommerce\Upgrade::ALIGNED, false ),
+				'pending'     => get_option( \DeVorba\Integrations\Woocommerce\Upgrade::PENDING, false ),
+				'dismissed'   => get_option( \DeVorba\Integrations\Woocommerce\Toggle::DISMISSED, false ),
 				'was_off'     => get_option( \DeVorba\Integrations\Woocommerce\Toggle::WAS_OFF, false ),
 				// The settings step may set the site language (WPLANG, a core option): false when absent.
 				'wplang'      => get_option( 'WPLANG', false ),
 				// The settings step writes the admin texts of WPML String Translation: false when absent.
 				'admin_texts' => get_option( \DeVorba\Config\Reader::IMPORTED_OPTION, false ),
 				'taken'       => time(),
-			),
-			false
+			)
 		);
-		if ( $restart ) {
-			delete_option( Checks::MIGRATED_OPTION );
-			delete_option( self::REPORT );
-		}
-		$this->empty_tables();
 		$batch = isset( $opts['batch'] ) ? (int) $opts['batch'] : self::DEFAULT_BATCH;
 		$state = array_replace(
 			self::defaults(),
 			array(
-				'step'    => self::STEPS[0],
-				'started' => time(),
+				'step'      => self::STEPS[0],
+				// Until the tables are empty: a request that dies before leaves an import in progress,
+				// which empties them when it continues, and which can be cancelled.
+				'preparing' => true,
+				'started'   => time(),
 				'opts'    => array(
 					'batch'              => $batch > 0 ? min( $batch, self::MAX_BATCH ) : self::DEFAULT_BATCH,
 					'maintenance'        => empty( $opts['maintenance'] ) ? 0 : 1,
@@ -283,10 +295,34 @@ class Engine {
 		}
 		$this->save( $state );
 		update_option( self::ACTIVE, 1, true );
+		$this->save( $this->prepare( $state ) );
 		if ( $state['opts']['maintenance'] ) {
 			Maintenance::on();
 		} elseif ( $restart ) {
 			Maintenance::off();
+		}
+	}
+
+	/**
+	 * Remove the marker and report of an earlier migration, then empty the tables (see begin()).
+	 * Returns the state without the 'preparing' flag, not saved.
+	 */
+	private function prepare( array $state ): array {
+		delete_option( Checks::MIGRATED_OPTION );
+		delete_option( self::REPORT );
+		$this->empty_tables();
+		unset( $state['preparing'] );
+		return $state;
+	}
+
+	/**
+	 * A cancel that stopped halfway emptied the tables: the import can only be cancelled again.
+	 *
+	 * @throws ImportError cancelling.
+	 */
+	private static function refuse_cancelling( array $state ): void {
+		if ( ! empty( $state['cancelling'] ) ) {
+			throw new ImportError( 'cancelling', __( 'The cancel of this import did not finish, so the import cannot continue. Cancel it again.', 'devorba' ) );
 		}
 	}
 
@@ -305,8 +341,9 @@ class Engine {
 			if ( '' === $state['step'] || ! empty( $state['done'] ) ) {
 				throw new ImportError( 'not_started', __( 'No import is in progress.', 'devorba' ) );
 			}
+			self::refuse_cancelling( $state );
 			if ( 'verify' === $state['step'] && isset( $state[ Verify::PHASE ] ) ) {
-				throw new ImportError( 'compare_late', __( 'The verification of this import already queued its URLs: the list cannot be added now. Check the URLs after the import, or start the import again with the list.', 'devorba' ) );
+				throw new ImportError( 'compare_late', __( 'The verification of this import already queued its URLs: the list cannot be added now. Run the command again without --compare-urls to finish the import, or start the import again with the list.', 'devorba' ) );
 			}
 			$kept                     = Verify::save_compare_list( $urls );
 			$state['opts']['compare'] = $kept;
@@ -337,6 +374,13 @@ class Engine {
 			$state = $this->fresh_state();
 			if ( '' === $state['step'] || ! empty( $state['done'] ) ) {
 				return $state;
+			}
+			self::refuse_cancelling( $state );
+			// Set again when the start died before it (nothing is written when it is there).
+			update_option( self::ACTIVE, 1, true );
+			if ( ! empty( $state['preparing'] ) ) {
+				$state = $this->prepare( $state );
+				$this->save( $state );
 			}
 			$step = (string) $state['step'];
 			try {
@@ -397,6 +441,13 @@ class Engine {
 					delete_option( Checks::MIGRATED_OPTION );
 					throw $e;
 				}
+				// Only now nothing is left to cancel, and the queued shop work may run.
+				delete_option( self::ACTIVE );
+				$snapshot = get_option( self::SNAPSHOT, false );
+				delete_option( self::SNAPSHOT );
+				if ( is_array( $snapshot ) && ! empty( $snapshot['previous'] ) ) {
+					self::drop_backup();
+				}
 			} else {
 				$this->save( $next );
 				if ( 'verify' === $next['step'] ) {
@@ -416,7 +467,9 @@ class Engine {
 	 * tables the import fills and register the site strings again. WPML data is never touched.
 	 * No-op when nothing was started. Not undone: the devorba_lang key the settings step added to
 	 * widget instances and the devorba_translate key the ACF step added to field settings (both
-	 * read by DeVorbaWP only). The site is not migrated afterwards (the marker goes too).
+	 * read by DeVorbaWP only). The site is not migrated afterwards (the marker goes too), unless
+	 * the import replaced an earlier migration (restart()): its translation links, strings, marker
+	 * and report are put back.
 	 *
 	 * While a batch holds the lock it throws 'locked' with a message to try again; a lock left by
 	 * a batch that died is reclaimed by lock() after LOCK_TTL (5 minutes). The lock is never
@@ -443,6 +496,9 @@ class Engine {
 			if ( ! empty( $state['done'] ) ) {
 				throw new ImportError( 'finished', __( 'The import is finished and cannot be cancelled. Use a reset to import again.', 'devorba' ) );
 			}
+			// From here on the import cannot continue, only be cancelled again (refuse_cancelling()).
+			$state['cancelling'] = true;
+			$this->save( $state );
 			// The switcher items the import created in menus (also those of a batch whose state
 			// was not saved: they carry the import's marker).
 			SwitcherMenus::remove_created(
@@ -455,9 +511,10 @@ class Engine {
 			if ( is_array( $snapshot ) ) {
 				// Restoring the settings may turn the WooCommerce switch off again (the import turned
 				// it on): not a "no" to the offer to turn it on.
-				$dismissed = get_option( \DeVorba\Integrations\Woocommerce\Toggle::DISMISSED, false );
+				$dismissed = array_key_exists( 'dismissed', $snapshot ) ? $snapshot['dismissed'] : get_option( \DeVorba\Integrations\Woocommerce\Toggle::DISMISSED, false );
 				if ( ! empty( $snapshot['exists'] ) ) {
-					update_option( Settings::OPTION, $snapshot['settings'] );
+					// Throws when the database refuses it: the import can be cancelled again.
+					Verify::store( Settings::OPTION, $snapshot['settings'], null );
 				} else {
 					delete_option( Settings::OPTION );
 				}
@@ -494,22 +551,53 @@ class Engine {
 						}
 					}
 				}
+				if ( ! empty( $snapshot['previous'] ) && \DeVorba\Integrations\Woocommerce\Toggle::enabled() ) {
+					// The shop data of the earlier migration is back: so is the state of its upgrade.
+					foreach ( array( 'aligned' => \DeVorba\Integrations\Woocommerce\Upgrade::ALIGNED, 'pending' => \DeVorba\Integrations\Woocommerce\Upgrade::PENDING ) as $key => $option ) {
+						if ( false === ( $snapshot[ $key ] ?? false ) ) {
+							delete_option( $option );
+						} else {
+							update_option( $option, $snapshot[ $key ], 'pending' === $key );
+						}
+					}
+				}
 				// Dropped, not rebuilt here: the restored settings may turn the WooCommerce
 				// integration off (or on), and it is loaded (or not) at boot, so only the next request
 				// builds the rules with the right routes.
 				delete_option( 'rewrite_rules' );
 				Context::reset();
 			}
+			$previous = is_array( $snapshot ) && isset( $snapshot['previous'] ) && is_array( $snapshot['previous'] ) ? $snapshot['previous'] : null;
 			$this->empty_tables();
+			if ( null !== $previous ) {
+				// Throws when a copy fails: the import stays in progress and can be cancelled again.
+				$this->restore_tables();
+			}
 			Verify::cleanup();
 			// A cancelled import never leaves the site marked migrated (a start removes an older
-			// marker; a finish whose state was not saved may have set it).
-			delete_option( Checks::MIGRATED_OPTION );
-			delete_option( self::SNAPSHOT );
-			delete_option( self::STATE );
-			delete_option( self::ACTIVE );
+			// marker; a finish whose state was not saved may have set it), except by the earlier
+			// migration that a restarted import replaced, which is back.
+			if ( null !== $previous && false !== $previous['report'] ) {
+				Verify::store( self::REPORT, $previous['report'] );
+			}
+			if ( null !== $previous && false !== $previous['migrated'] ) {
+				Verify::store( Checks::MIGRATED_OPTION, $previous['migrated'], true );
+			} else {
+				delete_option( Checks::MIGRATED_OPTION );
+			}
 			Maintenance::off();
 			self::register_site_strings();
+			// The state after everything it stands for, then what a second cancel would need.
+			if ( null !== $previous && false !== $previous['state'] ) {
+				Verify::store( self::STATE, $previous['state'] );
+			} else {
+				delete_option( self::STATE );
+			}
+			delete_option( self::ACTIVE );
+			delete_option( self::SNAPSHOT );
+			if ( null !== $previous ) {
+				self::drop_backup();
+			}
 		} finally {
 			$this->unlock();
 		}
@@ -553,8 +641,6 @@ class Engine {
 		// Autoloaded explicitly: Compat\Wpml\TermSlugs::active() reads it from the autoloaded
 		// options, and the site's default (wp_default_autoload_value) may say otherwise.
 		update_option( Checks::MIGRATED_OPTION, time(), true );
-		delete_option( self::SNAPSHOT );
-		delete_option( self::ACTIVE );
 		Verify::cleanup();
 	}
 
@@ -601,6 +687,7 @@ class Engine {
 			if ( '' !== $state['step'] && empty( $state['done'] ) ) {
 				throw new ImportError( 'running', __( 'An import is in progress. Cancel it instead.', 'devorba' ) );
 			}
+			self::drop_backup();
 			StringDomains::reset();
 			delete_option( Checks::MIGRATED_OPTION );
 			delete_option( self::SNAPSHOT );
@@ -703,9 +790,89 @@ class Engine {
 	 */
 	private function empty_tables(): void {
 		global $wpdb;
-		foreach ( array( Installer::table(), Installer::import_log_table(), Store::strings_table(), Store::translations_table(), Store::locations_table() ) as $table ) {
-			$wpdb->query( "DELETE FROM {$table}" ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		foreach ( self::tables() as $table ) {
+			if ( ! self::sql( "DELETE FROM {$table}" ) ) {
+				/* translators: 1: option name, 2: database error. */
+				throw new ImportError( 'save_failed', sprintf( __( 'The import could not save %1$s: %2$s', 'devorba' ), $table, $wpdb->last_error ) );
+			}
 		}
+		self::forget_tables();
+	}
+
+	/**
+	 * The tables the import fills.
+	 *
+	 * @return string[]
+	 */
+	private static function tables(): array {
+		return array( Installer::table(), Installer::import_log_table(), Store::strings_table(), Store::translations_table(), Store::locations_table() );
+	}
+
+	/**
+	 * Suffix of the copies of the tables kept while a restarted import runs.
+	 */
+	const BACKUP_SUFFIX = '_bak';
+
+	/**
+	 * TEMPORARY under the test runner: creating and dropping such a table does not end the
+	 * transaction a test runs in.
+	 */
+	private static function backup_kind(): string {
+		return defined( 'DEVORBA_TESTING' ) && DEVORBA_TESTING ? 'TEMPORARY TABLE' : 'TABLE';
+	}
+
+	/**
+	 * Copy the tables before a restarted import empties them.
+	 *
+	 * @throws ImportError backup_failed: nothing was changed.
+	 */
+	private function back_up_tables(): void {
+		self::drop_backup();
+		foreach ( self::tables() as $table ) {
+			$copy = $table . self::BACKUP_SUFFIX;
+			if ( ! self::sql( 'CREATE ' . self::backup_kind() . " {$copy} LIKE {$table}" ) || ! self::sql( "INSERT INTO {$copy} SELECT * FROM {$table}" ) ) {
+				self::drop_backup();
+				throw new ImportError( 'backup_failed', __( 'The DeVorbaWP data of the earlier migration could not be copied (it is put back if you cancel the new import). Nothing was changed. Check the free space of the database and its CREATE TABLE privilege.', 'devorba' ) );
+			}
+		}
+	}
+
+	/**
+	 * Fill the tables (emptied by the caller) from their copies. The copies stay until
+	 * drop_backup(), so a restore that stops halfway can run again.
+	 *
+	 * @throws ImportError restore_failed.
+	 */
+	private function restore_tables(): void {
+		foreach ( self::tables() as $table ) {
+			if ( ! self::sql( "INSERT INTO {$table} SELECT * FROM {$table}" . self::BACKUP_SUFFIX ) ) {
+				throw new ImportError( 'restore_failed', __( 'The DeVorbaWP data of the earlier migration could not be put back. Its copy is kept: cancel the import again.', 'devorba' ) );
+			}
+		}
+		self::forget_tables();
+	}
+
+	/**
+	 * Drop the copies of the tables.
+	 */
+	private static function drop_backup(): void {
+		foreach ( self::tables() as $table ) {
+			self::sql( 'DROP ' . self::backup_kind() . " IF EXISTS {$table}" . self::BACKUP_SUFFIX );
+		}
+	}
+
+	/**
+	 * Run a statement on the plugin's own tables; false when it fails.
+	 */
+	private static function sql( string $sql ): bool {
+		global $wpdb;
+		return false !== $wpdb->query( $sql ); // phpcs:ignore WordPress.DB -- table names only.
+	}
+
+	/**
+	 * Drop what is cached of the tables, after they were emptied or restored.
+	 */
+	private static function forget_tables(): void {
 		if ( function_exists( 'wp_cache_supports' ) && wp_cache_supports( 'flush_group' ) ) {
 			wp_cache_flush_group( Store::CACHE_GROUP );
 		} else {
@@ -761,7 +928,7 @@ class Engine {
 			self::forget_lock_cache();
 		}
 		if ( ! $taken ) {
-			throw new ImportError( 'locked', __( 'Another import batch is running. Try again in a moment.', 'devorba' ) );
+			throw new ImportError( 'locked', __( 'Another import batch is running. Try again in a moment; if the import was stopped by force, wait up to 5 minutes.', 'devorba' ) );
 		}
 		$this->token = $token;
 	}

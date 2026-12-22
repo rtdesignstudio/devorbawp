@@ -131,8 +131,12 @@ class Switcher {
 		if ( Context::ALL === $current ) {
 			$current = devorba_default_language();
 		}
-		$items = array();
+		// A search is repeated in the other language: the words are kept (as with WPML).
+		$search = is_search() ? get_search_query( false ) : '';
+		$items  = array();
 		foreach ( devorba_active_languages() as $code => $language ) {
+			$home    = devorba_home_url( $code );
+			$home    = '' === $search ? $home : add_query_arg( 's', rawurlencode( $search ), $home );
 			$missing = null !== $urls && ! isset( $urls[ $code ] );
 			// The language being read is never skipped (an untranslated static front page shown
 			// under its prefix): themes render it as the current item.
@@ -144,7 +148,7 @@ class Switcher {
 				'name'     => $language['name'],
 				'native'   => $language['native'],
 				'locale'   => $language['locale'],
-				'url'      => isset( $urls[ $code ] ) ? $urls[ $code ] : devorba_home_url( $code ),
+				'url'      => isset( $urls[ $code ] ) ? $urls[ $code ] : $home,
 				'active'   => $code === $current,
 				'missing'  => $missing,
 				'flag_url' => self::flag_url( $code ),

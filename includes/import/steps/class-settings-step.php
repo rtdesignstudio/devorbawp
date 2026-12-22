@@ -139,6 +139,7 @@ class SettingsStep {
 	 * @param string[] $languages Active languages after the import.
 	 * @return array adjust_ids (WPML's auto_adjust_ids: 1, 0, or null when WPML has none, then the
 	 *               current value is kept), untranslated, acf_options_fallback_off (0/1),
+	 *               acf_options_fallback_text (0/1: ACFML completes text fields, 0.9.4),
 	 *               acf_options_per_language (0/1), site_locale, site_locale_installed.
 	 */
 	public static function planned( Source $source, array $languages, string $default ): array {
@@ -152,6 +153,7 @@ class SettingsStep {
 			'adjust_ids'               => $source->auto_adjust_ids(),
 			'untranslated'             => 'redirect',
 			'acf_options_fallback_off' => $acfml,
+			'acf_options_fallback_text' => $acfml && $source->acfml_text_fallback() ? 1 : 0,
 			'acf_options_per_language' => $acfml,
 			'site_locale'              => $locale,
 			'site_locale_installed'    => '' !== $locale && in_array( $locale, get_available_languages(), true ),
@@ -250,7 +252,8 @@ class SettingsStep {
 		$planned            = self::planned( $source, $in['languages'], (string) $in['default_language'] );
 		$in['untranslated'] = $planned['untranslated'];
 		if ( $planned['acf_options_fallback_off'] ) {
-			$in['acf_options_fallback'] = 0;
+			$in['acf_options_fallback']      = 0;
+			$in['acf_options_fallback_text'] = $planned['acf_options_fallback_text'];
 		}
 		if ( $planned['acf_options_per_language'] ) {
 			$in['acf_options_per_language'] = 1;
@@ -269,7 +272,12 @@ class SettingsStep {
 			$report['adjust_ids'] = $saved['adjust_ids'];
 		}
 		if ( $planned['acf_options_fallback_off'] ) {
-			$report['acf_options_fallback_off'] = 1;
+			$report['acf_options_fallback_off']  = 1;
+			$report['acf_options_fallback_text'] = $planned['acf_options_fallback_text'];
+		}
+		$stale = $source->stale_contents();
+		if ( $stale > 0 ) {
+			$report['stale_contents'] = $stale;
 		}
 		if ( $planned['acf_options_per_language'] ) {
 			$report['acf_options_per_language'] = 1;

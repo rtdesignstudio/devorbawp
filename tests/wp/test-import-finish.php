@@ -2234,3 +2234,120 @@ function test_capture_urls_from_the_database_lists_archives_and_untranslated_ter
 	devorba_assert_eq( $of( '#-devorba_(place|secret)/$#' ), array( 'https://src.example/ro/term-' . $place['term_id'] . '-devorba_place/' ), 'the terms of a public taxonomy WPML does not translate, in the default language' );
 	devorba_assert( ! in_array( 'https://src.example/ro/term-' . $secret['term_id'] . '-devorba_secret/', $urls, true ), 'never a private taxonomy' );
 }
+
+/**
+ * 0.9.4 (a pilot migration): cancelling an import started again (--reset) left the site without
+ * any translation. The earlier migration is put back.
+ */
+function test_cancel_of_a_restart_puts_the_earlier_migration_back() {
+	global $wpdb;
+	devorba_impf_steps();
+	devorba_impf_site();
+	$dump = static function () use ( $wpdb ): array {
+		$out = array();
+		foreach ( array( Installer::table(), Installer::import_log_table(), Store::strings_table(), Store::translations_table(), Store::locations_table() ) as $table ) {
+			$out[ $table ] = $wpdb->get_results( "SELECT * FROM {$table} ORDER BY 1, 2", ARRAY_A );
+		}
+		return $out;
+	};
+	$copies = static function () use ( $wpdb ): bool {
+		$suppress = $wpdb->suppress_errors( true );
+		$found    = null !== $wpdb->get_var( 'SELECT COUNT(*) FROM ' . Installer::table() . Engine::BACKUP_SUFFIX );
+		$wpdb->suppress_errors( $suppress );
+		return $found;
+	};
+	$seen = array();
+	$http = devorba_impf_http( $seen );
+	try {
+		$engine = new Engine();
+		$engine->start( array() );
+		devorba_impf_finish( $engine );
+		$before = array( $dump(), get_option( Checks::MIGRATED_OPTION ), get_option( Engine::REPORT ), $engine->state(), get_option( 'devorba_settings' ) );
+		devorba_assert( array() !== $before[0][ Installer::table() ] && array() !== $before[0][ Store::translations_table() ], 'the migration has links and strings' );
+		devorba_assert( ! $copies(), 'a first import keeps no copies' );
+
+		// Cancelled at once, then halfway through.
+		foreach ( array( 0, 3 ) as $batches ) {
+			( new Engine() )->restart( true, array( 'batch' => 2 ) );
+			for ( $i = 0; $i < $batches; $i++ ) {
+				( new Engine() )->run_batch();
+			}
+			devorba_assert_eq( get_option( Checks::MIGRATED_OPTION ), false, "after $batches batches: not migrated while it runs" );
+			( new Engine() )->cancel();
+			devorba_assert( $dump() === $before[0], "cancelled after $batches batches: every table is as before" );
+			devorba_assert_eq( array( get_option( Checks::MIGRATED_OPTION ), get_option( Engine::REPORT ), ( new Engine() )->state(), get_option( 'devorba_settings' ) ), array_slice( $before, 1 ), 'the marker, report, state and settings too' );
+			devorba_assert_eq( get_option( Engine::SNAPSHOT ), false, 'no snapshot left' );
+			devorba_assert( ! $copies(), 'no copies left' );
+		}
+
+		// A restart that finishes drops the copies.
+		( new Engine() )->restart( true, array() );
+		devorba_assert( $copies(), 'the copies exist while it runs' );
+		devorba_impf_finish( new Engine() );
+		devorba_assert( ! $copies(), 'and are dropped when it finishes' );
+	} finally {
+		remove_filter( 'pre_http_request', $http, 10 );
+	}
+}
+
+/**
+ * A request that dies in the middle of a restart or of its cancel never loses the earlier
+ * migration, and an import whose cancel stopped halfway cannot continue on emptied tables.
+ */
+function test_interrupted_restart_and_cancel_keep_the_earlier_migration() {
+	global $wpdb;
+	devorba_impf_steps();
+	devorba_impf_site();
+	$links = static function () use ( $wpdb ): array {
+		return $wpdb->get_results( 'SELECT * FROM ' . Installer::table() . ' ORDER BY 1', ARRAY_A );
+	};
+	$die   = static function () {
+		throw new \RuntimeException( 'killed' );
+	};
+	$dies  = static function ( callable $fn ): string {
+		try {
+			$fn();
+		} catch ( \RuntimeException $e ) {
+			return $e->getMessage();
+		}
+		return '';
+	};
+	$seen = array();
+	$http = devorba_impf_http( $seen );
+	try {
+		( new Engine() )->start( array() );
+		devorba_impf_finish( new Engine() );
+		$before = array( $links(), get_option( Checks::MIGRATED_OPTION ), get_option( Engine::REPORT ) );
+
+		// Killed while the marker goes (the state is saved, the tables are not emptied yet).
+		add_action( 'delete_option_' . Checks::MIGRATED_OPTION, $die );
+		devorba_assert_eq( $dies( static function () { ( new Engine() )->restart( true, array() ); } ), 'killed', 'the restart dies' );
+		remove_action( 'delete_option_' . Checks::MIGRATED_OPTION, $die );
+		$state = ( new Engine() )->state();
+		devorba_assert( 'settings' === $state['step'] && ! $state['done'] && ! empty( $state['preparing'] ), 'an import in progress is left' );
+		devorba_assert( (bool) get_option( Engine::ACTIVE ), 'with its flag (the admin notice shows it)' );
+		devorba_assert_eq( devorba_impf_reason( static function () { ( new Engine() )->start( array() ); } ), 'running', 'a new start is refused: the copies stay' );
+		( new Engine() )->cancel();
+		devorba_assert_eq( array( $links(), get_option( Checks::MIGRATED_OPTION ), get_option( Engine::REPORT ) ), $before, 'cancelled: the earlier migration is back' );
+
+		// Killed there again, then continued: the tables are emptied first.
+		add_action( 'delete_option_' . Checks::MIGRATED_OPTION, $die );
+		$dies( static function () { ( new Engine() )->restart( true, array() ); } );
+		remove_action( 'delete_option_' . Checks::MIGRATED_OPTION, $die );
+		( new Engine() )->run_batch();
+		devorba_assert_eq( array( $links(), empty( ( new Engine() )->state()['preparing'] ) ), array( array(), true ), 'continued: the tables are emptied before the first step' );
+		( new Engine() )->run_batch();
+
+		// The cancel dies after it emptied and filled the tables.
+		add_action( 'add_option_' . Checks::MIGRATED_OPTION, $die );
+		devorba_assert_eq( $dies( static function () { ( new Engine() )->cancel(); } ), 'killed', 'the cancel dies' );
+		remove_action( 'add_option_' . Checks::MIGRATED_OPTION, $die );
+		devorba_assert( (bool) get_option( Engine::ACTIVE ), 'the import flag stays while the cancel is unfinished' );
+		devorba_assert_eq( devorba_impf_reason( static function () { ( new Engine() )->run_batch(); } ), 'cancelling', 'the import cannot continue' );
+		( new Engine() )->cancel();
+		devorba_assert_eq( array( $links(), get_option( Checks::MIGRATED_OPTION ), get_option( Engine::REPORT ) ), $before, 'cancelled again: the earlier migration is back' );
+		devorba_assert( ( new Engine() )->state()['done'], 'with its finished state' );
+	} finally {
+		remove_filter( 'pre_http_request', $http, 10 );
+	}
+}

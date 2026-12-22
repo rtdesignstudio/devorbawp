@@ -316,8 +316,14 @@ Read the full guide before migrating a live site: [English](docs/migration-guide
 
 ## Changelog
 
-### 0.9.4 (2026-12-22, small findings of the 0.9.3 test)
+### 0.9.4 (2026-12-22, findings of two migration pilots)
 
+- **Child categories missing in the other languages.** With "Adjust links and IDs" on and hierarchical terms translated, the parent/child map WordPress stores per taxonomy kept only the language that built it: `get_terms()` with `child_of` or `parent`, and category archives, found no child terms in the others (a region filter lost most of its options). The map now holds every language; the stored maps are rebuilt after the update.
+- **ACF options, as with newer ACFML.** A text field set to Translate that was never saved in a language shows the default language's value when the site's ACFML did so (5.4 does); before, the import left it empty.
+- **Cancelling an import started again** (`--reset`) puts the earlier migration back, instead of leaving the site without translations.
+- **The language switcher keeps the searched words** on a search results page.
+- **Deleting the WPML data** also removes the term hierarchies WPML stored per language (`{taxonomy}_children_{language}`).
+- **Import messages:** how long to wait after an import stopped by force, what to do when `--compare-urls` comes too late, and in the report the number of posts marked "needs update" in WPML.
 - **Translations that leave out a value** of the original (a missing `%s`) are now listed in the WPML dry run and the import report, with their domain and language, not only counted.
 - **Strings screen:** the status filters wrap in a narrow window, so **Not shown** can be reached at a width of 1024 px.
 - **WP-CLI:** `wp help devorba strings` lists only the real subcommands (`scan`, `export`, `import`, `unsafe`).

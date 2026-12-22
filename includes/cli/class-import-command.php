@@ -113,7 +113,7 @@ class ImportCommand {
 			array(
 				'confirm_reset' => static function () use ( $yes ): void {
 					if ( ! $yes ) {
-						\WP_CLI::confirm( __( 'Reset the import? The migration marker and the last import report are removed so that the WPML data can be imported again; the new import replaces the DeVorbaWP languages, translation links and strings. If you cancel the new import, the site is no longer migrated and has no DeVorbaWP translation links or imported strings: you then need a new import.', 'devorba' ) );
+						\WP_CLI::confirm( __( 'Reset the import? The migration marker and the last import report are removed so that the WPML data can be imported again; the new import replaces the DeVorbaWP languages, translation links and strings. If you cancel the new import before it finishes, the earlier migration is put back.', 'devorba' ) );
 					}
 				},
 				'confirm'       => static function () use ( $yes ): void {
@@ -758,7 +758,7 @@ class ImportCommand {
 			$add( $section, __( 'Content that is not translated', 'devorba' ), __( 'redirect (301) to the default language, as with WPML', 'devorba' ) );
 		}
 		if ( ! empty( $planned['acf_options_fallback_off'] ) ) {
-			$add( $section, __( 'ACF options fallback', 'devorba' ), __( 'off (ACFML): languages without their own values stay empty, as with WPML; turn it on to show the default language\'s values', 'devorba' ) );
+			$add( $section, __( 'ACF options fallback', 'devorba' ), ! empty( $planned['acf_options_fallback_text'] ) ? __( 'only text fields set to Translate that were never saved in a language show the default language\'s value, as with WPML (ACFML); turn it on to fill every field', 'devorba' ) : __( 'off (ACFML): languages without their own values stay empty, as with WPML; turn it on to show the default language\'s values', 'devorba' ) );
 		}
 		if ( ! empty( $planned['acf_options_per_language'] ) ) {
 			$add( $section, __( 'ACF options pages', 'devorba' ), __( 'per language (ACFML): every language has its own values, also for fields set to Copy, as with WPML', 'devorba' ) );

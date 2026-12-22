@@ -229,9 +229,9 @@ ruleze, ca să nu suprascrie niciodată ce ai editat în DeVorbaWP. Se poate re�
 (`--reset` sau „Avansat: reia de la zero” în admin), cu același avertisment și aceleași
 confirmări: se pierde tot ce ai editat în DeVorbaWP de la migrare. Resetarea și noul import
 pornesc împreună: dacă pornirea eșuează înainte să schimbe ceva, site-ul rămâne migrat, cu
-raportul lui. Odată pornit noul import, cel vechi nu mai există: dacă anulezi noul import, site-ul
-nu mai e migrat și nu mai are legături de traducere DeVorbaWP sau texte importate, iar atunci ai
-nevoie de un import nou (datele WPML sunt încă acolo, așa că îl poți rula).
+raportul lui. Cât timp rulează noul import, se păstrează o copie a tabelelor DeVorbaWP (`…_bak`):
+dacă anulezi noul import, migrarea anterioară e pusă la loc (legăturile de traducere, textele,
+setările și raportul), iar site-ul rămâne migrat. Când noul import se încheie, copia se șterge.
 
 Importul golește textele DeVorbaWP înainte să le importe pe cele din WPML. Când se termină (și când
 e anulat), textele proprii ale site-ului se înregistrează din nou în ecranul Texte: titlul
@@ -329,10 +329,11 @@ progres și jurnalul, iar la final afișează raportul. Coduri de ieșire:
 
 Un import întrerupt (terminal închis, o cădere) se reia rulând din nou aceeași comandă, fără
 `--reset`. Dă din nou `--compare-urls` când reiei: lista e preluată cât timp verificarea n-a
-început (mai târziu, comanda o refuză cu un mesaj). Nimic nu se dublează: fiecare scriere e un upsert, iar poziția avansează doar după ce
+început (mai târziu, comanda o refuză: ruleaz-o fără `--compare-urls`). Nimic nu se dublează: fiecare scriere e un upsert, iar poziția avansează doar după ce
 un lot reușește. Un lock împiedică rularea simultană a două loturi (inclusiv din admin și din
 CLI); expiră după cinci minute fără activitate. Ca să anulezi un import în desfășurare, folosește
-butonul **Anulează importul** din ecranul de admin. Un import anulat lasă site-ul nemigrat. Cât
+butonul **Anulează importul** din ecranul de admin. Un import anulat lasă site-ul nemigrat, în
+afară de cazul în care înlocuia o migrare anterioară, care e pusă la loc. Cât
 timp un lot ține lock-ul (sau timp de 5 minute după ce un lot s-a oprit brusc, de exemplu un
 proces omorât), anularea îți cere să încerci din nou peste câteva minute (lock-ul expiră după 5
 minute).
@@ -575,6 +576,12 @@ valoare de opțiune a altei limbi e salvată ca o copie a unui câmp din limba i
 cheie de câmp; un câmp numit doar ca `en_title` nu contează), importul oprește această setare, ca paginile să arate ca la WPML, iar rularea de probă și
 raportul spun asta. Pornește-o în **DeVorbaWP → Setări → Avansat** ca să vezi valorile din limba
 implicită în limbile care nu au.
+
+Versiunile mai noi de ACFML (de exemplu 5.4) completează totuși un fel de câmp: un câmp text, zonă
+de text sau editor setat pe Tradu, care n-a fost salvat niciodată într-o limbă, arată valoarea din
+limba implicită. Când ACFML-ul site-ului are această regulă (importul îi citește fișierele),
+importul o păstrează (`acf_options_fallback_text`, setată doar de import), iar rularea de probă și
+raportul spun asta. Un câmp salvat gol rămâne gol, la fel și celelalte tipuri de câmpuri.
 
 ACFML salvează și citește, de asemenea, fiecare câmp de opțiuni pe limbi, oricare ar fi preferința
 lui de traducere: un câmp setat pe Copiază (`wpml_cf_preferences` 1, des într-un grup de câmpuri
@@ -861,6 +868,8 @@ să te întrebe ceva):
   `wpml(` (cu litere mari sau mici, deci și `WPML(TM)`...), precum și transient-urile și
   transient-urile de site, cu timeout-urile lor, al căror nume începe cu `wpml_`, `wpml-`,
   `wpml.` sau `wpml(`;
+- ierarhiile de termeni păstrate de WPML pe limbi: opțiunile numite `{taxonomie}_children_{limbă}`,
+  `{taxonomie}_children_all` și `{taxonomie}_children_` (`{taxonomie}_children`, a WordPress, rămâne);
 - meta-urile de articole `_wpml_*`, `_icl_*` și `wpml_media_processed`;
 - meta-urile de termeni `_wpml_*` și `_icl_*`;
 - meta-urile de utilizatori `icl_*`, `wpml_*`, `_wpml_*`, `wpml-*` și `{prefix}wpml_*`.

@@ -220,9 +220,9 @@ to run again, so that it never overwrites what you edited in DeVorbaWP. Starting
 (`--reset`, or "Advanced: start over" in the admin), with the same warning and confirmations: it
 discards everything edited in DeVorbaWP since the migration. The reset and the new start happen
 together: if the start fails before it changes anything, the site stays migrated, with its
-report. Once the new import has started, the old one is gone: if you cancel the new import, the
-site is no longer migrated and has no DeVorbaWP translation links or imported strings, and you need
-a new import (the WPML data is still there, so you can run it).
+report. While the new import runs, a copy of the DeVorbaWP tables is kept (`…_bak`): if you cancel
+the new import, the earlier migration is put back (translation links, strings, settings and
+report), and the site stays migrated. Once the new import finishes, the copy is deleted.
 
 The import empties the DeVorbaWP strings before it imports WPML's. When it finishes (and when it
 is cancelled), the site's own strings are registered again on the Strings screen: the site title,
@@ -319,11 +319,11 @@ and the log, and prints the report at the end. Exit codes:
 
 An interrupted import (a closed terminal, a crash) is resumed by running the same command again,
 without `--reset`. Give `--compare-urls` again when you resume: the list is taken as long as the
-verification has not started (later, the command refuses it with a message). Nothing is duplicated: every write is an upsert and the position advances only
+verification has not started (later, the command refuses it: run it without `--compare-urls`). Nothing is duplicated: every write is an upsert and the position advances only
 after a batch succeeds. A lock keeps two batches from running at the same time (admin and CLI
 included); it expires after five minutes without activity. To cancel an import in progress, use
 the **Cancel the import** button on the admin screen. A cancelled import leaves the site not
-migrated. While a batch holds the lock (or for 5 minutes after a batch died, for example a killed
+migrated, unless it replaced an earlier migration, which is then put back. While a batch holds the lock (or for 5 minutes after a batch died, for example a killed
 process), the cancel asks you to try again in a few minutes (the lock expires after 5 minutes).
 
 ### From the admin
@@ -557,6 +557,12 @@ option value of another language is stored as a copy of a default-language field
 key; a field merely named like `en_title` does not count), the import turns that switch off, so the pages look as they did with WPML, and the dry run and the
 report say so. Turn it on in **DeVorbaWP → Settings → Advanced** to show the default language's values
 in the languages that have none.
+
+Newer versions of ACFML (5.4, for example) do fill one kind of field: a text, text area or editor
+field set to Translate that was never saved in a language shows the default language's value. When
+the site's ACFML has this rule (its files are read at the import), the import keeps it
+(`acf_options_fallback_text`, set by the import only), and the dry run and the report say so. A
+field saved empty stays empty, and so do the other field types.
 
 ACFML also stores and reads every option field per language whatever its translation preference:
 a field set to Copy (`wpml_cf_preferences` 1, often in a theme's `acf-json` field group) is only
@@ -832,6 +838,8 @@ Exactly this is deleted (both entry points list every item with counts before as
 - the options whose name starts with `icl_`, `_icl_`, `_wpml_`, `wpml_`, `wpml-`, `wpml.` or
   `wpml(` (upper or lower case, so `WPML(TM)`... too), and the transients and site transients,
   with their timeouts, whose name starts with `wpml_`, `wpml-`, `wpml.` or `wpml(`;
+- the term hierarchies WPML stored per language: options named `{taxonomy}_children_{language}`,
+  `{taxonomy}_children_all` and `{taxonomy}_children_` (WordPress's own `{taxonomy}_children` stays);
 - post meta `_wpml_*`, `_icl_*` and `wpml_media_processed`;
 - term meta `_wpml_*` and `_icl_*`;
 - user meta `icl_*`, `wpml_*`, `_wpml_*`, `wpml-*` and `{prefix}wpml_*`.

@@ -20,6 +20,10 @@ if ( defined( 'DEVORBA_REMOVE_DATA' ) && true === DEVORBA_REMOVE_DATA ) {
 	$wpdb->query( "DROP TABLE IF EXISTS {$wpdb->prefix}devorba_string_translations" ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 	$wpdb->query( "DROP TABLE IF EXISTS {$wpdb->prefix}devorba_string_locations" ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 	$wpdb->query( "DROP TABLE IF EXISTS {$wpdb->prefix}devorba_import_log" ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+	// Copies kept while an import started again runs (Import\Engine).
+	foreach ( array( 'translations', 'strings', 'string_translations', 'string_locations', 'import_log' ) as $devorba_table ) {
+		$wpdb->query( "DROP TABLE IF EXISTS {$wpdb->prefix}devorba_{$devorba_table}_bak" ); // phpcs:ignore WordPress.DB
+	}
 	// devorba_manifest_issued is kept on purpose: it is the updater's anti-rollback counter (the
 	// newest signed manifest seen per channel). Deleting it would let a reinstalled plugin accept
 	// an older, validly signed manifest again. It is a single small option holding two timestamps.

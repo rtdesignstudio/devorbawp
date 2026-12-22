@@ -199,10 +199,10 @@ class Verify {
 	 * @param mixed $value
 	 * @throws ImportError save_failed.
 	 */
-	public static function store( string $option, $value ): void {
+	public static function store( string $option, $value, ?bool $autoload = false ): void {
 		global $wpdb;
 		$wpdb->flush();
-		update_option( $option, $value, false );
+		update_option( $option, $value, $autoload );
 		if ( '' !== $wpdb->last_error ) {
 			/* translators: 1: option name, 2: database error. */
 			throw new ImportError( 'save_failed', sprintf( __( 'The import could not save %1$s: %2$s', 'devorba' ), $option, $wpdb->last_error ) );

@@ -136,13 +136,17 @@ class ReportNotes {
 			$lines[] = self::untranslated_text();
 		}
 		if ( ! empty( $settings['acf_options_fallback_off'] ) ) {
-			$lines[] = self::acf_options_text();
+			$lines[] = self::acf_options_text( ! empty( $settings['acf_options_fallback_text'] ) );
 		}
 		if ( ! empty( $settings['acf_options_per_language'] ) ) {
 			$lines[] = self::acf_options_per_language_text();
 		}
 		if ( isset( $settings['site_locale']['locale'] ) && is_scalar( $settings['site_locale']['locale'] ) && '' !== (string) $settings['site_locale']['locale'] ) {
 			$lines[] = self::site_locale_text( (string) $settings['site_locale']['locale'], ! empty( $settings['site_locale']['installed'] ) );
+		}
+		if ( ! empty( $settings['stale_contents'] ) && is_scalar( $settings['stale_contents'] ) ) {
+			/* translators: %d: number of translated posts and pages. */
+			$lines[] = sprintf( __( 'Translated posts and pages marked "needs update" in WPML: %d. They are shown as they are, as with WPML; the mark itself is not kept, so note them in WPML first if you plan to update them.', 'devorba' ), (int) $settings['stale_contents'] );
 		}
 		return $lines;
 	}
@@ -196,7 +200,10 @@ class ReportNotes {
 	/**
 	 * The ACF options fallback is off (report and dry run).
 	 */
-	public static function acf_options_text(): string {
+	public static function acf_options_text( bool $text_fields = false ): string {
+		if ( $text_fields ) {
+			return __( 'ACF options: a text field set to Translate that was never saved in a language shows the default language\'s value; the other fields without their own value stay empty, as with WPML (ACFML). Turn on "ACF options fallback" (Settings, Advanced, "Fill empty option fields from the default language") to fill every field.', 'devorba' );
+		}
 		return __( 'ACF options: languages without their own values stay empty, as with WPML (ACFML). Turn on "ACF options fallback" (Settings, Advanced, "Fill empty option fields from the default language") to show the default language\'s values.', 'devorba' );
 	}
 

@@ -186,6 +186,10 @@ function devorba_cl_site(): array {
 		'_transient_wpml_admin_text_import:parse_config:abc',
 		'_site_transient_wpml_t7',
 		'_site_transient_timeout_wpml_t7',
+		// The term hierarchies per language (0.9.4).
+		'category_children_ro',
+		'category_children_all',
+		'category_children_',
 	);
 	$keep = array(
 		'widget_text_icl',
@@ -200,6 +204,9 @@ function devorba_cl_site(): array {
 		'_transient_wpmlx_t7',
 		'_transient_rank_math_wpml_t7',
 		'_transient_devorba_t7',
+		'category_children',
+		'category_children_t7',
+		'unknowntax_children_ro',
 	);
 	foreach ( array_merge( $delete, $keep ) as $name ) {
 		$wpdb->replace( $wpdb->options, array( 'option_name' => $name, 'option_value' => 'v-' . $name, 'autoload' => 'no' ) );

@@ -422,6 +422,34 @@ class Source {
 	}
 
 	/**
+	 * Whether the ACFML of this site (its files, active or not) shows the default language's value
+	 * of a text option field set to Translate that has none in the current language: only versions
+	 * with this module do.
+	 */
+	public function acfml_text_fallback(): bool {
+		/**
+		 * Filters whether ACFML completes text option fields from the default language.
+		 *
+		 * @param bool $has Whether the module is among the files of ACFML.
+		 */
+		return (bool) apply_filters( 'devorba/import/acfml_text_fallback', is_file( WP_PLUGIN_DIR . '/acfml/classes/Options/DefaultLanguageFallbackHooks.php' ) );
+	}
+
+	/**
+	 * Translated posts, pages and other content marked "needs update" in WPML.
+	 */
+	public function stale_contents(): int {
+		global $wpdb;
+		if ( ! $this->table_exists( 'translations' ) || ! $this->table_exists( 'translation_status' ) ) {
+			return 0;
+		}
+		return (int) $wpdb->get_var(
+			'SELECT COUNT(DISTINCT t.translation_id) FROM ' . $this->table( 'translation_status' ) . ' s INNER JOIN ' . $this->table( 'translations' ) . ' t ON t.translation_id = s.translation_id'
+			. " INNER JOIN {$wpdb->posts} p ON p.ID = t.element_id WHERE s.needs_update = 1 AND t.element_type LIKE 'post\\_%'"
+		);
+	}
+
+	/**
 	 * ACF field keys of custom field names (V2): [ name => field key ] for each name K that has
 	 * a meta _K holding a field_... key. One indexed probe per name (meta_key lookup, first match
 	 * only, as ACF writes the same field key for every post), so the cost does not grow with the

@@ -395,6 +395,13 @@ function test_wpml_import_with_acfml_turns_the_options_fallback_off() {
 	try {
 		devorba_run_settings_step();
 		devorba_assert_eq( Settings::get()['acf_options_fallback'], 0, 'ACFML installed (even inactive): off' );
+		devorba_assert_eq( Settings::get()['acf_options_fallback_text'], 0, 'an ACFML without the text module: nothing is filled' );
+		add_filter( 'devorba/import/acfml_text_fallback', '__return_true' );
+		$state = devorba_run_settings_step();
+		devorba_assert_eq( array( Settings::get()['acf_options_fallback'], Settings::get()['acf_options_fallback_text'] ), array( 0, 1 ), 'an ACFML with it: text fields only' );
+		$text = implode( "\n", \DeVorba\Import\ReportNotes::lines( $state['report'] ) );
+		devorba_assert( false !== strpos( $text, 'a text field set to Translate that was never saved' ), 'and the report says so: ' . $text );
+		remove_filter( 'devorba/import/acfml_text_fallback', '__return_true' );
 	} finally {
 		wp_cache_delete( 'plugins', 'plugins' );
 	}
@@ -477,7 +484,7 @@ function test_analysis_lists_the_settings_the_import_sets() {
 	update_option( 'WPLANG', '' );
 	devorba_is_acfml_option( 'phone', 'field_is_phone', array( 'ro' => '+40 1', 'ru' => '+7 1' ) );
 	$a = \DeVorba\Import\Analysis::run();
-	devorba_assert_eq( $a['settings'] ?? null, array( 'adjust_ids' => null, 'untranslated' => 'redirect', 'acf_options_fallback_off' => 1, 'acf_options_per_language' => 1, 'site_locale' => 'ro_RO', 'site_locale_installed' => in_array( 'ro_RO', get_available_languages(), true ) ), 'the analysis has them' );
+	devorba_assert_eq( $a['settings'] ?? null, array( 'adjust_ids' => null, 'untranslated' => 'redirect', 'acf_options_fallback_off' => 1, 'acf_options_fallback_text' => 0, 'acf_options_per_language' => 1, 'site_locale' => 'ro_RO', 'site_locale_installed' => in_array( 'ro_RO', get_available_languages(), true ) ), 'the analysis has them' );
 	$rows = array();
 	foreach ( \DeVorba\Cli\ImportCommand::analysis_rows( $a ) as $r ) {
 		if ( 'Settings the import sets' === $r['section'] ) {

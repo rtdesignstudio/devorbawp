@@ -100,3 +100,47 @@ function test_activation_clears_a_stale_term_hierarchy() {
 	\DeVorba\Plugin::activate();
 	devorba_assert_eq( get_option( 'category_children', 'gone' ), 'gone', 'activation deletes the stored map' );
 }
+
+/**
+ * 0.9.4 (a pilot migration): with Adjust IDs on, get_term() turned each term of the hierarchy query
+ * into its translation, so the stored map held one language only. The fixture above has unlinked
+ * terms, which hid it: here the terms are translations of each other.
+ */
+function test_term_hierarchy_with_linked_terms_and_adjust_ids() {
+	$f = devorba_th_fixture();
+	foreach ( array( 'parent', 'child' ) as $which ) {
+		$ro = (int) get_term( $f['ro'][ $which ], 'category' )->term_taxonomy_id;
+		$en = (int) get_term( $f['en'][ $which ], 'category' )->term_taxonomy_id;
+		Translations::set( 'tax_category', $en, 'en', (int) Translations::row( 'tax_category', $ro )['group_id'], 'ro' );
+	}
+	\DeVorba\Core\Settings::update( array_merge( \DeVorba\Core\Settings::get(), array( 'adjust_ids' => 1 ) ) );
+	foreach ( array( '/', '/en/' ) as $built_on ) {
+		$map = devorba_th_rebuild( $built_on );
+		devorba_assert( isset( $map[ $f['ro']['parent'] ], $map[ $f['en']['parent'] ] ), "adjust on, built on $built_on: both languages' parents" );
+		foreach ( array( '/' => 'ro', '/en/' => 'en' ) as $read_on => $lang ) {
+			devorba_test_go( home_url_raw( $read_on ) );
+			foreach ( array( 'child_of', 'parent' ) as $arg ) {
+				// The theme names the ro term: Adjust IDs gives its translation, and its children.
+				$ids = get_terms( array( 'taxonomy' => 'category', 'hide_empty' => false, 'fields' => 'ids', $arg => $f['ro']['parent'] ) );
+				devorba_assert_eq( array_map( 'intval', $ids ), array( $f[ $lang ]['child'] ), "adjust on, built on $built_on: $arg of the ro parent in $lang" );
+			}
+		}
+	}
+	devorba_test_go( home_url_raw( '/en/' ) );
+	devorba_assert_eq( (int) get_term( $f['ro']['parent'], 'category' )->term_id, $f['en']['parent'], 'get_term outside that query is still adjusted' );
+}
+
+/**
+ * A result cached by an earlier version (adjusted, marked per language) is not read again.
+ */
+function test_term_hierarchy_query_has_no_language_mark() {
+	devorba_th_fixture();
+	\DeVorba\Core\Settings::update( array_merge( \DeVorba\Core\Settings::get(), array( 'adjust_ids' => 1 ) ) );
+	devorba_test_go( home_url_raw( '/en/' ) );
+	$args = array( 'taxonomy' => 'category', 'get' => 'all', 'fields' => 'id=>parent' );
+	$sql  = static function ( array $args ): string {
+		return (string) ( new \WP_Term_Query( $args ) )->request;
+	};
+	devorba_assert( false === strpos( $sql( $args ), 'devorba_adjust' ), 'the hierarchy query has no mark' );
+	devorba_assert( false !== strpos( $sql( array( 'taxonomy' => 'category', 'hide_empty' => false ) ), 'devorba_adjust:en' ), 'the others keep it' );
+}

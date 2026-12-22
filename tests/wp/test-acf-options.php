@@ -1128,3 +1128,21 @@ function test_options_per_language_notice() {
 	devorba_assert_eq( false, strpos( $html, 'shared by all languages' ), 'setting on: not said' );
 	devorba_assert_eq( true, false !== strpos( $html, 'own value in each language' ), 'setting on: every field has its own value' );
 }
+
+/**
+ * 0.9.4 (a pilot migration): ACFML 5.4 shows the default language's value of a text option field
+ * set to Translate that was never saved in the language, and of nothing else.
+ */
+function test_options_text_fallback_as_acfml() {
+	devorba_opt_acfml_fixture();
+	devorba_test_settings( array( 'acf_options_per_language' => 1, 'acf_options_fallback' => 0, 'acf_options_fallback_text' => 1 ) );
+	devorba_test_request( home_url_raw( '/ru/' ) );
+	$ru = devorba_opt_acfml_read();
+	devorba_assert_eq( $ru['tagline'], 'Slogan', 'ru: the Translate text field, never saved, shows the ro value' );
+	devorba_assert( empty( $ru['help']['title'] ) && empty( $ru['email'] ), 'ru: the Copy group stays empty' );
+	devorba_assert_eq( $ru['labels'], array(), 'ru: the repeater stays empty' );
+	devorba_opt_set( 'options_ru', 'tagline', '' );
+	devorba_assert_eq( devorba_opt_acfml_read()['tagline'], '', 'ru: a field saved empty stays empty' );
+	devorba_test_request( home_url_raw( '/en/' ) );
+	devorba_assert_eq( devorba_opt_acfml_read()['tagline'], 'Tagline', 'en: its own value' );
+}

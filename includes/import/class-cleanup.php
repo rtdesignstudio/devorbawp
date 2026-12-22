@@ -12,6 +12,9 @@
  *   WPML_Group_Keys...), and the transients and site transients (with their timeouts) whose
  *   name, after _transient_ / _site_transient_ / their timeout_, starts with wpml_, wpml-,
  *   wpml. or wpml(;
+ * - the term hierarchies WPML stored per language: {taxonomy}_children_{language},
+ *   {taxonomy}_children_all and {taxonomy}_children_ (exact names, of the registered taxonomies and
+ *   the languages of the site; WordPress's own {taxonomy}_children stays);
  * - post meta _wpml_*, _icl_* and wpml_media_processed; term meta _wpml_* and _icl_*;
  * - user meta icl_*, wpml_*, _wpml_*, wpml-* and {$wpdb->prefix}wpml_* (per-site user options),
  *   on a single site only: on a multisite user meta is shared by every site, so it is skipped.
@@ -363,6 +366,7 @@ class Cleanup {
 				implode( ', ', array_merge( self::OPTION_PREFIXES, self::WPML_FAMILIES ) ),
 				implode( ', ', self::WPML_FAMILIES )
 			),
+			__( 'The term hierarchies WPML stored per language (options named {taxonomy}_children_{language}).', 'devorba' ),
 			/* translators: %s: list of meta keys. */
 			sprintf( __( 'Post meta: %s.', 'devorba' ), self::rule_text( 'post' ) ),
 			/* translators: %s: list of meta keys. */
@@ -534,20 +538,48 @@ class Cleanup {
 			$where[] = 'option_name LIKE %s';
 			$args[]  = $wpdb->esc_like( $prefix ) . '%';
 		}
+		$hierarchies = self::hierarchy_options();
+		if ( array() !== $hierarchies ) {
+			$where[] = 'option_name IN (' . implode( ',', array_fill( 0, count( $hierarchies ), '%s' ) ) . ')';
+			$args    = array_merge( $args, $hierarchies );
+		}
 		$names = $wpdb->get_col( $wpdb->prepare( "SELECT option_name FROM {$wpdb->options} WHERE " . implode( ' OR ', $where ) . ' ORDER BY option_name', $args ) );
 		self::check_db();
 		$out = array();
 		foreach ( (array) $names as $name ) {
 			$name = (string) $name;
-			if ( self::is_wpml_option( $name ) ) {
+			if ( self::is_wpml_option( $name, $hierarchies ) ) {
 				$out[] = $name;
 			}
 		}
 		return $out;
 	}
 
-	private static function is_wpml_option( string $name ): bool {
-		return self::has_prefix( $name, self::option_prefixes() );
+	/**
+	 * @param string[] $hierarchies hierarchy_options(), read once by the caller.
+	 */
+	private static function is_wpml_option( string $name, array $hierarchies ): bool {
+		return self::has_prefix( $name, self::option_prefixes() ) || in_array( $name, $hierarchies, true );
+	}
+
+	/**
+	 * Names of the options where WPML keeps the term hierarchy of a taxonomy per language.
+	 *
+	 * @return string[]
+	 */
+	private static function hierarchy_options(): array {
+		$suffixes = array_merge( array_map( 'strval', (array) \DeVorba\Core\Settings::get()['languages'] ), array( 'all', '' ) );
+		$out      = array();
+		foreach ( get_taxonomies() as $taxonomy ) {
+			foreach ( $suffixes as $suffix ) {
+				$name = $taxonomy . '_children_' . $suffix;
+				// Never the hierarchy WordPress stores for a taxonomy with such a name.
+				if ( '_children' !== substr( $name, -9 ) ) {
+					$out[] = $name;
+				}
+			}
+		}
+		return $out;
 	}
 
 	/**
@@ -663,10 +695,11 @@ class Cleanup {
 	 */
 	private function delete_options( array $options ): void {
 		global $wpdb;
+		$hierarchies = self::hierarchy_options();
 		try {
 			foreach ( $options as $option ) {
 				$option = (string) $option;
-				if ( ! self::is_wpml_option( $option ) ) {
+				if ( ! self::is_wpml_option( $option, $hierarchies ) ) {
 					throw new ImportError( 'failed', 'Refusing to delete an option that is not a WPML option: ' . $option );
 				}
 				// Straight from the table: delete_option() would run the hooks of WPML-named options.

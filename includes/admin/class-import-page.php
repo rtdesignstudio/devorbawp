@@ -247,7 +247,7 @@ class ImportPage {
 				'locked'        => __( 'Another batch is still running. Trying again…', 'devorba' ),
 				'failed'        => __( 'The import stopped with an error. Your progress is saved: Retry continues where it stopped.', 'devorba' ),
 				'noAnswer'      => __( 'The server did not answer properly (it may have timed out). Your progress is saved: Retry continues where it stopped.', 'devorba' ),
-				'cancelConfirm' => __( 'Cancel the import? The DeVorbaWP data imported so far (translation links, strings) is removed and the DeVorbaWP settings from before the import are restored. Two keys read only by DeVorbaWP stay: the language added to widgets and the translation mode added to ACF fields. The WPML data is not touched.', 'devorba' ),
+				'cancelConfirm' => __( 'Cancel the import? The DeVorbaWP data imported so far (translation links, strings) is removed and the DeVorbaWP settings from before the import are restored; if this import replaced an earlier one, the data of that one is put back. Two keys read only by DeVorbaWP stay: the language added to widgets and the translation mode added to ACF fields. The WPML data is not touched.', 'devorba' ),
 				'cancelling'    => __( 'Cancelling…', 'devorba' ),
 				'cancelled'     => __( 'The import was cancelled.', 'devorba' ),
 				'finished'      => __( 'The import is finished.', 'devorba' ),
@@ -830,7 +830,7 @@ class ImportPage {
 			self::render_cleanup( $payload );
 			if ( self::can_start_over() ) {
 				echo '<details class="devorba-import-advanced"><summary>' . esc_html__( 'Advanced: start over', 'devorba' ) . '</summary>';
-				echo '<p>' . esc_html__( 'Starting over imports the WPML data again and replaces the DeVorbaWP languages, settings, translation links and strings of this site. Everything you edited in DeVorbaWP since the migration is lost. If you cancel the new import, the site is no longer migrated and has no DeVorbaWP translation links or imported strings: you then need a new import.', 'devorba' ) . '</p>';
+				echo '<p>' . esc_html__( 'Starting over imports the WPML data again and replaces the DeVorbaWP languages, settings, translation links and strings of this site. Everything you edited in DeVorbaWP since the migration is lost. If you cancel the new import before it finishes, the earlier migration is put back.', 'devorba' ) . '</p>';
 				echo '<div class="devorba-panel devorba-import-card devorba-import-intro">';
 				echo '<h2>' . esc_html__( '1. Before you start', 'devorba' ) . '</h2>';
 				self::render_warning();

@@ -92,7 +92,7 @@ class AdjustIds {
 		add_filter( 'get_terms_args', array( __CLASS__, 'filter_terms_args' ), 10, 1 );
 		add_action( 'wp', array( __CLASS__, 'pin_queried_object' ), -1000 );
 		// Term lists: their translation rows are read in batch, and what WordPress caches stays exact.
-		add_filter( 'terms_clauses', array( __CLASS__, 'mark_terms_clauses' ), PHP_INT_MAX, 1 );
+		add_filter( 'terms_clauses', array( __CLASS__, 'mark_terms_clauses' ), PHP_INT_MAX, 3 );
 		add_filter( 'terms_pre_query', array( __CLASS__, 'open_term_query' ), PHP_INT_MAX, 2 );
 		add_filter( 'get_terms', array( __CLASS__, 'close_term_query' ), 1, 4 );
 		add_filter( 'wp_get_object_terms_args', array( __CLASS__, 'open_object_terms' ), PHP_INT_MAX, 1 );
@@ -247,6 +247,9 @@ class AdjustIds {
 		if ( self::$raw > 0 || ! $term instanceof \WP_Term || ! devorba_is_translatable_taxonomy( $term->taxonomy ) || ! self::active() ) {
 			return $term;
 		}
+		if ( self::in_hierarchy_query() ) {
+			return $term;
+		}
 		$lang = Context::current();
 		$type = 'tax_' . $term->taxonomy;
 		$tt   = (int) $term->term_taxonomy_id;
@@ -287,13 +290,17 @@ class AdjustIds {
 	/**
 	 * terms_clauses (last): a term query run while terms are adjusted gets a mark in its SQL, so
 	 * WordPress caches its (adjusted) result under a key of its own, per language: the same
-	 * query in the admin, or in another language, never gets these terms from the cache.
+	 * query in the admin, or in another language, never gets these terms from the cache. Not the
+	 * hierarchy query, whose terms are never adjusted (a result cached before 0.9.4, adjusted, has
+	 * the mark in its key, so it is not read again).
 	 *
 	 * @param mixed $clauses
+	 * @param mixed $taxonomies
+	 * @param mixed $args
 	 * @return mixed
 	 */
-	public static function mark_terms_clauses( $clauses ) {
-		if ( ! is_array( $clauses ) || self::$raw > 0 || ! self::active() ) {
+	public static function mark_terms_clauses( $clauses, $taxonomies = null, $args = null ) {
+		if ( ! is_array( $clauses ) || ( is_array( $args ) && Query::is_term_hierarchy_query( $args ) ) || self::$raw > 0 || ! self::active() ) {
 			return $clauses;
 		}
 		$clauses['join'] = ( isset( $clauses['join'] ) ? (string) $clauses['join'] : '' ) . ' /* devorba_adjust:' . preg_replace( '/[^a-z0-9_-]/', '', Context::current() ) . ' */';
@@ -360,6 +367,21 @@ class AdjustIds {
 		self::prune_term_queries();
 		$count = count( self::$term_queries );
 		return $count > 0 && $lang === self::$term_queries[ $count - 1 ][2];
+	}
+
+	/**
+	 * Whether the term query building terms now is the one of _get_term_hierarchy(). WordPress
+	 * stores its result for every language ({taxonomy}_children), so its terms stay as stored:
+	 * adjusted, each term became its translation and the stored map kept the parents of the
+	 * language that built it only; child_of and parent then found nothing in the others.
+	 */
+	private static function in_hierarchy_query(): bool {
+		if ( array() === self::$term_queries ) {
+			return false;
+		}
+		self::prune_term_queries();
+		$last = end( self::$term_queries );
+		return false !== $last && Query::is_term_hierarchy_query( (array) $last[0]->query_vars );
 	}
 
 	/**
