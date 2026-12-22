@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: DeVorbaWP\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/RTranslate\n"
-"POT-Creation-Date: 2026-12-17T12:23:26+00:00\n"
+"POT-Creation-Date: 2026-12-22T08:33:47+00:00\n"
 "PO-Revision-Date: 2026-12-09 08:04+0000\n"
 "Last-Translator: RT.md\n"
 "Language-Team: ru_RU\n"
@@ -274,7 +274,7 @@ msgstr[0] "%d элемент"
 msgstr[1] "%d элемента"
 msgstr[2] "%d элементов"
 
-#: build/admin/dataviews.js:19 src/admin/screens/strings.js:1346
+#: build/admin/dataviews.js:19 src/admin/screens/strings.js:1456
 #: src/admin/settings/integrations.js:117 src/admin/strings/tools-menu.js:263
 msgid "Cancel"
 msgstr "Отмена"
@@ -521,9 +521,9 @@ msgstr "Язык не активен."
 msgid "The translation could not be created."
 msgstr "Не удалось создать перевод."
 
-#: includes/admin/class-app.php:71 includes/cli/class-import-command.php:786
+#: includes/admin/class-app.php:71 includes/cli/class-import-command.php:787
 #: includes/import/class-progress.php:29 src/admin/screens/overview.js:122
-#: src/admin/screens/strings.js:947 src/admin/screens/strings.js:1076
+#: src/admin/screens/strings.js:1001 src/admin/screens/strings.js:1136
 #: src/admin/settings/advanced.js:392
 msgid "Strings"
 msgstr "Строки"
@@ -773,7 +773,7 @@ msgid "This is everything that will be deleted. Read it, then confirm below."
 msgstr "Это всё, что будет удалено. Прочитайте список, затем подтвердите ниже."
 
 #: includes/admin/class-import-page.php:271
-#: includes/cli/class-import-command.php:561
+#: includes/cli/class-import-command.php:562
 #: includes/import/class-cleanup.php:325
 msgid "There is no WPML data left to delete."
 msgstr "Данных WPML для удаления не осталось."
@@ -1185,7 +1185,7 @@ msgid "Show all items"
 msgstr "Показать все элементы"
 
 #: includes/admin/class-list-screens.php:347
-#: includes/cli/class-import-command.php:744
+#: includes/cli/class-import-command.php:745
 #: includes/core/class-switcher-menu.php:72
 #: includes/import/class-switcher-menus.php:269
 #: includes/import/class-switcher-menus.php:314
@@ -1207,7 +1207,7 @@ msgid "Add translation: %s"
 msgstr "Добавить перевод: %s"
 
 #: includes/admin/class-metabox.php:33 includes/admin/class-term-form.php:79
-#: src/admin/strings/display-menu.js:49 src/admin/strings/list.js:223
+#: src/admin/strings/display-menu.js:49 src/admin/strings/list.js:240
 msgid "Translations"
 msgstr "Переводы"
 
@@ -1497,15 +1497,15 @@ msgstr ""
 "Да. Редакторы переводят содержимое, которое могут редактировать, и строки на "
 "экране «Строки»; настройки и импорт остаются за администраторами."
 
-#: includes/admin/class-rest.php:452
+#: includes/admin/class-rest.php:455
 msgid "There is no such settings section."
 msgstr "Такого раздела настроек нет."
 
-#: includes/admin/class-rest.php:467
+#: includes/admin/class-rest.php:470
 msgid "Nothing was saved. Select at least one language."
 msgstr "Ничего не сохранено. Выберите хотя бы один язык."
 
-#: includes/admin/class-rest.php:468
+#: includes/admin/class-rest.php:471
 msgid ""
 "Nothing was saved. To change the default language, confirm it: items without "
 "a language will be treated as being in the new default language."
@@ -1513,64 +1513,64 @@ msgstr ""
 "Ничего не сохранено. Чтобы сменить язык по умолчанию, подтвердите это: "
 "элементы без языка будут считаться написанными на новом языке по умолчанию."
 
-#: includes/admin/class-rest.php:469
+#: includes/admin/class-rest.php:472
 msgid ""
 "Nothing was saved. Two translated slugs in the same language are identical."
 msgstr "Ничего не сохранено. Два переведённых слага на одном языке совпадают."
 
-#: includes/admin/class-rest.php:470
+#: includes/admin/class-rest.php:473
 msgid "Nothing was saved. A value is not one of the allowed choices."
 msgstr "Ничего не сохранено. Значение не входит в число допустимых."
 
-#: includes/admin/class-rest.php:504
+#: includes/admin/class-rest.php:507
 msgid "Translations can only be installed for an active language."
 msgstr "Переводы можно установить только для активного языка."
 
-#: includes/admin/class-rest.php:569
+#: includes/admin/class-rest.php:572
 msgid "There is no such source of strings."
 msgstr "Такого источника строк нет."
 
-#: includes/admin/class-rest.php:698 includes/admin/class-rest.php:765
+#: includes/admin/class-rest.php:710 includes/admin/class-rest.php:783
 msgid "This language is not active."
 msgstr "Этот язык не активен."
 
-#: includes/admin/class-rest.php:759
+#: includes/admin/class-rest.php:777
 msgid "This string does not exist (any more)."
 msgstr "Эта строка не существует (больше)."
 
-#: includes/admin/class-rest.php:851
+#: includes/admin/class-rest.php:869
 msgid "This plugin is a single file outside a folder and cannot be scanned."
 msgstr "Этот плагин — один файл без папки, его нельзя сканировать."
 
-#: includes/admin/class-rest.php:856
+#: includes/admin/class-rest.php:874
 msgid "Only the active theme or an installed plugin can be scanned."
 msgstr "Сканировать можно только активную тему или установленный плагин."
 
-#: includes/admin/class-rest.php:861 src/admin/strings/tools-menu.js:334
+#: includes/admin/class-rest.php:879 src/admin/strings/tools-menu.js:334
 msgid "The scan failed."
 msgstr "Сканирование не удалось."
 
-#: includes/admin/class-rest.php:884 includes/admin/class-rest.php:958
+#: includes/admin/class-rest.php:902 includes/admin/class-rest.php:976
 msgid "Choose a domain with registered strings and an active language."
 msgstr "Выберите домен с зарегистрированными строками и активный язык."
 
-#: includes/admin/class-rest.php:953
+#: includes/admin/class-rest.php:971
 msgid "Choose a .po file to import."
 msgstr "Выберите файл .po для импорта."
 
-#: includes/admin/class-rest.php:954 src/admin/strings/tools-menu.js:168
+#: includes/admin/class-rest.php:972 src/admin/strings/tools-menu.js:168
 msgid "The file could not be uploaded."
 msgstr "Не удалось загрузить файл."
 
-#: includes/admin/class-rest.php:955 src/admin/strings/tools-menu.js:178
+#: includes/admin/class-rest.php:973 src/admin/strings/tools-menu.js:178
 msgid "The file is larger than 2 MB."
 msgstr "Файл больше 2 МБ."
 
-#: includes/admin/class-rest.php:956
+#: includes/admin/class-rest.php:974
 msgid "Only .po files can be imported."
 msgstr "Импортировать можно только файлы .po."
 
-#: includes/admin/class-rest.php:957
+#: includes/admin/class-rest.php:975
 msgid "The file is not a valid PO file."
 msgstr "Файл не является допустимым PO-файлом."
 
@@ -1909,7 +1909,7 @@ msgstr ""
 
 #. translators: %s: database error.
 #: includes/cli/class-collation-command.php:92
-#: includes/cli/class-import-command.php:644
+#: includes/cli/class-import-command.php:645
 #, php-format
 msgid "The language joins fail: %s"
 msgstr "Языковые запросы не выполняются: %s"
@@ -1932,7 +1932,7 @@ msgstr "Не указан --lang."
 msgid "The status must be draft, pending, private or publish."
 msgstr "Статус должен быть draft, pending, private или publish."
 
-#: includes/cli/class-import-command.php:115
+#: includes/cli/class-import-command.php:116
 msgid ""
 "Reset the import? The migration marker and the last import report are "
 "removed so that the WPML data can be imported again; the new import replaces "
@@ -1947,7 +1947,7 @@ msgstr ""
 "связей переводов DeVorbaWP и импортированных строк: тогда понадобится новый "
 "импорт."
 
-#: includes/cli/class-import-command.php:120
+#: includes/cli/class-import-command.php:121
 msgid ""
 "Make a full backup of the database before you continue. The import replaces "
 "the DeVorbaWP languages, settings, translation links and strings of this "
@@ -1957,11 +1957,11 @@ msgstr ""
 "заменит языки, настройки, связи переводов и строки DeVorbaWP этого сайта "
 "данными WPML (данные WPML только читаются). Продолжить?"
 
-#: includes/cli/class-import-command.php:134
+#: includes/cli/class-import-command.php:135
 msgid "Importing"
 msgstr "Импорт"
 
-#: includes/cli/class-import-command.php:197
+#: includes/cli/class-import-command.php:198
 msgid ""
 "An import is in progress: run the command again without --reset to resume "
 "it, or cancel it."
@@ -1970,24 +1970,24 @@ msgstr ""
 "продолжить его, или отмените его."
 
 #. translators: %s: file path.
-#: includes/cli/class-import-command.php:216
+#: includes/cli/class-import-command.php:217
 #, php-format
 msgid "Cannot read URLs from %s: give a readable file with one URL per line."
 msgstr ""
 "Не удаётся прочитать URL из %s: укажите доступный для чтения файл с одним "
 "URL в строке."
 
-#: includes/cli/class-import-command.php:286
+#: includes/cli/class-import-command.php:287
 msgid "The import is finished and verified."
 msgstr "Импорт завершён и проверен."
 
-#: includes/cli/class-import-command.php:287
+#: includes/cli/class-import-command.php:288
 msgid ""
 "The import is finished, but the verification found problems: see the report "
 "above."
 msgstr "Импорт завершён, но проверка обнаружила проблемы: см. отчёт выше."
 
-#: includes/cli/class-import-command.php:355
+#: includes/cli/class-import-command.php:356
 msgid ""
 "The sitemap could not be read completely (a limit was reached or a sitemap "
 "failed): the list may be partial."
@@ -1995,12 +1995,12 @@ msgstr ""
 "Не удалось полностью прочитать карту сайта (достигнут лимит или одна из карт "
 "не загрузилась): список может быть неполным."
 
-#: includes/cli/class-import-command.php:374
+#: includes/cli/class-import-command.php:375
 msgid "Give the file to write with --file=<file>."
 msgstr "Укажите файл для записи: --file=<файл>."
 
 #. translators: %s: site URL.
-#: includes/cli/class-import-command.php:391
+#: includes/cli/class-import-command.php:392
 #, php-format
 msgid ""
 "No sitemap found at %s (tried wp-sitemap.xml, sitemap_index.xml and "
@@ -2010,7 +2010,7 @@ msgstr ""
 "sitemap_index.xml и sitemap.xml)."
 
 #. translators: %s: sitemap URL.
-#: includes/cli/class-import-command.php:397
+#: includes/cli/class-import-command.php:398
 #, php-format
 msgid ""
 "The sitemap at %s gave no URL: every sitemap answered a sitemap index (the "
@@ -2020,26 +2020,26 @@ msgstr ""
 "карт (возможно, плагин карты сайта неисправен). Ничего не записано."
 
 #. translators: %s: sitemap URL.
-#: includes/cli/class-import-command.php:399
+#: includes/cli/class-import-command.php:400
 #, php-format
 msgid "The sitemap at %s gave no URL. Nothing was written."
 msgstr "Карта сайта %s не дала ни одного URL. Ничего не записано."
 
 #. translators: %s: file path.
-#: includes/cli/class-import-command.php:408
-#: includes/cli/class-import-command.php:468
+#: includes/cli/class-import-command.php:409
+#: includes/cli/class-import-command.php:469
 #, php-format
 msgid "Cannot write %s."
 msgstr "Не удаётся записать %s."
 
 #. translators: 1: number of URLs, 2: sitemap URL, 3: file path.
-#: includes/cli/class-import-command.php:415
+#: includes/cli/class-import-command.php:416
 #, php-format
 msgid "Wrote %1$d URLs from %2$s to %3$s."
 msgstr "Записано URL: %1$d из %2$s в %3$s."
 
 #. translators: %s: the command to run.
-#: includes/cli/class-import-command.php:438
+#: includes/cli/class-import-command.php:439
 #, php-format
 msgid ""
 "--from-db needs WPML running, which DeVorbaWP never runs next to. On the "
@@ -2048,7 +2048,7 @@ msgstr ""
 "Для --from-db нужен работающий WPML, а DeVorbaWP никогда не работает рядом с "
 "ним. На копии, где WPML активен, выполните: %s"
 
-#: includes/cli/class-import-command.php:445
+#: includes/cli/class-import-command.php:446
 msgid ""
 "On the copy where WPML still runs, build the list from the database instead: "
 "wp eval-file wp-content/plugins/devorbawp/includes/cli/capture-urls.php "
@@ -2058,7 +2058,7 @@ msgstr ""
 "wp eval-file wp-content/plugins/devorbawp/includes/cli/capture-urls.php "
 "<файл> from-db"
 
-#: includes/cli/class-import-command.php:456
+#: includes/cli/class-import-command.php:457
 msgid ""
 "from-db reads the URLs with WPML's own functions, and WPML is not running on "
 "this site: run the same command on the copy where WPML is active."
@@ -2066,7 +2066,7 @@ msgstr ""
 "from-db получает URL с помощью функций самого WPML, а на этом сайте WPML не "
 "работает: выполните ту же команду на копии, где WPML активен."
 
-#: includes/cli/class-import-command.php:461
+#: includes/cli/class-import-command.php:462
 msgid ""
 "The database gave no URL (no WPML language or no published content). Nothing "
 "was written."
@@ -2075,12 +2075,12 @@ msgstr ""
 "содержимого). Ничего не записано."
 
 #. translators: 1: number of URLs, 2: file path.
-#: includes/cli/class-import-command.php:475
+#: includes/cli/class-import-command.php:476
 #, php-format
 msgid "Wrote %1$d URLs from the database to %2$s."
 msgstr "Записано URL из базы данных: %1$d в %2$s."
 
-#: includes/cli/class-import-command.php:517
+#: includes/cli/class-import-command.php:518
 msgid ""
 "Did you make a full backup of the database and the files? Deleting the WPML "
 "data cannot be undone."
@@ -2089,17 +2089,17 @@ msgstr ""
 "нельзя отменить."
 
 #. translators: %s: the confirmation word (ȘTERGE).
-#: includes/cli/class-import-command.php:519
+#: includes/cli/class-import-command.php:520
 #, php-format
 msgid "Type %s to delete the WPML data:"
 msgstr "Введите %s, чтобы удалить данные WPML:"
 
-#: includes/cli/class-import-command.php:566
+#: includes/cli/class-import-command.php:567
 msgid "Dry run: nothing was deleted."
 msgstr "Пробный запуск: ничего не удалено."
 
 #. translators: 1: tables, 2: options, 3: meta rows.
-#: includes/cli/class-import-command.php:588
+#: includes/cli/class-import-command.php:589
 #, php-format
 msgid ""
 "The WPML data was deleted: %1$d tables, %2$d options, %3$d meta rows (post, "
@@ -2108,16 +2108,16 @@ msgstr ""
 "Данные WPML удалены: таблиц — %1$d, опций — %2$d, строк метаданных (записей, "
 "терминов и пользователей) — %3$d."
 
-#: includes/cli/class-import-command.php:603
+#: includes/cli/class-import-command.php:604
 msgid "Deleting the WPML data removes exactly:"
 msgstr "Удаление данных WPML убирает ровно следующее:"
 
-#: includes/cli/class-import-command.php:608
+#: includes/cli/class-import-command.php:609
 msgid "WPML data to delete"
 msgstr "Данные WPML для удаления"
 
 #. translators: %s: database error.
-#: includes/cli/class-import-command.php:642
+#: includes/cli/class-import-command.php:643
 #, php-format
 msgid ""
 "The DeVorbaWP tables could not be converted to the collation of the "
@@ -2126,57 +2126,57 @@ msgstr ""
 "Не удалось преобразовать таблицы DeVorbaWP в сравнение таблиц WordPress: %s"
 
 #. translators: %s: messages of the failed checks.
-#: includes/cli/class-import-command.php:656
+#: includes/cli/class-import-command.php:657
 #, php-format
 msgid "Blocking checks failed: fix them before importing. %s"
 msgstr ""
 "Блокирующие проверки не пройдены: исправьте проблемы перед импортом. %s"
 
-#: includes/cli/class-import-command.php:666
+#: includes/cli/class-import-command.php:667
 msgid "Analysis"
 msgstr "Анализ"
 
-#: includes/cli/class-import-command.php:669
+#: includes/cli/class-import-command.php:670
 msgid "Blocking checks failed: fix them before importing."
 msgstr "Блокирующие проверки не пройдены: исправьте проблемы перед импортом."
 
-#: includes/cli/class-import-command.php:672
+#: includes/cli/class-import-command.php:673
 msgid "No blocking checks failed. Nothing was written."
 msgstr "Ни одна блокирующая проверка не провалена. Ничего не записано."
 
-#: includes/cli/class-import-command.php:687
+#: includes/cli/class-import-command.php:688
 msgid "Checks"
 msgstr "Проверки"
 
-#: includes/cli/class-import-command.php:718
+#: includes/cli/class-import-command.php:719
 msgid "OK"
 msgstr "OK"
 
-#: includes/cli/class-import-command.php:720
+#: includes/cli/class-import-command.php:721
 msgid "WARNING"
 msgstr "ПРЕДУПРЕЖДЕНИЕ"
 
-#: includes/cli/class-import-command.php:720
+#: includes/cli/class-import-command.php:721
 msgid "FAIL"
 msgstr "ОШИБКА"
 
-#: includes/cli/class-import-command.php:744
+#: includes/cli/class-import-command.php:745
 msgid "hidden (stay hidden for visitors)"
 msgstr "скрытые (останутся скрытыми для посетителей)"
 
-#: includes/cli/class-import-command.php:746
+#: includes/cli/class-import-command.php:747
 msgid "Settings the import sets"
 msgstr "Настройки, которые устанавливает импорт"
 
-#: includes/cli/class-import-command.php:750
+#: includes/cli/class-import-command.php:751
 msgid "Adjust IDs"
 msgstr "Подстройка ID"
 
-#: includes/cli/class-import-command.php:752
+#: includes/cli/class-import-command.php:753
 msgid "off, as with WPML"
 msgstr "выключена, как в WPML"
 
-#: includes/cli/class-import-command.php:753
+#: includes/cli/class-import-command.php:754
 msgid ""
 "on, as with WPML: links, query arguments, terms and ACF relationship values "
 "of another language give their translation"
@@ -2184,19 +2184,19 @@ msgstr ""
 "включена, как в WPML: ссылки, аргументы запросов, термины и значения связей "
 "ACF на другом языке дают их перевод"
 
-#: includes/cli/class-import-command.php:757 src/admin/settings/advanced.js:300
+#: includes/cli/class-import-command.php:758 src/admin/settings/advanced.js:300
 msgid "Content that is not translated"
 msgstr "Непереведённое содержимое"
 
-#: includes/cli/class-import-command.php:757
+#: includes/cli/class-import-command.php:758
 msgid "redirect (301) to the default language, as with WPML"
 msgstr "перенаправление (301) на язык по умолчанию, как в WPML"
 
-#: includes/cli/class-import-command.php:760
+#: includes/cli/class-import-command.php:761
 msgid "ACF options fallback"
 msgstr "Заполнение настроек ACF из языка по умолчанию"
 
-#: includes/cli/class-import-command.php:760
+#: includes/cli/class-import-command.php:761
 msgid ""
 "off (ACFML): languages without their own values stay empty, as with WPML; "
 "turn it on to show the default language's values"
@@ -2205,11 +2205,11 @@ msgstr ""
 "WPML; включите, чтобы показывать значения языка по умолчанию"
 
 #
-#: includes/cli/class-import-command.php:763
+#: includes/cli/class-import-command.php:764
 msgid "ACF options pages"
 msgstr "Страницы настроек ACF"
 
-#: includes/cli/class-import-command.php:763
+#: includes/cli/class-import-command.php:764
 msgid ""
 "per language (ACFML): every language has its own values, also for fields set "
 "to Copy, as with WPML"
@@ -2217,12 +2217,12 @@ msgstr ""
 "по языкам (ACFML): у каждого языка свои значения, в том числе у полей с "
 "режимом «Копировать», как в WPML"
 
-#: includes/cli/class-import-command.php:768
+#: includes/cli/class-import-command.php:769
 msgid "Site language (WPLANG)"
 msgstr "Язык сайта (WPLANG)"
 
 #. translators: %s: locale, e.g. ro_RO.
-#: includes/cli/class-import-command.php:771
+#: includes/cli/class-import-command.php:772
 #, php-format
 msgid ""
 "%s (its language pack is not installed: WordPress shows English until it is)"
@@ -2230,25 +2230,27 @@ msgstr ""
 "%s (языковой пакет не установлен: пока он не установлен, WordPress "
 "показывает английский)"
 
-#: includes/cli/class-import-command.php:777
+#: includes/cli/class-import-command.php:778
 msgid "Links"
 msgstr "Связи"
 
-#: includes/cli/class-import-command.php:780
-#: includes/cli/class-import-command.php:782
+#: includes/cli/class-import-command.php:781
+#: includes/cli/class-import-command.php:783
 msgid "Orphan links (skipped)"
 msgstr "Связи-сироты (пропущены)"
 
-#: includes/cli/class-import-command.php:780
-#: includes/cli/class-import-command.php:784
+#: includes/cli/class-import-command.php:781
+#: includes/cli/class-import-command.php:785
+#: includes/cli/class-import-command.php:798
+#: includes/cli/class-import-command.php:804
 msgid "total"
 msgstr "всего"
 
-#: includes/cli/class-import-command.php:784
+#: includes/cli/class-import-command.php:785
 msgid "Groups to normalise"
 msgstr "Группы для нормализации"
 
-#: includes/cli/class-import-command.php:789
+#: includes/cli/class-import-command.php:790
 msgid ""
 "Strings of text domains that match no installed plugin or theme (imported: --"
 "all-string-domains)"
@@ -2256,7 +2258,7 @@ msgstr ""
 "Строки текстовых доменов, не соответствующих ни одному установленному "
 "плагину или теме (будут импортированы: --all-string-domains)"
 
-#: includes/cli/class-import-command.php:790
+#: includes/cli/class-import-command.php:791
 msgid ""
 "Strings skipped (text domain matches no installed plugin or theme: check the "
 "list)"
@@ -2264,36 +2266,52 @@ msgstr ""
 "Пропущенные строки (домен не соответствует ни одному установленному плагину "
 "или теме: проверьте список)"
 
-#: includes/cli/class-import-command.php:794
-#: includes/cli/class-import-command.php:795
+#: includes/cli/class-import-command.php:797
+msgid ""
+"Translations imported but not shown: they ask for more values than the "
+"original gives, or have an invalid placeholder, and would stop the page with "
+"an error"
+msgstr ""
+"Переводы импортированы, но не показываются: они требуют больше значений, чем "
+"даёт оригинал, или содержат неверную подстановку, и остановили бы страницу с "
+"ошибкой"
+
+#: includes/cli/class-import-command.php:804
+msgid "Translations that leave out a value of the original (shown; check them)"
+msgstr ""
+"Переводы, в которых пропущено значение из оригинала (показываются; проверьте "
+"их)"
+
+#: includes/cli/class-import-command.php:806
+#: includes/cli/class-import-command.php:807
 msgid "Translated slugs"
 msgstr "Переведённые слаги"
 
-#: includes/cli/class-import-command.php:794
+#: includes/cli/class-import-command.php:806
 msgid "post types"
 msgstr "типы записей"
 
-#: includes/cli/class-import-command.php:795
+#: includes/cli/class-import-command.php:807
 msgid "taxonomies"
 msgstr "таксономии"
 
 #. translators: %s: field mode (copy, translate...).
-#: includes/cli/class-import-command.php:798
-#: includes/cli/class-import-command.php:802
-#: includes/cli/class-import-command.php:805
-#: includes/cli/class-import-command.php:807
-#: includes/cli/class-import-command.php:808
-#: includes/cli/class-import-command.php:809 src/admin/settings/advanced.js:329
+#: includes/cli/class-import-command.php:810
+#: includes/cli/class-import-command.php:814
+#: includes/cli/class-import-command.php:817
+#: includes/cli/class-import-command.php:819
+#: includes/cli/class-import-command.php:820
+#: includes/cli/class-import-command.php:821 src/admin/settings/advanced.js:329
 msgid "Custom fields"
 msgstr "Произвольные поля"
 
 #. translators: %s: field mode (copy, translate...).
-#: includes/cli/class-import-command.php:798
+#: includes/cli/class-import-command.php:810
 #, php-format
 msgid "not ACF: %s"
 msgstr "не ACF: %s"
 
-#: includes/cli/class-import-command.php:802
+#: includes/cli/class-import-command.php:814
 msgid ""
 "ACF names in WPML's custom field settings (their mode comes from the ACF "
 "fields below)"
@@ -2301,37 +2319,37 @@ msgstr ""
 "Имена ACF в настройках произвольных полей WPML (их режим берётся из полей "
 "ACF ниже)"
 
-#: includes/cli/class-import-command.php:805
+#: includes/cli/class-import-command.php:817
 msgid "ACF fields"
 msgstr "Поля ACF"
 
-#: includes/cli/class-import-command.php:805
+#: includes/cli/class-import-command.php:817
 msgid "ACF is not active: field translation modes will not be imported"
 msgstr "ACF не активен: режимы перевода полей не будут импортированы"
 
-#: includes/cli/class-import-command.php:807
+#: includes/cli/class-import-command.php:819
 msgid "ACF fields: updated with their WPML mode"
 msgstr "Поля ACF: обновлены режимом из WPML"
 
-#: includes/cli/class-import-command.php:808
+#: includes/cli/class-import-command.php:820
 msgid "ACF fields: keep their own mode"
 msgstr "Поля ACF: сохраняют собственный режим"
 
-#: includes/cli/class-import-command.php:809
+#: includes/cli/class-import-command.php:821
 msgid "ACF fields, local (JSON or PHP): left on the compatibility fallback"
 msgstr ""
 "Поля ACF, локальные (JSON или PHP): оставлены на резервном варианте "
 "совместимости"
 
-#: includes/cli/class-import-command.php:811
+#: includes/cli/class-import-command.php:823
 msgid "Widgets"
 msgstr "Виджеты"
 
-#: includes/cli/class-import-command.php:811
+#: includes/cli/class-import-command.php:823
 msgid "with a language"
 msgstr "с языком"
 
-#: includes/cli/class-import-command.php:813
+#: includes/cli/class-import-command.php:825
 msgid ""
 "Admin texts of WPML String Translation (declared for translation: option, "
 "strings)"
@@ -2339,36 +2357,36 @@ msgstr ""
 "Тексты админки из String Translation (WPML), объявленные для перевода: "
 "опция, строки"
 
-#: includes/cli/class-import-command.php:815
+#: includes/cli/class-import-command.php:827
 #: includes/core/class-switcher-menu.php:64 blocks/switcher/editor.js:51
 #: src/admin/settings/switcher.js:525
 msgid "Language switcher"
 msgstr "Переключатель языков"
 
-#: includes/cli/class-import-command.php:815
+#: includes/cli/class-import-command.php:827
 msgid "template"
 msgstr "шаблон"
 
-#: includes/cli/class-import-command.php:816
-#: includes/cli/class-import-command.php:817
-#: includes/cli/class-import-command.php:818
-#: includes/cli/class-import-command.php:819
+#: includes/cli/class-import-command.php:828
+#: includes/cli/class-import-command.php:829
+#: includes/cli/class-import-command.php:830
+#: includes/cli/class-import-command.php:831
 msgid "Not imported"
 msgstr "Не импортируется"
 
-#: includes/cli/class-import-command.php:816
+#: includes/cli/class-import-command.php:828
 msgid "string packages (Gutenberg, page builders)"
 msgstr "пакеты строк (Gutenberg, конструкторы страниц)"
 
-#: includes/cli/class-import-command.php:817
+#: includes/cli/class-import-command.php:829
 msgid "translation jobs"
 msgstr "задания на перевод"
 
-#: includes/cli/class-import-command.php:818
+#: includes/cli/class-import-command.php:830
 msgid "untranslated strings"
 msgstr "непереведённые строки"
 
-#: includes/cli/class-import-command.php:819
+#: includes/cli/class-import-command.php:831
 msgid "links that are not posts or terms (comments, packages)"
 msgstr ""
 "связи, которые не являются записями или терминами (комментарии, пакеты)"
@@ -2470,36 +2488,52 @@ msgstr ""
 msgid "%s is shown to visitors."
 msgstr "%s показан посетителям."
 
-#: includes/cli/class-strings-command.php:74
+#: includes/cli/class-strings-command.php:76
 msgid "No translatable strings found."
 msgstr "Переводимые строки не найдены."
 
 #. translators: %d: number of strings.
-#: includes/cli/class-strings-command.php:81
+#: includes/cli/class-strings-command.php:83
 #, php-format
 msgid "Dry run: %d new strings would be registered."
 msgstr "Пробный запуск: было бы зарегистрировано новых строк — %d."
 
 #. translators: %d: number of strings.
-#: includes/cli/class-strings-command.php:84
+#: includes/cli/class-strings-command.php:86
 #, php-format
 msgid "Registered %d new strings."
 msgstr "Зарегистрировано новых строк: %d."
 
 #. translators: %s: file path.
-#: includes/cli/class-strings-command.php:117
+#: includes/cli/class-strings-command.php:119
 #, php-format
 msgid "Exported to %s."
 msgstr "Экспортировано в %s."
 
 #. translators: %s: original text.
-#: includes/cli/class-strings-command.php:158
+#: includes/cli/class-strings-command.php:160
 #, php-format
 msgid "No matching string: %s"
 msgstr "Нет подходящей строки: %s"
 
+#. translators: %s: original text.
+#: includes/cli/class-strings-command.php:164
+#, php-format
+msgid ""
+"Imported but not shown (its placeholders do not match the original and would "
+"stop the page with an error): %s"
+msgstr ""
+"Импортирован, но не показывается (подстановки не совпадают с оригиналом и "
+"остановили бы страницу с ошибкой): %s"
+
+#. translators: %s: original text.
+#: includes/cli/class-strings-command.php:168
+#, php-format
+msgid "The translation leaves out a value (placeholder) of the original: %s"
+msgstr "В переводе пропущено значение (подстановка) из оригинала: %s"
+
 #. translators: 1: translations imported, 2: strings registered, 3: entries skipped.
-#: includes/cli/class-strings-command.php:161
+#: includes/cli/class-strings-command.php:171
 #, php-format
 msgid ""
 "Imported %1$d translations, registered %2$d strings, skipped %3$d entries."
@@ -2507,34 +2541,38 @@ msgstr ""
 "Импортировано переводов: %1$d, зарегистрировано строк: %2$d, пропущено "
 "записей: %3$d."
 
-#: includes/cli/class-strings-command.php:174
+#: includes/cli/class-strings-command.php:230
+msgid "Every saved translation can be shown."
+msgstr "Все сохранённые переводы можно показывать."
+
+#: includes/cli/class-strings-command.php:258
 msgid "Both --domain and --lang are required."
 msgstr "Необходимы оба параметра: --domain и --lang."
 
 #. translators: %s: file path.
-#: includes/cli/class-strings-command.php:181
+#: includes/cli/class-strings-command.php:265
 #, php-format
 msgid "Could not write %s."
 msgstr "Не удалось записать %s."
 
-#: includes/cli/class-strings-command.php:201
+#: includes/cli/class-strings-command.php:285
 msgid "A file, --domain and --lang are required."
 msgstr "Необходимы файл, --domain и --lang."
 
 #. translators: %s: file path.
-#: includes/cli/class-strings-command.php:205
+#: includes/cli/class-strings-command.php:289
 #, php-format
 msgid "Cannot read %s."
 msgstr "Не удаётся прочитать %s."
 
 #. translators: %s: language code.
-#: includes/cli/class-strings-command.php:209
+#: includes/cli/class-strings-command.php:293
 #, php-format
 msgid "The language %s is not active."
 msgstr "Язык %s не активен."
 
 #. translators: %s: text domain.
-#: includes/cli/class-strings-command.php:213
+#: includes/cli/class-strings-command.php:297
 #, php-format
 msgid ""
 "No strings are registered for the domain %s. Use --register-unknown to "
@@ -2543,12 +2581,12 @@ msgstr ""
 "Для домена %s нет зарегистрированных строк. Используйте --register-unknown, "
 "чтобы создать их."
 
-#: includes/cli/class-strings-command.php:218
+#: includes/cli/class-strings-command.php:302
 msgid "The file is not a valid PO file, or the language code is invalid."
 msgstr "Файл не является допустимым PO-файлом, или код языка недопустим."
 
 #. translators: %s: plugin slug.
-#: includes/cli/class-strings-command.php:288
+#: includes/cli/class-strings-command.php:372
 #, php-format
 msgid "Plugin not found: %s"
 msgstr "Плагин не найден: %s"
@@ -2585,7 +2623,7 @@ msgstr "Переключить на %s"
 #: includes/core/class-blocks.php:220 includes/core/class-switcher.php:233
 #: includes/core/class-switcher.php:236
 #: includes/integrations/woocommerce/class-orders.php:218
-#: src/admin/screens/strings.js:1223
+#: src/admin/screens/strings.js:1333
 #: src/admin/settings/switcher-site-preview.js:188
 #: src/admin/settings/switcher-site-preview.js:206
 #: src/admin/settings/switcher-site-preview.js:214
@@ -3459,7 +3497,7 @@ msgid "Reading the sitemap."
 msgstr "Читается карта сайта."
 
 #. translators: %d: number of strings.
-#: includes/import/class-report-notes.php:50
+#: includes/import/class-report-notes.php:51
 #, php-format
 msgid ""
 "Strings skipped, their text domain matches no installed plugin or theme: %d. "
@@ -3473,14 +3511,45 @@ msgstr ""
 "string-domains (связи переводов и строки DeVorbaWP снова будут заменены "
 "данными WPML)."
 
+#. translators: 1: number of translations, 2: a WP-CLI command.
+#: includes/import/class-report-notes.php:70
+#, php-format
+msgid ""
+"Translations imported but not shown: %1$d. They ask for more values "
+"(placeholders) than the original gives, or have an invalid one, and would "
+"stop the page with an error; the original text is shown instead. Correct "
+"them in Strings (filter \"Not shown\"); list them all with: %2$s"
+msgstr ""
+"Переводы импортированы, но не показываются: %1$d. Они требуют больше "
+"значений (подстановок), чем даёт оригинал, или содержат неверную, и "
+"остановили бы страницу с ошибкой; вместо них показывается исходный текст. "
+"Исправьте их в разделе «Строки» (фильтр «Не показываются»); полный список: "
+"%2$s"
+
+#. translators: %d: number of translations.
+#: includes/import/class-report-notes.php:79
+#, php-format
+msgid "… and %d more"
+msgstr "… и ещё %d"
+
+#. translators: 1: number of translations, 2: a WP-CLI command.
+#: includes/import/class-report-notes.php:85
+#, php-format
+msgid ""
+"Translations that leave out a value (placeholder) of the original: %1$d. "
+"They are shown; check that nothing is missing: %2$s"
+msgstr ""
+"Переводы, в которых пропущено значение (подстановка) из оригинала: %1$d. Они "
+"показываются; проверьте, что ничего не потеряно: %2$s"
+
 #. translators: %s: comma-separated language codes.
-#: includes/import/class-report-notes.php:67
+#: includes/import/class-report-notes.php:104
 #, php-format
 msgid "Hidden languages (visitors are redirected, editors see them): %s"
 msgstr "Скрытые языки (посетители перенаправляются, редакторы их видят): %s"
 
 #. translators: 1: number of options, 2: option name.
-#: includes/import/class-report-notes.php:112
+#: includes/import/class-report-notes.php:149
 #, php-format
 msgid ""
 "Admin texts registered in WPML String Translation are translated, as with "
@@ -3508,7 +3577,7 @@ msgstr[2] ""
 "WordPress, Настройки сайта). Они хранятся в опции %2$s; чтобы больше их не "
 "переводить, удалите её (wp option delete %2$s)."
 
-#: includes/import/class-report-notes.php:133
+#: includes/import/class-report-notes.php:170
 msgid ""
 "Adjust IDs: on, as with WPML (\"Adjust IDs for multilingual "
 "functionality\"). On the site, links, query arguments, terms and ACF "
@@ -3521,7 +3590,7 @@ msgstr ""
 "relationship, post object, page link и taxonomy, указывающие на элемент "
 "другого языка, дают его перевод на текущем языке (Настройки, Дополнительно)."
 
-#: includes/import/class-report-notes.php:134
+#: includes/import/class-report-notes.php:171
 msgid ""
 "Adjust IDs: off, as with WPML (\"Adjust IDs for multilingual functionality\" "
 "was off). IDs and links in theme code keep the element they name (Settings, "
@@ -3531,7 +3600,7 @@ msgstr ""
 "functionality» была выключена). ID и ссылки в коде темы указывают на тот же "
 "элемент, что и раньше (Настройки, Дополнительно)."
 
-#: includes/import/class-report-notes.php:141
+#: includes/import/class-report-notes.php:178
 msgid ""
 "Content that is not translated: an address in another language whose content "
 "is not translated into it is redirected (301) to the default language, as "
@@ -3541,7 +3610,7 @@ msgstr ""
 "этот язык не переведено, перенаправляется (301) на язык по умолчанию, как в "
 "WPML (Настройки, Дополнительно, «Непереведённое содержимое»)."
 
-#: includes/import/class-report-notes.php:148
+#: includes/import/class-report-notes.php:185
 msgid ""
 "ACF options: languages without their own values stay empty, as with WPML "
 "(ACFML). Turn on \"ACF options fallback\" (Settings, Advanced, \"Fill empty "
@@ -3553,7 +3622,7 @@ msgstr ""
 "«Заполнять пустые поля настроек из языка по умолчанию»), чтобы показывать "
 "значения языка по умолчанию."
 
-#: includes/import/class-report-notes.php:155
+#: includes/import/class-report-notes.php:192
 msgid ""
 "ACF options pages: every language has its own values, as with ACFML, also "
 "for fields set to Copy (ACFML only copies them when an options page is "
@@ -3566,7 +3635,7 @@ msgstr ""
 "ACF: у каждого языка свои значения (как в ACFML)»."
 
 #. translators: %s: locale, e.g. ro_RO.
-#: includes/import/class-report-notes.php:163
+#: includes/import/class-report-notes.php:200
 #, php-format
 msgid ""
 "Site language set to %s (the locale of the default language, used on the "
@@ -3576,7 +3645,7 @@ msgstr ""
 "странице входа и в админке, как в WPML)."
 
 #. translators: %s: locale, e.g. ro_RO.
-#: includes/import/class-report-notes.php:166
+#: includes/import/class-report-notes.php:203
 #, php-format
 msgid ""
 "Its WordPress language pack is not installed: WordPress shows English until "
@@ -3589,7 +3658,7 @@ msgstr ""
 "language core install %s)."
 
 #. translators: 1: number of menus, 2: comma-separated menu names, 3: number of menu items.
-#: includes/import/class-report-notes.php:190
+#: includes/import/class-report-notes.php:227
 #, php-format
 msgid ""
 "Language switchers converted in menus: %1$d (menus: %2$s); WPML switcher "
@@ -3598,12 +3667,12 @@ msgstr ""
 "Переключателей языков преобразовано в меню: %1$d (меню: %2$s); элементов "
 "переключателя WPML, показанных как переключатели DeVorbaWP: %3$d."
 
-#: includes/import/class-report-notes.php:197
+#: includes/import/class-report-notes.php:234
 msgid "To redo by hand (WPML switchers that cannot be converted):"
 msgstr ""
 "Переделайте вручную (переключатели WPML, которые нельзя преобразовать):"
 
-#: includes/import/class-report-notes.php:204
+#: includes/import/class-report-notes.php:241
 msgid ""
 "Theme code that calls the WPML switcher keeps working through the WPML "
 "compatibility layer."
@@ -3988,7 +4057,7 @@ msgstr ""
 "запустите импорт снова."
 
 #. translators: 1: imported strings, 2: imported translations, 3: skipped strings and translations.
-#: includes/import/steps/class-strings-step.php:138
+#: includes/import/steps/class-strings-step.php:145
 #, php-format
 msgid "Strings imported: %1$d strings, %2$d translations, %3$d skipped."
 msgstr ""
@@ -4504,28 +4573,39 @@ msgstr ""
 msgid "Languages, translatable content and how the site switches between them."
 msgstr "Языки, переводимое содержимое и то, как сайт переключается между ними."
 
-#: src/admin/screens/strings.js:136
+#: src/admin/screens/strings.js:139
 msgid "All"
 msgstr "Все"
 
-#: src/admin/screens/strings.js:137
+#: src/admin/screens/strings.js:140
 msgid "Untranslated"
 msgstr "Непереведённые"
 
-#: src/admin/screens/strings.js:138
+#: src/admin/screens/strings.js:141
 msgid "Translated"
 msgstr "Переведено"
 
 #: src/admin/screens/strings.js:144
+msgid "Not shown"
+msgstr "Не показываются"
+
+#: src/admin/screens/strings.js:151
 msgid "Status"
 msgstr "Статус"
 
-#: src/admin/screens/strings.js:574
+#: src/admin/screens/strings.js:593
+msgid ""
+"Translation saved, but it is not shown on the site: see the note under the "
+"field."
+msgstr ""
+"Перевод сохранён, но не показывается на сайте: см. примечание под полем."
+
+#: src/admin/screens/strings.js:597
 msgid "Translation saved."
 msgstr "Перевод сохранён."
 
 #. translators: %s: a language name.
-#: src/admin/screens/strings.js:706
+#: src/admin/screens/strings.js:729
 msgid ""
 "Everything in this list is translated into %s. Choose another source or "
 "language to go on."
@@ -4534,7 +4614,7 @@ msgstr ""
 "чтобы продолжить."
 
 #. translators: 1: number of strings, 2: a language name.
-#: src/admin/screens/strings.js:718
+#: src/admin/screens/strings.js:741
 msgid ""
 "No untranslated strings after this one. %1$d string of this list is still "
 "not translated into %2$s."
@@ -4551,41 +4631,41 @@ msgstr[2] ""
 "После этой строки непереведённых нет. В этом списке ещё %1$d строк не "
 "переведены, язык: %2$s."
 
-#: src/admin/screens/strings.js:729
+#: src/admin/screens/strings.js:752
 msgid "Go to the first one"
 msgstr "Перейти к первой"
 
-#: src/admin/screens/strings.js:739 src/admin/screens/strings.js:751
+#: src/admin/screens/strings.js:764 src/admin/screens/strings.js:776
 #: src/admin/strings/editor-panel.js:221
 msgid "Check your connection and try again."
 msgstr "Проверьте подключение и попробуйте снова."
 
 #. translators: %d: number of strings.
-#: src/admin/screens/strings.js:785
+#: src/admin/screens/strings.js:810
 msgid "%d string deleted."
 msgid_plural "%d strings deleted."
 msgstr[0] "Удалена %d строка."
 msgstr[1] "Удалены %d строки."
 msgstr[2] "Удалено %d строк."
 
-#: src/admin/screens/strings.js:816
+#: src/admin/screens/strings.js:841
 msgid "The strings could not be deleted."
 msgstr "Не удалось удалить строки."
 
 #. translators: %d: number of strings.
-#: src/admin/screens/strings.js:828
+#: src/admin/screens/strings.js:853
 msgid "The scan found %d new string."
 msgid_plural "The scan found %d new strings."
 msgstr[0] "Сканирование нашло %d новую строку."
 msgstr[1] "Сканирование нашло %d новые строки."
 msgstr[2] "Сканирование нашло %d новых строк."
 
-#: src/admin/screens/strings.js:839 src/admin/screens/strings.js:1117
+#: src/admin/screens/strings.js:864 src/admin/screens/strings.js:1177
 msgid "View the new strings"
 msgstr "Посмотреть новые строки"
 
 #. translators: 1: translations imported, 2: strings registered, 3: entries skipped, 4: entries that matched no string.
-#: src/admin/screens/strings.js:852
+#: src/admin/screens/strings.js:877
 msgid ""
 "Import finished: %1$d translations imported, %2$d strings registered, %3$d "
 "entries skipped, %4$d entries matched no string."
@@ -4594,7 +4674,7 @@ msgstr ""
 "%2$d, пропущено записей — %3$d, записей без соответствующей строки — %4$d."
 
 #. translators: %d: number of translations.
-#: src/admin/screens/strings.js:866
+#: src/admin/screens/strings.js:891
 msgid ""
 "%d translation was not imported: it contains a quote (\"), < or > that the "
 "original text does not have."
@@ -4611,8 +4691,34 @@ msgstr[2] ""
 "%d переводов не импортированы: в них есть кавычка (\"), < или >, которых нет "
 "в исходном тексте."
 
+#. translators: %d: number of translations.
+#: src/admin/screens/strings.js:906
+msgid ""
+"%d imported translation is not shown on the site: its placeholders do not "
+"match the original."
+msgid_plural ""
+"%d imported translations are not shown on the site: their placeholders do "
+"not match the original."
+msgstr[0] ""
+"%d импортированный перевод не показывается на сайте: его подстановки не "
+"совпадают с оригиналом."
+msgstr[1] ""
+"%d импортированных перевода не показываются на сайте: их подстановки не "
+"совпадают с оригиналом."
+msgstr[2] ""
+"%d импортированных переводов не показываются на сайте: их подстановки не "
+"совпадают с оригиналом."
+
+#. translators: %d: number of translations.
+#: src/admin/screens/strings.js:920
+msgid "%d translation leaves out a placeholder of the original."
+msgid_plural "%d translations leave out a placeholder of the original."
+msgstr[0] "В %d переводе пропущена подстановка из оригинала."
+msgstr[1] "В %d переводах пропущена подстановка из оригинала."
+msgstr[2] "В %d переводах пропущена подстановка из оригинала."
+
 #. translators: %d: number of strings.
-#: src/admin/screens/strings.js:900
+#: src/admin/screens/strings.js:954
 msgid ""
 "%d string marked as admin only: it is left out of the untranslated numbers."
 msgid_plural ""
@@ -4629,66 +4735,93 @@ msgstr[2] ""
 "непереведённых."
 
 #. translators: %d: number of strings.
-#: src/admin/screens/strings.js:907
+#: src/admin/screens/strings.js:961
 msgid "%d string marked as shown on the site."
 msgid_plural "%d strings marked as shown on the site."
 msgstr[0] "%d строка отмечена как показываемая на сайте."
 msgstr[1] "%d строки отмечены как показываемые на сайте."
 msgstr[2] "%d строк отмечено как показываемые на сайте."
 
-#: src/admin/screens/strings.js:925
+#: src/admin/screens/strings.js:979
 msgid "The strings could not be marked."
 msgstr "Не удалось отметить строки."
 
-#: src/admin/screens/strings.js:949
+#: src/admin/screens/strings.js:1003
 msgid ""
 "Activate at least one language besides the default one to translate strings."
 msgstr ""
 "Активируйте хотя бы один язык, кроме языка по умолчанию, чтобы переводить "
 "строки."
 
-#: src/admin/screens/strings.js:955
+#: src/admin/screens/strings.js:1009
 msgid "Open the settings"
 msgstr "Открыть настройки"
 
-#: src/admin/screens/strings.js:977
+#: src/admin/screens/strings.js:1037
 msgid "The list of strings could not be loaded. Reload the page to try again."
 msgstr ""
 "Не удалось загрузить список строк. Перезагрузите страницу, чтобы попробовать "
 "снова."
 
-#: src/admin/screens/strings.js:990 src/admin/screens/strings.js:1144
+#: src/admin/screens/strings.js:1050 src/admin/screens/strings.js:1240
 msgid "Show all strings"
 msgstr "Показать все строки"
 
-#: src/admin/screens/strings.js:1002 src/admin/screens/strings.js:1167
+#: src/admin/screens/strings.js:1062 src/admin/screens/strings.js:1263
 msgid "The strings could not be loaded. Reload the page to try again."
 msgstr ""
 "Не удалось загрузить строки. Перезагрузите страницу, чтобы попробовать снова."
 
-#: src/admin/screens/strings.js:1012 src/admin/screens/strings.js:1176
+#: src/admin/screens/strings.js:1072 src/admin/screens/strings.js:1272
 msgid "Loading strings"
 msgstr "Загрузка строк"
 
-#: src/admin/screens/strings.js:1077
+#: src/admin/screens/strings.js:1137
 msgid ""
 "The texts of the theme, the plugins and WordPress, translated into each "
 "language."
 msgstr "Тексты темы, плагинов и WordPress, переведённые на каждый язык."
 
 #. translators: %d: number of strings.
-#: src/admin/screens/strings.js:1128
+#: src/admin/screens/strings.js:1188
 msgid "The last scan found %d new string."
 msgid_plural "The last scan found %d new strings."
 msgstr[0] "Последнее сканирование нашло %d новую строку."
 msgstr[1] "Последнее сканирование нашло %d новые строки."
 msgstr[2] "Последнее сканирование нашло %d новых строк."
 
-#: src/admin/screens/strings.js:1149
+#: src/admin/screens/strings.js:1204
+msgid "Show them"
+msgstr "Показать их"
+
+#. translators: 1: number of translations, 2: comma-separated language names.
+#: src/admin/screens/strings.js:1223
+msgid ""
+"%1$d translation is not shown on the site, because its placeholders do not "
+"match the original and the page would stop with an error (%2$s). The "
+"original text is shown instead."
+msgid_plural ""
+"%1$d translations are not shown on the site, because their placeholders do "
+"not match the original and the page would stop with an error (%2$s). The "
+"original text is shown instead."
+msgstr[0] ""
+"%1$d перевод не показывается на сайте, потому что его подстановки не "
+"совпадают с оригиналом и страница остановилась бы с ошибкой (%2$s). Вместо "
+"него показывается исходный текст."
+msgstr[1] ""
+"%1$d перевода не показываются на сайте, потому что их подстановки не "
+"совпадают с оригиналом и страница остановилась бы с ошибкой (%2$s). Вместо "
+"них показывается исходный текст."
+msgstr[2] ""
+"%1$d переводов не показываются на сайте, потому что их подстановки не "
+"совпадают с оригиналом и страница остановилась бы с ошибкой (%2$s). Вместо "
+"них показывается исходный текст."
+
+#: src/admin/screens/strings.js:1245
 msgid "Only the strings found by the last scan are shown."
 msgstr "Показаны только строки, найденные последним сканированием."
 
-#: src/admin/screens/strings.js:1157
+#: src/admin/screens/strings.js:1253
 msgid ""
 "No strings found. Scan the theme or enable auto-registration to collect "
 "strings."
@@ -4696,65 +4829,65 @@ msgstr ""
 "Строки не найдены. Просканируйте тему или включите автоматическую "
 "регистрацию, чтобы собрать строки."
 
-#: src/admin/screens/strings.js:1198
+#: src/admin/screens/strings.js:1308
 msgid "Used in"
 msgstr "Где используются"
 
-#: src/admin/screens/strings.js:1203
+#: src/admin/screens/strings.js:1313
 msgid "Front end"
 msgstr "Сайт"
 
-#: src/admin/screens/strings.js:1207 src/admin/strings/list.js:206
+#: src/admin/screens/strings.js:1317 src/admin/strings/list.js:218
 msgid "Admin only"
 msgstr "Только админка"
 
-#: src/admin/screens/strings.js:1211
+#: src/admin/screens/strings.js:1321
 msgid "Front end and admin"
 msgstr "Сайт и админка"
 
 #. translators: %s: a language name.
-#: src/admin/screens/strings.js:1231 src/admin/strings/editor-panel.js:239
+#: src/admin/screens/strings.js:1341 src/admin/strings/editor-panel.js:239
 msgid "%s (default language)"
 msgstr "%s (язык по умолчанию)"
 
-#: src/admin/screens/strings.js:1244 src/admin/screens/strings.js:1248
+#: src/admin/screens/strings.js:1354 src/admin/screens/strings.js:1358
 msgid "Search originals and translations"
 msgstr "Поиск по оригиналам и переводам"
 
-#: src/admin/screens/strings.js:1273 src/admin/strings/editor-panel.js:148
+#: src/admin/screens/strings.js:1383 src/admin/strings/editor-panel.js:148
 msgid "Start with the first untranslated"
 msgstr "Начать с первой непереведённой"
 
-#: src/admin/screens/strings.js:1284
+#: src/admin/screens/strings.js:1394
 msgid "Selected strings"
 msgstr "Выбранные строки"
 
 #. translators: %d: number of strings.
-#: src/admin/screens/strings.js:1295
+#: src/admin/screens/strings.js:1405
 msgid "%d string selected"
 msgid_plural "%d strings selected"
 msgstr[0] "Выбрана %d строка"
 msgstr[1] "Выбраны %d строки"
 msgstr[2] "Выбрано %d строк"
 
-#: src/admin/screens/strings.js:1311
+#: src/admin/screens/strings.js:1421
 msgid "Delete selected"
 msgstr "Удалить выбранные"
 
-#: src/admin/screens/strings.js:1317
+#: src/admin/screens/strings.js:1427
 msgid "Clear selection"
 msgstr "Снять выделение"
 
-#: src/admin/screens/strings.js:1330 src/admin/strings/editor-panel.js:360
+#: src/admin/screens/strings.js:1440 src/admin/strings/editor-panel.js:391
 msgid "Translate the string"
 msgstr "Перевод строки"
 
-#: src/admin/screens/strings.js:1345 src/admin/strings/list.js:262
+#: src/admin/screens/strings.js:1455 src/admin/strings/list.js:279
 msgid "Delete"
 msgstr "Удалить"
 
 #. translators: %d: number of strings.
-#: src/admin/screens/strings.js:1351
+#: src/admin/screens/strings.js:1461
 msgid "Delete %d string and its translations? This cannot be undone."
 msgid_plural "Delete %d strings and their translations? This cannot be undone."
 msgstr[0] "Удалить %d строку и её переводы? Это нельзя отменить."
@@ -5967,11 +6100,11 @@ msgid "What is copied from an original to its translations when you save it."
 msgstr "Что копируется из оригинала в его переводы при сохранении."
 
 #: src/admin/strings/display-menu.js:39 src/admin/strings/editor-panel.js:178
-#: src/admin/strings/list.js:159
+#: src/admin/strings/list.js:167
 msgid "Original"
 msgstr "Оригинал"
 
-#: src/admin/strings/display-menu.js:45 src/admin/strings/list.js:185
+#: src/admin/strings/display-menu.js:45 src/admin/strings/list.js:193
 msgid "Context and location"
 msgstr "Контекст и место"
 
@@ -6029,8 +6162,28 @@ msgstr "Ваш перевод остался в поле."
 msgid "Empty: the translation will be removed when you save."
 msgstr "Пусто: перевод будет удалён при сохранении."
 
+#: src/admin/strings/editor-panel.js:278
+msgid ""
+"Saved, but not shown on the site: its placeholders (the codes replaced by a "
+"name or a number) ask for more values than the original gives, or one of "
+"them is not valid, and the page would stop with an error. The original text "
+"is shown instead."
+msgstr ""
+"Сохранён, но не показывается на сайте: его подстановки (коды, которые "
+"заменяются именем или числом) требуют больше значений, чем даёт оригинал, "
+"или одна из них неверна, и страница остановилась бы с ошибкой. Вместо него "
+"показывается исходный текст."
+
+#: src/admin/strings/editor-panel.js:286
+msgid ""
+"This translation leaves out a placeholder (a code replaced by a name or a "
+"number) of the original. Check that nothing is missing."
+msgstr ""
+"В этом переводе пропущена подстановка (код, который заменяется именем или "
+"числом) из оригинала. Проверьте, что ничего не потеряно."
+
 #. translators: %s: a translated text.
-#: src/admin/strings/editor-panel.js:270
+#: src/admin/strings/editor-panel.js:297
 msgid ""
 "Translated by the plugin or theme’s own file: “%s”. A translation saved here "
 "replaces it."
@@ -6038,7 +6191,7 @@ msgstr ""
 "Переведено собственным файлом плагина или темы: «%s». Перевод, сохранённый "
 "здесь, заменяет его."
 
-#: src/admin/strings/editor-panel.js:280
+#: src/admin/strings/editor-panel.js:307
 msgid ""
 "A translation into the default language replaces the original text on pages "
 "in that language."
@@ -6046,15 +6199,15 @@ msgstr ""
 "Перевод на язык по умолчанию заменяет исходный текст на страницах на этом "
 "языке."
 
-#: src/admin/strings/editor-panel.js:321
+#: src/admin/strings/editor-panel.js:352
 msgid "Save"
 msgstr "Сохранить"
 
-#: src/admin/strings/editor-panel.js:329
+#: src/admin/strings/editor-panel.js:360
 msgid "Next untranslated"
 msgstr "Следующая непереведённая"
 
-#: src/admin/strings/editor-panel.js:333
+#: src/admin/strings/editor-panel.js:364
 msgid ""
 "Next untranslated and Ctrl+Enter (⌘+Enter on a Mac) save your changes first."
 msgstr ""
@@ -6062,44 +6215,53 @@ msgstr ""
 "ваши изменения."
 
 #. translators: %s: the reason, e.g. "You are probably offline."
-#: src/admin/strings/editor-panel.js:368
+#: src/admin/strings/editor-panel.js:399
 msgid "The next untranslated string could not be loaded: %s"
 msgstr "Не удалось загрузить следующую непереведённую строку: %s"
 
-#: src/admin/strings/list.js:49
+#. translators: %s: a language name.
+#: src/admin/strings/list.js:51
+msgid "%s: translated, but not shown"
+msgstr "%s: переведено, но не показывается"
+
+#: src/admin/strings/list.js:57
 msgid "%s: translated by its own file"
 msgstr "%s: переведено собственным файлом"
 
-#: src/admin/strings/list.js:55
+#: src/admin/strings/list.js:63
 msgid "%s: translated"
 msgstr "%s: переведено"
 
-#: src/admin/strings/list.js:61
+#: src/admin/strings/list.js:69
 msgid "%s: not translated"
 msgstr "%s: не переведено"
 
-#: src/admin/strings/list.js:142
+#: src/admin/strings/list.js:150
 msgid "Deselect all strings on this page"
 msgstr "Снять выделение со всех строк на этой странице"
 
-#: src/admin/strings/list.js:143
+#: src/admin/strings/list.js:151
 msgid "Select all strings on this page"
 msgstr "Выбрать все строки на этой странице"
 
 #. translators: %s: the original text of a string.
-#: src/admin/strings/list.js:166
+#: src/admin/strings/list.js:174
 msgid "Select %s"
 msgstr "Выбрать «%s»"
 
-#: src/admin/strings/list.js:211
+#: src/admin/strings/list.js:223
+msgid "Translation not shown"
+msgstr "Перевод не показывается"
+
+#: src/admin/strings/list.js:228
 msgid "Unsaved changes"
 msgstr "Несохранённые изменения"
 
-#: src/admin/strings/list.js:240
+#: src/admin/strings/list.js:257
 msgid "Mark as admin only"
 msgstr "Отметить как только для админки"
 
-#: src/admin/strings/list.js:251
+#: src/admin/strings/list.js:268
 msgid "Mark as shown on the site"
 msgstr "Отметить как показываемую на сайте"
 

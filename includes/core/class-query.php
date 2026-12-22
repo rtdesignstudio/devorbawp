@@ -92,6 +92,7 @@ class Query {
 	public static function prime_listed_posts( $posts ) {
 		if ( is_array( $posts ) && count( $posts ) > 1 && Front::is_front_request() ) {
 			Translations::prime_posts( $posts );
+			AdjustIds::note_listed( $posts );
 		}
 		return $posts;
 	}

@@ -47,6 +47,7 @@ import {
 	PER_PAGE,
 	allSources,
 	defaultLanguage,
+	formatStatus,
 	initialLanguage,
 	isTranslated,
 	listPath,
@@ -129,14 +130,20 @@ function Snackbars() {
  * @param {Object}      props
  * @param {string}      props.current  Chosen status.
  * @param {Object|null} props.counts   { all, untranslated, translated } (null: unknown yet).
+ * @param {number}      props.unsafe   Translations of the language that are not shown; the filter for
+ *                                     them is offered only when there are any.
  * @param {Function}    props.onSelect Called with a status.
  */
-function StatusFilter( { current, counts, onSelect } ) {
+function StatusFilter( { current, counts, unsafe, onSelect } ) {
 	const choices = [
 		[ 'all', __( 'All', 'devorba' ) ],
 		[ 'untranslated', __( 'Untranslated', 'devorba' ) ],
 		[ 'translated', __( 'Translated', 'devorba' ) ],
 	];
+	if ( unsafe || 'unsafe' === current ) {
+		choices.push( [ 'unsafe', __( 'Not shown', 'devorba' ) ] );
+	}
+	const numbers = { ...( counts || {} ), unsafe };
 	return (
 		<div
 			className="devorba-segmented devorba-strings__status"
@@ -152,10 +159,10 @@ function StatusFilter( { current, counts, onSelect } ) {
 					onClick={ () => onSelect( status ) }
 				>
 					{ label }
-					{ counts && ' ' }
-					{ counts && (
+					{ undefined !== numbers[ status ] && ' ' }
+					{ undefined !== numbers[ status ] && (
 						<span className="devorba-segmented__count devorba-strings__count">
-							{ counts[ status ] }
+							{ numbers[ status ] }
 						</span>
 					) }
 				</Button>
@@ -532,7 +539,8 @@ export default function Strings() {
 	/**
 	 * Save the changed languages of the open string.
 	 *
-	 * @return {Promise<boolean>} Saved (true also when nothing changed).
+	 * @return {Promise<boolean>} Whether the editor may move on: saved (or nothing changed), and no
+	 *                            saved translation needs a correction to be shown.
 	 */
 	const save = () => {
 		const item = current;
@@ -554,6 +562,16 @@ export default function Strings() {
 			.then(
 				( saved ) => {
 					applySaved( item, saved );
+					// The number of translations that are not shown changed.
+					const wasUnsafe = Object.keys( changed ).filter(
+						( code ) => 'unsafe' === formatStatus( item, code )
+					);
+					const isUnsafe = Object.keys( changed ).filter(
+						( code ) => 'unsafe' === formatStatus( saved, code )
+					);
+					if ( wasUnsafe.join() !== isUnsafe.join() ) {
+						setSourcesRevision( ( value ) => value + 1 );
+					}
 					setDrafts( ( previous ) => {
 						const entry = previous[ item.id ];
 						if ( ! entry ) {
@@ -571,12 +589,17 @@ export default function Strings() {
 						};
 					} );
 					createSuccessNotice(
-						__( 'Translation saved.', 'devorba' ),
+						isUnsafe.length
+							? __(
+									'Translation saved, but it is not shown on the site: see the note under the field.',
+									'devorba'
+							  )
+							: __( 'Translation saved.', 'devorba' ),
 						{
 							type: 'snackbar',
 						}
 					);
-					return true;
+					return ! isUnsafe.length;
 				},
 				( error ) => {
 					setErrors( ( previous ) => ( {
@@ -689,7 +712,7 @@ export default function Strings() {
 				// Translated would not show it: the walk goes on in Untranslated.
 				await jumpTo(
 					nextItem,
-					'translated' === state.status
+					[ 'translated', 'unsafe' ].includes( state.status )
 						? 'untranslated'
 						: state.status,
 					state
@@ -730,7 +753,9 @@ export default function Strings() {
 						onClick: () =>
 							jumpTo(
 								firstLeft,
-								'translated' === state.status
+								[ 'translated', 'unsafe' ].includes(
+									state.status
+								)
 									? 'untranslated'
 									: state.status
 							).catch( ( error ) =>
@@ -872,7 +897,36 @@ export default function Strings() {
 					result.unsafe
 				);
 		}
-		setNotice( { status: 'success', message } );
+		const notShown = ( result.notShown || [] ).length;
+		if ( notShown ) {
+			message +=
+				' ' +
+				sprintf(
+					/* translators: %d: number of translations. */
+					_n(
+						'%d imported translation is not shown on the site: its placeholders do not match the original.',
+						'%d imported translations are not shown on the site: their placeholders do not match the original.',
+						notShown,
+						'devorba'
+					),
+					notShown
+				);
+		}
+		if ( result.fewer ) {
+			message +=
+				' ' +
+				sprintf(
+					/* translators: %d: number of translations. */
+					_n(
+						'%d translation leaves out a placeholder of the original.',
+						'%d translations leave out a placeholder of the original.',
+						result.fewer,
+						'devorba'
+					),
+					result.fewer
+				);
+		}
+		setNotice( { status: notShown ? 'warning' : 'success', message } );
 		reload();
 	};
 
@@ -964,6 +1018,12 @@ export default function Strings() {
 		allSources( groups ).find( ( item ) => item.id === query.source ) ||
 		null;
 	const lastScan = sources && sources.lastScan;
+	const unsafe = ( sources && sources.unsafe ) || {};
+	const unsafeLangs = langs.filter( ( code ) => unsafe[ code ] );
+	const unsafeTotal = unsafeLangs.reduce(
+		( sum, code ) => sum + unsafe[ code ],
+		0
+	);
 	const totalStrings = allSources( groups ).reduce(
 		( sum, item ) => sum + ( item.count || 0 ),
 		0
@@ -1135,6 +1195,42 @@ export default function Strings() {
 							) }
 						</Notice>
 					) }
+				{ unsafeTotal > 0 && 'unsafe' !== query.status && (
+					<Notice
+						status="warning"
+						isDismissible={ false }
+						actions={ [
+							{
+								label: __( 'Show them', 'devorba' ),
+								onClick: () => {
+									setSearchText( '' );
+									filter( {
+										status: 'unsafe',
+										lang: unsafeLangs.includes( query.lang )
+											? query.lang
+											: unsafeLangs[ 0 ],
+										source: '',
+										where: 'all',
+										s: '',
+										isNew: false,
+									} );
+								},
+							},
+						] }
+					>
+						{ sprintf(
+							/* translators: 1: number of translations, 2: comma-separated language names. */
+							_n(
+								'%1$d translation is not shown on the site, because its placeholders do not match the original and the page would stop with an error (%2$s). The original text is shown instead.',
+								'%1$d translations are not shown on the site, because their placeholders do not match the original and the page would stop with an error (%2$s). The original text is shown instead.',
+								unsafeTotal,
+								'devorba'
+							),
+							unsafeTotal,
+							unsafeLangs.map( languageName ).join( ', ' )
+						) }
+					</Notice>
+				) }
 				{ query.isNew && (
 					<Notice
 						status="info"
@@ -1189,7 +1285,21 @@ export default function Strings() {
 							<StatusFilter
 								current={ query.status }
 								counts={ counts }
-								onSelect={ ( status ) => filter( { status } ) }
+								unsafe={ unsafe[ query.lang ] }
+								onSelect={ ( status ) =>
+									filter( {
+										status,
+										// Their number covers every source and admin-only strings.
+										...( 'unsafe' === status && {
+											where: 'all',
+											source: '',
+										} ),
+										...( 'unsafe' === query.status &&
+											'unsafe' !== status && {
+												where: 'front',
+											} ),
+									} )
+								}
 							/>
 							<SelectControl
 								__next40pxDefaultSize

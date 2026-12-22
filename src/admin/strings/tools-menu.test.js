@@ -224,6 +224,8 @@ describe( 'Tools menu', () => {
 							registered: 1,
 							skipped: 2,
 							unsafe: 0,
+							notShown: [ '%s done' ],
+							fewer: 2,
 							unknown: [],
 					  } )
 					: Promise.resolve( {} ),
@@ -256,7 +258,9 @@ describe( 'Tools menu', () => {
 			await screen.findByText( /Import finished: 3 translations imported/, {
 				selector: NOTICE,
 			} )
-		).toBeInTheDocument();
+		).toHaveTextContent(
+			/1 imported translation is not shown on the site.*2 translations leave out a placeholder/
+		);
 	} );
 
 	it( 'tools: a .po file over 2 MB is refused before sending', async () => {

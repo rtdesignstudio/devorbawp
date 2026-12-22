@@ -270,6 +270,68 @@ describe( 'Editor panel', () => {
 		expect( leave.defaultPrevented ).toBe( true );
 	} );
 
+	it( 'editor: a translation that cannot be shown is saved, says why, and the walk stays on it', async () => {
+		mockApi( {
+			list: () => ( { items: [ item( 1 ), item( 2 ) ], total: 2 } ),
+			save: ( request ) =>
+				Promise.resolve( {
+					...item( 1, request.data.translations ),
+					format: { ru: 'unsafe' },
+				} ),
+		} );
+		await renderStrings( '&lang=ru' );
+		await open( 'Original 1' );
+		fireEvent.change( field( 'Русский' ), { target: { value: '%s %s' } } );
+		next();
+		await waitFor( () =>
+			expect( field( 'Русский' ) ).toHaveAccessibleDescription(
+				expect.stringContaining( 'not shown on the site' )
+			)
+		);
+		expect( panel() ).toHaveTextContent( 'Original 1' );
+		expect( field( 'Русский' ) ).toHaveAttribute( 'aria-invalid', 'true' );
+		expect( screen.getByRole( 'table' ) ).toHaveTextContent(
+			'Translation not shown'
+		);
+		expect( screen.getByRole( 'table' ) ).toHaveTextContent(
+			'Русский: translated, but not shown'
+		);
+		// Typing hides the note about the saved text; the walk goes on when nothing is changed.
+		fireEvent.change( field( 'Русский' ), { target: { value: '%s' } } );
+		expect( field( 'Русский' ) ).not.toHaveAttribute(
+			'aria-invalid',
+			'true'
+		);
+		fireEvent.change( field( 'Русский' ), { target: { value: '%s %s' } } );
+		next();
+		await waitFor( () =>
+			expect( panel() ).toHaveTextContent( 'Original 2' )
+		);
+	} );
+
+	it( 'editor: a translation that leaves out a placeholder gets a note, not an error', async () => {
+		mockApi( {
+			list: () => ( {
+				items: [
+					{ ...item( 1, { ru: 'Один' } ), format: { ru: 'fewer' } },
+				],
+				total: 1,
+			} ),
+		} );
+		await renderStrings( '&lang=ru' );
+		await open( 'Original 1' );
+		expect( field( 'Русский' ) ).toHaveAccessibleDescription(
+			expect.stringContaining( 'leaves out a placeholder' )
+		);
+		expect( field( 'Русский' ) ).not.toHaveAttribute(
+			'aria-invalid',
+			'true'
+		);
+		expect( screen.getByRole( 'table' ) ).not.toHaveTextContent(
+			'Translation not shown'
+		);
+	} );
+
 	it( 'editor: next untranslated selects the next row and loads next page at the end', async () => {
 		mockApi( {
 			list: ( query ) => {

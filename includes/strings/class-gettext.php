@@ -15,6 +15,9 @@
  * Plural rule: the original is the singular when $number == 1, else the plural (the rule WP
  * uses for the default English plural); the map is looked up with the md5 of that original.
  *
+ * A translation that would make the caller's sprintf() throw is not in the map (Store::maps()): the
+ * lookup finds nothing and the text stays as gettext gave it.
+ *
  * Optional auto-registration (T4): texts of the chosen domains met while rendering are collected
  * in memory and inserted in batches on shutdown (max 500 per request).
  *
@@ -42,7 +45,7 @@ class Gettext {
 	private static $lang = null;
 
 	/**
-	 * Language maps already loaded in this request: lang => map.
+	 * Maps already loaded in this request: lang => Store::maps().
 	 *
 	 * @var array
 	 */
@@ -54,6 +57,14 @@ class Gettext {
 	 * @var array|null
 	 */
 	private static $map = null;
+
+	/**
+	 * Translations of the current language that only the singular and the plural together can
+	 * judge (Store::maps(), 'plural'); set with $map.
+	 *
+	 * @var array
+	 */
+	private static $plural = array();
 
 	/**
 	 * Domains collected for auto-registration, as domain => true (empty when off).
@@ -106,6 +117,7 @@ class Gettext {
 		self::$lang      = null;
 		self::$maps      = array();
 		self::$map       = null;
+		self::$plural    = array();
 		self::$domains   = array();
 		self::$pending   = array();
 		self::$resolving = false;
@@ -157,6 +169,7 @@ class Gettext {
 		$lang       = Context::current();
 		self::$lang = Context::ALL === $lang ? null : $lang;
 		self::$map  = null;
+		self::$plural = array();
 		if ( null === self::$lang ) {
 			self::remove_filters();
 			return;
@@ -220,20 +233,23 @@ class Gettext {
 		}
 		self::$resolving = true;
 		$map             = array();
+		$plural          = array();
 		$collect         = false;
 		if ( self::applies() ) {
 			if ( ! isset( self::$maps[ self::$lang ] ) ) {
-				self::$maps[ self::$lang ] = Store::map( self::$lang );
+				self::$maps[ self::$lang ] = Store::maps( self::$lang );
 			}
-			$map      = self::$maps[ self::$lang ];
+			$map      = self::$maps[ self::$lang ]['map'];
+			$plural   = self::$maps[ self::$lang ]['plural'];
 			$settings = Settings::get();
 			$domains  = ! empty( $settings['strings_autoregister'] ) ? $settings['strings_autoregister_domains'] : array();
 			self::$domains = array_fill_keys( $domains, true );
 			$collect       = array() !== self::$domains;
 		}
 		self::$map       = $map;
+		self::$plural    = $plural;
 		self::$resolving = false;
-		if ( array() === $map && ! $collect ) {
+		if ( array() === $map && array() === $plural && ! $collect ) {
 			// Nothing to translate or collect: the filters have no work for the rest of the request
 			// (they come back on the next language event).
 			self::remove_filters();
@@ -288,14 +304,27 @@ class Gettext {
 	}
 
 	/**
+	 * The caller passes the same arguments whichever form is shown, so a translation listed in
+	 * $plural is safe or not by the form that takes more of them.
+	 *
 	 * @param mixed $translation
 	 * @param mixed $number
 	 * @return mixed
 	 */
 	private static function lookup_plural( $translation, $single, $plural, $number, $context, $domain ) {
-		$out = self::lookup( $translation, 1 == $number ? $single : $plural, $context, $domain ); // phpcs:ignore Universal.Operators.StrictComparisons -- WP's own rule.
+		$singular = 1 == $number; // phpcs:ignore Universal.Operators.StrictComparisons -- WP's own rule.
+		$text     = $singular ? $single : $plural;
+		$other    = $singular ? $plural : $single;
+		self::current_map();
+		$pairs = isset( self::$plural[ $domain ][ $context ] ) && is_string( $text ) && is_string( $other ) ? self::$plural[ $domain ][ $context ] : array();
+		if ( $pairs && isset( $pairs[ md5( $text ) ] ) ) {
+			$value = $pairs[ md5( $text ) ];
+			$out   = Format::UNSAFE === Format::compare( $text, $value, $other ) ? $translation : $value;
+		} else {
+			$out = self::lookup( $translation, $text, $context, $domain );
+		}
 		if ( $out === $translation && array() !== self::$domains ) {
-			self::collect( $domain, $context, 1 == $number ? $plural : $single ); // phpcs:ignore Universal.Operators.StrictComparisons
+			self::collect( $domain, $context, $other );
 		}
 		return $out;
 	}

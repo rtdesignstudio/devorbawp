@@ -243,10 +243,55 @@ class Source {
 	/**
 	 * The admin texts registered in WPML String Translation (_icl_admin_option_names: option =>
 	 * nested keys), as admin-text declarations (Reader::declarations()); empty when none.
+	 *
+	 * WPML marks a key registered by hand with 1 and one it took from a config file with false,
+	 * also for plugins that are not installed any more. The config files of the active plugins and
+	 * themes are read anyway, but WPML also has some of its own that the site does not have: a
+	 * false key is declared only when it has a translation to show.
 	 */
 	public function admin_text_names(): array {
 		$value = $this->read_option( '_icl_admin_option_names' );
-		return is_array( $value ) ? \DeVorba\Config\Reader::declarations( $value ) : array();
+		if ( ! is_array( $value ) ) {
+			return array();
+		}
+		$translated = null;
+		return \DeVorba\Config\Reader::declarations(
+			$value,
+			function ( string $option, array $path ) use ( &$translated ): bool {
+				if ( null === $translated ) {
+					$translated = $this->translated_admin_texts();
+				}
+				$name = \DeVorba\Strings\Options::leaf_name( $option, $path );
+				if ( false === strpos( $name, '*' ) ) {
+					return isset( $translated[ $option ][ $name ] );
+				}
+				// `*` in the option name or in a key: the names carry the option they belong to.
+				$pattern = '/^' . str_replace( '\*', '.*', preg_quote( $name, '/' ) ) . '$/s';
+				foreach ( $translated as $names ) {
+					if ( array() !== preg_grep( $pattern, array_map( 'strval', array_keys( $names ) ) ) ) {
+						return true;
+					}
+				}
+				return false;
+			}
+		);
+	}
+
+	/**
+	 * Names of the admin texts with a translation the importer reads: [ option => [ name => true ] ].
+	 */
+	private function translated_admin_texts(): array {
+		global $wpdb;
+		if ( ! $this->table_exists( 'strings' ) || ! $this->table_exists( 'string_translations' ) ) {
+			return array();
+		}
+		$prefix = \DeVorba\Strings\Sources::ADMIN_TEXTS_PREFIX;
+		$rows   = $wpdb->get_results( $wpdb->prepare( 'SELECT s.context, s.name FROM ' . $this->table( 'strings' ) . ' s WHERE s.context LIKE %s AND ' . self::importable_sql() . ' AND ' . $this->translated_sql(), $wpdb->esc_like( $prefix ) . '%' ), ARRAY_A );
+		$out    = array();
+		foreach ( (array) $rows as $row ) {
+			$out[ substr( (string) $row['context'], strlen( $prefix ) ) ][ (string) $row['name'] ] = true;
+		}
+		return $out;
 	}
 
 	/**

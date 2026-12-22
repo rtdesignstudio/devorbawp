@@ -10,7 +10,7 @@ import { __, sprintf } from '@wordpress/i18n';
  */
 import Flag from '../components/flag';
 import { languageName } from '../store';
-import { defaultLanguage, ownTranslation } from './state';
+import { defaultLanguage, formatStatus, ownTranslation } from './state';
 
 /**
  * The value a field shows: the draft when there is one, else the saved translation.
@@ -262,6 +262,33 @@ export default function EditorPanel( {
 							)
 						);
 					}
+					// Judged by the server for the saved translation: not while the field differs.
+					const format = Object.prototype.hasOwnProperty.call(
+						changed,
+						code
+					)
+						? ''
+						: formatStatus( item, code );
+					if ( 'unsafe' === format ) {
+						notes.push(
+							<span
+								key="format"
+								className="devorba-strings__field-error"
+							>
+								{ __(
+									'Saved, but not shown on the site: its placeholders (the codes replaced by a name or a number) ask for more values than the original gives, or one of them is not valid, and the page would stop with an error. The original text is shown instead.',
+									'devorba'
+								) }
+							</span>
+						);
+					} else if ( 'fewer' === format ) {
+						notes.push(
+							__(
+								'This translation leaves out a placeholder (a code replaced by a name or a number) of the original. Check that nothing is missing.',
+								'devorba'
+							)
+						);
+					}
 					const own = ownTranslation( item, code );
 					if ( own && '' === fieldValue( item, null, code ) ) {
 						notes.push(
@@ -305,7 +332,11 @@ export default function EditorPanel( {
 							value={ fieldValue( item, draft, code ) }
 							onChange={ ( value ) => onChange( code, value ) }
 							help={ help }
-							aria-invalid={ invalid ? 'true' : undefined }
+							aria-invalid={
+								invalid || 'unsafe' === format
+									? 'true'
+									: undefined
+							}
 							data-lang={ code }
 						/>
 					);

@@ -35,6 +35,7 @@ class Analysis {
 	 * - strings: [ domain => n ] importable strings;
 	 * - missing_domains: [ domain => n ] of those, the strings whose text domain matches no
 	 *   installed plugin or theme (skipped unless --all-string-domains), most strings first;
+	 * - formats: the translations that will not be shown, as sprintf() would throw (FormatReport);
 	 * - slugs: [ post_type => n, taxonomy => n ] translated slugs;
 	 * - field_modes: [ non_acf => [ mode => n ], acf_db => n, acf_local => n ] (the names of WPML's
 	 *   custom field settings; ACF names among them take their mode from the field settings);
@@ -49,8 +50,10 @@ class Analysis {
 	 * - settings: the settings the import sets to behave as WPML (SettingsStep::planned());
 	 * - not_imported: [ packages, jobs, untranslated_strings, other_links ] (other_links: rows of
 	 *   icl_translations that are neither posts nor terms, e.g. comments and string packages).
+	 *
+	 * @param bool $all_domains --all-string-domains: the strings of missing domains are imported.
 	 */
-	public static function run(): array {
+	public static function run( bool $all_domains = false ): array {
 		// A new analysis (or dry run) reads the active code again: it may have changed since.
 		StringDomains::reset();
 		$source = new Source();
@@ -61,6 +64,7 @@ class Analysis {
 			'normalize_groups'  => 0,
 			'strings'           => array(),
 			'missing_domains'   => array(),
+			'formats'           => FormatReport::from_wpml( $source, $all_domains ),
 			'slugs'             => array(
 				'post_type' => 0,
 				'taxonomy'  => 0,

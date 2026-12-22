@@ -65,6 +65,7 @@ class Plugin {
 		Installer::install();
 		Installer::migrate( $from );
 		self::keep_previous_defaults();
+		Config\Reader::clean_imported();
 		Strings\Options::init();
 		Strings\Options::register_all();
 		Strings\Widgets::register_all();
@@ -222,6 +223,8 @@ class Plugin {
 			update_option( 'devorba_version', DEVORBA_VERSION );
 			Integrations\Woocommerce\Upgrade::after_update( is_string( $previous ) ? $previous : '' );
 			self::keep_previous_defaults();
+			delete_option( Core\Translations::MANY_TERMS_OPTION );
+			Config\Reader::clean_imported();
 			Core\Router::flush();
 			self::clear_term_hierarchies();
 			self::$register_strings = true;

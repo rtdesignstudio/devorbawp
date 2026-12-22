@@ -19,6 +19,7 @@ import Flag from '../components/flag';
 import { languageName } from '../store';
 import {
 	DEFAULT_LAYOUT,
+	formatStatus,
 	isTranslated,
 	ownTranslation,
 	PER_PAGE,
@@ -42,8 +43,15 @@ function Flags( { item, langs } ) {
 					done &&
 					!! ownTranslation( item, code ) &&
 					! ( item.translations && item.translations[ code ] );
+				const unsafe = 'unsafe' === formatStatus( item, code );
 				let label;
-				if ( own ) {
+				if ( unsafe ) {
+					label = sprintf(
+						/* translators: %s: a language name. */
+						__( '%s: translated, but not shown', 'devorba' ),
+						languageName( code )
+					);
+				} else if ( own ) {
 					/* translators: %s: a language name. */
 					label = sprintf(
 						__( '%s: translated by its own file', 'devorba' ),
@@ -191,10 +199,14 @@ export default function StringsList( {
 				render: ( { item } ) => {
 					const location = ( item.locations || [] )[ 0 ];
 					const draft = unsaved.includes( item.id );
+					const unsafe = langs.some(
+						( code ) => 'unsafe' === formatStatus( item, code )
+					);
 					if (
 						! item.context &&
 						! location &&
 						! draft &&
+						! unsafe &&
 						! item.adminOnly
 					) {
 						return null;
@@ -204,6 +216,11 @@ export default function StringsList( {
 							{ item.adminOnly && (
 								<span className="devorba-badge devorba-strings__admin-only">
 									{ __( 'Admin only', 'devorba' ) }
+								</span>
+							) }
+							{ unsafe && (
+								<span className="devorba-badge devorba-strings__not-shown">
+									{ __( 'Translation not shown', 'devorba' ) }
 								</span>
 							) }
 							{ draft && (

@@ -61,6 +61,7 @@ function devorba_test_post( array $args, string $lang ): int {
 function devorba_test_request( string $url ): void {
 	$parts = wp_parse_url( $url );
 	$path  = ( $parts['path'] ?? '/' ) . ( isset( $parts['query'] ) ? '?' . $parts['query'] : '' );
+	\DeVorba\Core\AdjustIds::reset();
 	$_SERVER['REQUEST_URI'] = $path;
 	$_SERVER['QUERY_STRING'] = $parts['query'] ?? '';
 	$_GET = array();
@@ -100,6 +101,7 @@ function devorba_test_reset_request(): void {
 	\DeVorba\Strings\Store::reset_state();
 	\DeVorba\Strings\Sources::forget_request_cache();
 	\DeVorba\Core\Context::reset();
+	\DeVorba\Core\AdjustIds::reset();
 	\DeVorba\Strings\Gettext::reset();
 	\DeVorba\Config\Reader::reset_request();
 }

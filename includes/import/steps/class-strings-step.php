@@ -22,6 +22,10 @@
  * lists them per domain in missing_domains; opts.all_string_domains imports them), and strings
  * whose domain, context or name is longer than Store::MAX_KEY_LENGTH (never truncated).
  *
+ * A translation that would make the caller's sprintf() throw is imported as it is, but never shown
+ * (Strings\FormatGuard): the report lists those, and counts the ones that drop arguments
+ * (formats, FormatReport).
+ *
  * The id of every DeVorba string a WPML string landed on is logged in the import log (kind
  * string, trid = DeVorba string id): the verification counts those, not the whole table, since
  * themes and plugins register strings on every request while the import runs.
@@ -40,6 +44,7 @@ namespace DeVorba\Import\Steps;
 use DeVorba\Core\Languages;
 use DeVorba\Core\Settings;
 use DeVorba\Import\Engine;
+use DeVorba\Import\FormatReport;
 use DeVorba\Import\Source;
 use DeVorba\Import\StringDomains;
 use DeVorba\Installer;
@@ -82,6 +87,7 @@ class StringsStep {
 				'acf_labels'   => 0,
 				'core_gettext' => 0,
 				'skipped'      => array(),
+				'formats'      => FormatReport::NONE,
 			),
 			isset( $state['report']['strings'] ) && is_array( $state['report']['strings'] ) ? $state['report']['strings'] : array()
 		);
@@ -103,12 +109,13 @@ class StringsStep {
 		if ( $rows ) {
 			// Once per batch; with all_string_domains every domain counts as present.
 			$present = empty( $state['opts']['all_string_domains'] ) ? StringDomains::present( array_unique( array_map( 'strval', array_column( $rows, 'context' ) ) ) ) : null;
-			$result  = self::import_rows( $rows, $present );
+			$result  = self::import_rows( $rows, $present, $report['formats'] );
 			$report['strings']      += $result['strings'];
 			$report['translations'] += $result['translations'];
 			$report['needs_update'] += $result['needs_update'];
 			$report['acf_labels']   += $result['acf_labels'];
 			$report['core_gettext'] += $result['core_gettext'];
+			$report['formats']       = $result['formats'];
 			foreach ( $result['skipped'] as $reason => $n ) {
 				$report['skipped'][ $reason ] = ( isset( $report['skipped'][ $reason ] ) ? $report['skipped'][ $reason ] : 0 ) + $n;
 			}
@@ -151,12 +158,13 @@ class StringsStep {
 	 *
 	 * @param array[]    $rows    id, language, context, name, value, gettext_context, translations.
 	 * @param array|null $present StringDomains::present(), or null to import every domain.
+	 * @param array      $formats FormatReport of the batches before.
 	 * @return array strings (new), translations (written), needs_update (written ones whose WPML
 	 *               status was "needs update"), acf_labels and core_gettext (strings imported from
 	 *               ACF field groups and from the context WordPress), skipped (reason => int),
-	 *               missing_domains (domain => int).
+	 *               missing_domains (domain => int), formats (the FormatReport with this batch).
 	 */
-	private static function import_rows( array $rows, ?array $present = null ): array {
+	private static function import_rows( array $rows, ?array $present, array $formats ): array {
 		global $wpdb;
 		$active  = array();
 		foreach ( (array) Settings::get()['languages'] as $code ) {
@@ -227,6 +235,7 @@ class StringsStep {
 				'core_gettext'    => 0,
 				'skipped'         => $skipped,
 				'missing_domains' => $missing,
+				'formats'         => $formats,
 			);
 		}
 
@@ -271,6 +280,7 @@ class StringsStep {
 			}
 			foreach ( $item['translations'] as $t_lang => $t_value ) {
 				$values[] = $wpdb->prepare( '(%d, %s, %s, %s)', $ids[ $hash ], $t_lang, $t_value, $now );
+				$formats  = FormatReport::add( $formats, $item['values'][0], $item['values'][3], (string) $t_lang, $t_value );
 			}
 			$stale += count( $item['needs_update'] );
 		}
@@ -286,6 +296,7 @@ class StringsStep {
 			'core_gettext'    => $origin['core_gettext'],
 			'skipped'         => $skipped,
 			'missing_domains' => $missing,
+			'formats'         => $formats,
 		);
 	}
 

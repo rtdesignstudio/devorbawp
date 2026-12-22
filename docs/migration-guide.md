@@ -88,6 +88,10 @@ all its add-ons, for example:
 - `wp-seo-multilingual` (Yoast SEO Multilingual);
 - `gravityforms-multilingual`, `contact-form-7-multilingual`, `buddypress-multilingual`.
 
+Also deactivate the add-ons of other plugins that exist only to connect them to WPML (LearnDash
+Multilingual, for example, whatever its folder is called): without WPML they have nothing to do, and
+may call WPML code that is no longer there.
+
 Deactivating does not delete their data: the WPML tables and options stay in the database.
 
 Keep active every plugin that registers post types or taxonomies (LearnDash, WooCommerce, your
@@ -431,6 +435,11 @@ language with published items has a sample and every sampled URL answers 200, an
 (when given) was compared in full, with no URL missing or answering with another code. Hidden
 languages are left out of both checks.
 
+**Then test the site as a logged-in user.** The verification requests pages as an anonymous
+visitor: a page behind a login (courses, quizzes, an account, a checkout) answers it with a
+redirect, so an error that only logged-in users meet is not seen. Log in with an ordinary user
+account and open each kind of such page, in every language.
+
 ### Hidden languages
 
 WPML can keep a language active but hidden (WPML → Languages, "Hidden languages"). DeVorbaWP
@@ -588,6 +597,27 @@ Three kinds of WPML strings are imported since 0.9.2; the report counts each on 
 - **Translations that need an update.** When the original of a string changes, WPML marks its
   translations "needs update" and keeps showing them (a theme's footer text, say). They are imported
   as translated: check them in **DeVorbaWP → Strings** when the original changed.
+
+### Translations that are not shown
+
+Theme and plugin texts often hold placeholders: in `%s complete`, the code puts a name in place of
+`%s`. When a translation asks for more values than the original gives (`%s: %s complete`), or has an
+invalid placeholder (a bare `%`), PHP 8 stops the page with an error (500). Since 0.9.3 DeVorbaWP
+imports such a translation unchanged but does not show it: the page shows the original text.
+
+- The dry run and the report list them (domain, original, language; at most 50, with the total).
+- `wp devorba strings unsafe` lists them all, at any time; its exit code is 1 when there is any.
+- Correct them in **DeVorbaWP → Strings**, filter **Not shown**: once the placeholders match the
+  original, the translation is shown.
+- The report also counts the translations that leave out a placeholder. They are shown and break
+  nothing, but a name or a number may be missing (`wp devorba strings unsafe --fewer`).
+
+A site migrated with an older version needs no new import: update the plugin, then run the command.
+
+**Proofread the strings.** WPML may hold translations it did not display (made long ago, by a
+machine, or for a text whose plugin was not registered with it). DeVorbaWP shows every complete
+translation, so some texts of the site may change after the migration: look through
+**DeVorbaWP → Strings**, filter **Translated**, for the theme and the plugins visitors see.
 
 ### Strings of missing plugins and themes
 

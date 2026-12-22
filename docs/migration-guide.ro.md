@@ -90,6 +90,10 @@ DeVorbaWP refuză să ruleze cât timp WPML (`sitepress-multilingual-cms`) e act
 - `wp-seo-multilingual` (Yoast SEO Multilingual);
 - `gravityforms-multilingual`, `contact-form-7-multilingual`, `buddypress-multilingual`.
 
+Dezactivează și add-on-urile altor pluginuri care există doar ca să le lege de WPML (de exemplu
+LearnDash Multilingual, oricum i s-ar numi folderul): fără WPML nu au ce face și pot apela cod WPML
+care nu mai există.
+
 Dezactivarea nu le șterge datele: tabelele și opțiunile WPML rămân în baza de date.
 
 Lasă active toate pluginurile care înregistrează tipuri de conținut sau taxonomii (LearnDash,
@@ -446,6 +450,11 @@ bazei de date n-a eșuat, fiecare limbă cu elemente publicate are un eșantion 
 eșantion răspunde cu 200, iar lista de URL-uri (când e dată) a fost comparată toată, fără URL-uri
 lipsă sau cu alt cod. Limbile ascunse sunt lăsate pe dinafară la ambele controale.
 
+**Apoi testează site-ul ca utilizator autentificat.** Verificarea cere paginile ca vizitator
+anonim: o pagină care cere autentificare (cursuri, teste, contul, finalizarea comenzii) îi răspunde
+cu o redirecționare, deci o eroare pe care o văd doar utilizatorii autentificați nu se observă.
+Intră cu un cont de utilizator obișnuit și deschide câte o pagină de fiecare fel, în fiecare limbă.
+
 ### Limbi ascunse
 
 WPML poate ține o limbă activă, dar ascunsă (WPML → Languages, „Hidden languages”). DeVorbaWP face
@@ -609,6 +618,28 @@ Din 0.9.2 se importă trei feluri de texte WPML; raportul le numără pe fiecare
 - **Traducerile care trebuie actualizate.** Când originalul unui text se schimbă, WPML îi marchează
   traducerile „needs update” și le arată în continuare (textul din subsolul unei teme, de exemplu).
   Ele se importă ca traduse: verifică-le în **DeVorbaWP → Texte** când originalul s-a schimbat.
+
+### Traduceri care nu sunt afișate
+
+Textele temelor și ale pluginurilor au adesea marcaje: în `%s complete`, codul pune un nume în locul
+lui `%s`. Când o traducere cere mai multe valori decât dă originalul (`%s: %s finalizat`) sau are un
+marcaj nevalid (un `%` singur), PHP 8 oprește pagina cu o eroare (500). Din 0.9.3, DeVorbaWP importă
+o astfel de traducere neschimbată, dar nu o afișează: pagina arată textul original.
+
+- Simularea și raportul le listează (domeniu, original, limbă; cel mult 50, cu totalul).
+- `wp devorba strings unsafe` le listează pe toate, oricând; codul de ieșire e 1 când există vreuna.
+- Corectează-le în **DeVorbaWP → Texte**, filtrul **Neafișate**: când marcajele se potrivesc cu
+  originalul, traducerea apare pe site.
+- Raportul numără și traducerile care lasă pe dinafară un marcaj. Ele sunt afișate și nu strică
+  nimic, dar poate lipsi un nume sau un număr (`wp devorba strings unsafe --fewer`).
+
+Un site migrat cu o versiune mai veche nu are nevoie de un import nou: actualizează pluginul, apoi
+rulează comanda.
+
+**Recitește textele.** WPML poate păstra traduceri pe care nu le afișa (făcute demult, automat sau
+pentru un text al unui plugin neînregistrat la el). DeVorbaWP afișează orice traducere completă, deci
+unele texte ale site-ului se pot schimba după migrare: parcurge **DeVorbaWP → Texte**, filtrul
+**Tradus**, pentru tema și pluginurile pe care le văd vizitatorii.
 
 ### Textele pluginurilor și temelor care lipsesc
 

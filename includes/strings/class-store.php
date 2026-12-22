@@ -6,7 +6,8 @@
  * md5( text ), the same format WPML String Translation uses, so it can be imported as is.
  * Reads go through map(), one JOIN query per language, cached in the `devorba` object-cache
  * group under a key that includes the strings version: every write bumps the version, so a
- * persistent object cache never serves a stale map.
+ * persistent object cache never serves a stale map. A translation that would make sprintf() throw
+ * is stored but never in the map (maps(), FormatGuard).
  *
  * The per-source numbers of the Strings screen (Sources::stats()) are cached in the transient
  * STATS_TRANSIENT; every write clears it (forget_stats()). Where each scanned string appears in
@@ -549,34 +550,66 @@ class Store {
 	}
 
 	/**
-	 * All translations of a language: [domain][context][name] => value. One JOIN query,
-	 * then served from the object cache until the strings version changes.
+	 * The translations of a language that may be shown: [domain][context][name] => value. Those
+	 * that would make sprintf() throw are left out (see maps()).
 	 */
 	public static function map( string $lang ): array {
+		return self::maps( $lang )['map'];
+	}
+
+	/**
+	 * The maps of a language, one JOIN query, then served from the object cache until the strings
+	 * version changes:
+	 * - map: [domain][context][name] => value, without the unsafe translations (FormatGuard);
+	 * - plural: the same shape, only the translations a singular/plural pair may judge otherwise than
+	 *   their own source does: the unsafe ones (the other form may take more arguments) and those with
+	 *   a conversion whose source has none ("One item"). Gettext::lookup_plural() compares them
+	 *   with both forms.
+	 *
+	 * The check runs here, once per build, so a lookup costs nothing more. The cache key names the
+	 * rules: maps cached before the check existed, or with other rules, are never read.
+	 */
+	public static function maps( string $lang ): array {
 		global $wpdb;
 
 		$lang = strtolower( $lang );
 		self::$map_read = true;
-		$key            = 'strings_map_' . $lang . '_' . self::version();
-		$map  = wp_cache_get( $key, self::CACHE_GROUP, false, $found );
-		if ( $found && is_array( $map ) ) {
-			return $map;
+		$key            = 'strings_maps_' . Format::RULES . '_' . $lang . '_' . self::version();
+		$maps           = wp_cache_get( $key, self::CACHE_GROUP, false, $found );
+		if ( $found && is_array( $maps ) && isset( $maps['map'], $maps['plural'] ) ) {
+			return $maps;
 		}
 		$strings = self::strings_table();
 		$table   = self::translations_table();
+		// The source is read only where the translation has a percent sign: no other can be unsafe.
 		$rows    = $wpdb->get_results( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 			$wpdb->prepare(
-				"SELECT s.domain, s.context, s.name, t.value FROM {$table} t INNER JOIN {$strings} s ON s.id = t.string_id WHERE t.lang = %s", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+				"SELECT s.domain, s.context, s.name, t.value, IF( LOCATE( %s, t.value ) > 0, s.value, NULL ) AS source FROM {$table} t INNER JOIN {$strings} s ON s.id = t.string_id WHERE t.lang = %s", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+				'%',
 				$lang
 			),
 			ARRAY_A
 		);
-		$map = array();
+		$map    = array();
+		$plural = array();
 		foreach ( (array) $rows as $row ) {
+			if ( null !== $row['source'] && ! FormatGuard::is_content( $row['domain'] ) ) {
+				$unsafe = Format::UNSAFE === Format::compare( $row['source'], $row['value'] );
+				if ( $unsafe || Format::depends_on_pair( $row['source'], $row['value'] ) ) {
+					$plural[ $row['domain'] ][ $row['context'] ][ $row['name'] ] = $row['value'];
+				}
+				if ( $unsafe ) {
+					continue;
+				}
+			}
 			$map[ $row['domain'] ][ $row['context'] ][ $row['name'] ] = $row['value'];
 		}
-		wp_cache_set( $key, $map, self::CACHE_GROUP, DAY_IN_SECONDS );
-		return $map;
+		$maps = array(
+			'map'    => $map,
+			'plural' => $plural,
+		);
+		wp_cache_set( $key, $maps, self::CACHE_GROUP, DAY_IN_SECONDS );
+		return $maps;
 	}
 
 	/**

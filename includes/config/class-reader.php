@@ -119,28 +119,53 @@ class Reader {
 
 	/**
 	 * Admin-text declarations from a nested array of names (WPML's _icl_admin_option_names, or
-	 * the stored ones): a scalar marks a string (true), an array a level of keys; empty names and
-	 * levels without keys are dropped.
+	 * the stored ones): a truthy scalar marks a string (true), an array a level of keys; empty
+	 * names and levels without keys are dropped, and so is an option with a numeric name (WPML
+	 * leaves a stray "0" => false in its list; a number is no option of a theme or plugin).
 	 *
-	 * @param array $names
+	 * A falsy leaf is a key WPML took from a config file, not one registered by hand: $keep decides,
+	 * without it the leaf is dropped.
+	 *
+	 * @param array         $names
+	 * @param callable|null $keep  ( string $option, string[] $path ) => bool, for the falsy leaves
+	 *                             ($path: the keys under the option, empty for a plain option).
+	 * @param string[]      $path  Internal: the option and the keys above this level.
 	 */
-	public static function declarations( array $names ): array {
+	public static function declarations( array $names, ?callable $keep = null, array $path = array() ): array {
 		$out = array();
 		foreach ( $names as $name => $value ) {
 			$name = (string) $name;
-			if ( '' === $name ) {
+			if ( '' === $name || ( array() === $path && is_numeric( $name ) ) ) {
 				continue;
 			}
+			$here = array_merge( $path, array( $name ) );
 			if ( is_array( $value ) ) {
-				$value = self::declarations( $value );
+				$value = self::declarations( $value, $keep, $here );
 				if ( array() !== $value ) {
 					$out[ $name ] = $value;
 				}
-			} elseif ( is_scalar( $value ) ) {
+			} elseif ( is_scalar( $value ) && ( $value || ( null !== $keep && $keep( $here[0], array_slice( $here, 1 ) ) ) ) ) {
 				$out[ $name ] = true;
 			}
 		}
 		return $out;
+	}
+
+	/**
+	 * Rewrite the stored declarations without what declarations() drops: imports before 0.9.3 kept
+	 * WPML's stray option "0". Run once after a plugin update.
+	 */
+	public static function clean_imported(): void {
+		$stored = get_option( self::IMPORTED_OPTION, null );
+		if ( ! is_array( $stored ) ) {
+			return;
+		}
+		$clean = self::declarations( $stored );
+		if ( array() === $clean ) {
+			delete_option( self::IMPORTED_OPTION );
+		} elseif ( $clean !== $stored ) {
+			update_option( self::IMPORTED_OPTION, $clean, false );
+		}
 	}
 
 	/**

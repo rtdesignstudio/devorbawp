@@ -1135,6 +1135,10 @@
 		color: $devorba-error;
 	}
 
+	&__not-shown {
+		color: $devorba-error;
+	}
+
 	&__actions {
 		display: flex;
 		flex-wrap: wrap;

@@ -4,7 +4,8 @@
  *
  * URL (admin.php?page=devorba-strings&...):
  * - source  source id (theme:…, wordpress:…, plugin:…, mu-plugin:…, other:…); none = all sources
- * - status  all (default, left out) | untranslated | translated
+ * - status  all (default, left out) | untranslated | translated | unsafe (with a translation that is
+ *           not shown on the site, see formatStatus())
  * - lang    language the status and the progress refer to; none = the first language with
  *           untranslated strings, written back once the sources are known
  * - s       search in originals and translations
@@ -41,7 +42,7 @@ export const DEFAULT_LAYOUT = {
 	layout: { density: 'balanced' },
 };
 
-export const STATUSES = [ 'all', 'untranslated', 'translated' ];
+export const STATUSES = [ 'all', 'untranslated', 'translated', 'unsafe' ];
 
 export const WHERES = [ 'front', 'admin', 'all' ];
 
@@ -205,6 +206,19 @@ export function isTranslated( item, lang ) {
 		( 'string' === typeof value && '' !== value ) ||
 		!! ownTranslation( item, lang )
 	);
+}
+
+/**
+ * How the saved translation in $lang fits the placeholders of the original: 'unsafe' (it asks for
+ * more values, or has an invalid placeholder: saved, but not shown on the site), 'fewer' (it leaves
+ * one out) or '' (nothing to say).
+ *
+ * @param {Object} item A string of GET /strings.
+ * @param {string} lang Language.
+ * @return {string} Status.
+ */
+export function formatStatus( item, lang ) {
+	return ( item.format && item.format[ lang ] ) || '';
 }
 
 /**

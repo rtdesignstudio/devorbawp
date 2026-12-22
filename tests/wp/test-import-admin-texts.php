@@ -231,3 +231,86 @@ function test_dry_run_skips_admin_texts_a_config_file_declares() {
 		wp_delete_file( $file );
 	}
 }
+
+function test_import_skips_stray_names_and_untranslated_config_leaves() {
+	Seed::site( array( 'ro', 'en' ) );
+	update_option( 'acme_seo', array( 'title' => 'Titlu', 'unused' => 'x', 'deep' => array( 'k' => 'Adânc' ), 'item_1' => 'Unu' ) );
+	update_option( 'acme_plain', 'Text simplu' );
+	update_option(
+		'_icl_admin_option_names',
+		array(
+			0             => false,
+			'7'           => array( 'k' => 1 ),
+			'acme_no'     => false,
+			'acme_null'   => null,
+			'acme_plain'  => false,
+			'acme_hand'   => 1,
+			'acme_seo'    => array( 'title' => false, 'unused' => false, 'deep' => array( 'k' => false ), 'item_*' => false, 'none_*' => false, 'hand' => 1, 0 => 1 ),
+			'gone_plugin' => array( 'title' => false, 'other' => array( 'k' => false ) ),
+		)
+	);
+	Seed::string( 'admin_texts_acme_seo', '[acme_seo]title', 'Titlu', array( 'en' => 'Title' ) );
+	Seed::string( 'admin_texts_acme_seo', '[acme_seo]unused', 'x' );
+	Seed::string( 'admin_texts_acme_seo', '[acme_seo][deep]k', 'Adânc', array( 'en' => 'Deep' ) );
+	Seed::string( 'admin_texts_acme_seo', '[acme_seo]item_1', 'Unu', array( 'en' => 'One' ) );
+	Seed::string( 'admin_texts_acme_plain', 'acme_plain', 'Text simplu', array( 'en' => 'Plain text' ) );
+	$state = SettingsStep::run( Engine::defaults(), 200 );
+	try {
+		$want = array(
+			'acme_plain' => true,
+			'acme_hand'  => true,
+			'acme_seo'   => array( 'title' => true, 'deep' => array( 'k' => true ), 'item_*' => true, 'hand' => true, 0 => true ),
+		);
+		devorba_assert_eq( get_option( SettingsStep::ADMIN_TEXTS_OPTION ), $want, 'no stray "0", no key of a config file without a translation; those with one are kept' );
+		devorba_assert_eq( $state['report']['settings']['admin_texts'], array( 'acme_plain' => 1, 'acme_hand' => 1, 'acme_seo' => 5 ), 'the report does not name them' );
+		devorba_assert_eq( array_keys( \DeVorba\Import\Analysis::run()['admin_texts'] ), array( 'acme_plain', 'acme_hand', 'acme_seo' ), 'nor does the dry run' );
+		devorba_test_langs( array( 'ro', 'en' ) );
+		\DeVorba\Import\Steps\StringsStep::run( array(), 200 );
+		devorba_iat_next_request( '/en/' );
+		devorba_assert_eq( get_option( 'acme_seo' ), array( 'title' => 'Title', 'unused' => 'x', 'deep' => array( 'k' => 'Deep' ), 'item_1' => 'One' ), 'the imported translations of false keys are shown' );
+		devorba_assert_eq( get_option( 'acme_plain' ), 'Plain text', 'of a plain option too' );
+	} finally {
+		devorba_iat_cleanup();
+	}
+}
+
+function test_update_cleans_the_stored_stray_admin_text() {
+	$version = get_option( 'devorba_version' );
+	foreach ( array( 'with others' => array( 'acme' => array( 'k' => true, 0 => true ) ), 'alone' => array() ) as $case => $rest ) {
+		delete_option( SettingsStep::ADMIN_TEXTS_OPTION );
+		add_option( SettingsStep::ADMIN_TEXTS_OPTION, array( 0 => true ) + $rest, '', false );
+		Reader::flush();
+		devorba_assert( ! isset( Reader::get()['admin_texts'][0] ), "{$case}: not declared even before the clean-up" );
+		update_option( 'devorba_version', '0.9.2-old' );
+		\DeVorba\Plugin::maybe_upgrade();
+		devorba_assert_eq( get_option( SettingsStep::ADMIN_TEXTS_OPTION, 'none' ), $rest ? $rest : 'none', "{$case}: the update removes it" );
+	}
+	update_option( 'devorba_version', $version );
+	devorba_iat_cleanup();
+}
+
+function test_import_keeps_a_config_leaf_under_a_wildcard_option() {
+	Seed::site( array( 'ro', 'en' ) );
+	update_option( 'acme_one_settings', array( 'title' => 'Titlu', 'other' => 'Alt' ) );
+	update_option( 'acme_plain_one', 'Text' );
+	update_option(
+		'_icl_admin_option_names',
+		array(
+			'acme_*_settings' => array( 'title' => false, 'other' => false ),
+			'acme_plain_*'    => false,
+			'gone_*_settings' => array( 'title' => false ),
+		)
+	);
+	Seed::string( 'admin_texts_acme_one_settings', '[acme_one_settings]title', 'Titlu', array( 'en' => 'Title' ) );
+	Seed::string( 'admin_texts_acme_plain_one', 'acme_plain_one', 'Text', array( 'en' => 'Text EN' ) );
+	try {
+		SettingsStep::run( Engine::defaults(), 200 );
+		devorba_assert_eq( get_option( SettingsStep::ADMIN_TEXTS_OPTION ), array( 'acme_*_settings' => array( 'title' => true ), 'acme_plain_*' => true ), 'wildcard options keep the leaves with a translation, only those' );
+		devorba_test_langs( array( 'ro', 'en' ) );
+		\DeVorba\Import\Steps\StringsStep::run( array(), 200 );
+		devorba_iat_next_request( '/en/' );
+		devorba_assert_eq( get_option( 'acme_one_settings' ), array( 'title' => 'Title', 'other' => 'Alt' ), 'and it is shown' );
+	} finally {
+		devorba_iat_cleanup();
+	}
+}

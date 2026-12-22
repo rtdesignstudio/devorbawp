@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: DeVorbaWP\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/RTranslate\n"
-"POT-Creation-Date: 2026-12-17T12:23:26+00:00\n"
+"POT-Creation-Date: 2026-12-22T08:33:47+00:00\n"
 "PO-Revision-Date: 2026-12-09 08:04+0000\n"
 "Last-Translator: RT.md\n"
 "Language-Team: ro_RO\n"
@@ -274,7 +274,7 @@ msgstr[0] "%d element"
 msgstr[1] "%d elemente"
 msgstr[2] "%d de elemente"
 
-#: build/admin/dataviews.js:19 src/admin/screens/strings.js:1346
+#: build/admin/dataviews.js:19 src/admin/screens/strings.js:1456
 #: src/admin/settings/integrations.js:117 src/admin/strings/tools-menu.js:263
 msgid "Cancel"
 msgstr "Anulează"
@@ -522,9 +522,9 @@ msgstr "Limba nu este activă."
 msgid "The translation could not be created."
 msgstr "Traducerea nu a putut fi creată."
 
-#: includes/admin/class-app.php:71 includes/cli/class-import-command.php:786
+#: includes/admin/class-app.php:71 includes/cli/class-import-command.php:787
 #: includes/import/class-progress.php:29 src/admin/screens/overview.js:122
-#: src/admin/screens/strings.js:947 src/admin/screens/strings.js:1076
+#: src/admin/screens/strings.js:1001 src/admin/screens/strings.js:1136
 #: src/admin/settings/advanced.js:392
 msgid "Strings"
 msgstr "Texte"
@@ -773,7 +773,7 @@ msgid "This is everything that will be deleted. Read it, then confirm below."
 msgstr "Asta e tot ce se va șterge. Citește lista, apoi confirmă mai jos."
 
 #: includes/admin/class-import-page.php:271
-#: includes/cli/class-import-command.php:561
+#: includes/cli/class-import-command.php:562
 #: includes/import/class-cleanup.php:325
 msgid "There is no WPML data left to delete."
 msgstr "Nu mai există date WPML de șters."
@@ -1186,7 +1186,7 @@ msgid "Show all items"
 msgstr "Arată toate elementele"
 
 #: includes/admin/class-list-screens.php:347
-#: includes/cli/class-import-command.php:744
+#: includes/cli/class-import-command.php:745
 #: includes/core/class-switcher-menu.php:72
 #: includes/import/class-switcher-menus.php:269
 #: includes/import/class-switcher-menus.php:314
@@ -1208,7 +1208,7 @@ msgid "Add translation: %s"
 msgstr "Adaugă traducere: %s"
 
 #: includes/admin/class-metabox.php:33 includes/admin/class-term-form.php:79
-#: src/admin/strings/display-menu.js:49 src/admin/strings/list.js:223
+#: src/admin/strings/display-menu.js:49 src/admin/strings/list.js:240
 msgid "Translations"
 msgstr "Traduceri"
 
@@ -1499,15 +1499,15 @@ msgstr ""
 "Da. Editorii traduc conținutul pe care îl pot edita și textele de pe ecranul "
 "Texte; setările și importul rămân la administratori."
 
-#: includes/admin/class-rest.php:452
+#: includes/admin/class-rest.php:455
 msgid "There is no such settings section."
 msgstr "Această secțiune de setări nu există."
 
-#: includes/admin/class-rest.php:467
+#: includes/admin/class-rest.php:470
 msgid "Nothing was saved. Select at least one language."
 msgstr "Nu s-a salvat nimic. Selectează cel puțin o limbă."
 
-#: includes/admin/class-rest.php:468
+#: includes/admin/class-rest.php:471
 msgid ""
 "Nothing was saved. To change the default language, confirm it: items without "
 "a language will be treated as being in the new default language."
@@ -1515,66 +1515,66 @@ msgstr ""
 "Nu s-a salvat nimic. Pentru a schimba limba implicită, confirmă: elementele "
 "fără limbă vor fi tratate ca fiind în noua limbă implicită."
 
-#: includes/admin/class-rest.php:469
+#: includes/admin/class-rest.php:472
 msgid ""
 "Nothing was saved. Two translated slugs in the same language are identical."
 msgstr ""
 "Nu s-a salvat nimic. Două slug-uri traduse din aceeași limbă sunt identice."
 
-#: includes/admin/class-rest.php:470
+#: includes/admin/class-rest.php:473
 msgid "Nothing was saved. A value is not one of the allowed choices."
 msgstr "Nu s-a salvat nimic. O valoare nu este printre opțiunile permise."
 
-#: includes/admin/class-rest.php:504
+#: includes/admin/class-rest.php:507
 msgid "Translations can only be installed for an active language."
 msgstr "Traducerile pot fi instalate doar pentru o limbă activă."
 
-#: includes/admin/class-rest.php:569
+#: includes/admin/class-rest.php:572
 msgid "There is no such source of strings."
 msgstr "Această sursă de texte nu există."
 
-#: includes/admin/class-rest.php:698 includes/admin/class-rest.php:765
+#: includes/admin/class-rest.php:710 includes/admin/class-rest.php:783
 msgid "This language is not active."
 msgstr "Această limbă nu este activă."
 
-#: includes/admin/class-rest.php:759
+#: includes/admin/class-rest.php:777
 msgid "This string does not exist (any more)."
 msgstr "Acest text nu (mai) există."
 
-#: includes/admin/class-rest.php:851
+#: includes/admin/class-rest.php:869
 msgid "This plugin is a single file outside a folder and cannot be scanned."
 msgstr ""
 "Acest plugin este un singur fișier, fără folder, și nu poate fi scanat."
 
-#: includes/admin/class-rest.php:856
+#: includes/admin/class-rest.php:874
 msgid "Only the active theme or an installed plugin can be scanned."
 msgstr "Poți scana doar tema activă sau un plugin instalat."
 
-#: includes/admin/class-rest.php:861 src/admin/strings/tools-menu.js:334
+#: includes/admin/class-rest.php:879 src/admin/strings/tools-menu.js:334
 msgid "The scan failed."
 msgstr "Scanarea a eșuat."
 
-#: includes/admin/class-rest.php:884 includes/admin/class-rest.php:958
+#: includes/admin/class-rest.php:902 includes/admin/class-rest.php:976
 msgid "Choose a domain with registered strings and an active language."
 msgstr "Alege un domeniu cu texte înregistrate și o limbă activă."
 
-#: includes/admin/class-rest.php:953
+#: includes/admin/class-rest.php:971
 msgid "Choose a .po file to import."
 msgstr "Alege un fișier .po de importat."
 
-#: includes/admin/class-rest.php:954 src/admin/strings/tools-menu.js:168
+#: includes/admin/class-rest.php:972 src/admin/strings/tools-menu.js:168
 msgid "The file could not be uploaded."
 msgstr "Fișierul nu a putut fi încărcat."
 
-#: includes/admin/class-rest.php:955 src/admin/strings/tools-menu.js:178
+#: includes/admin/class-rest.php:973 src/admin/strings/tools-menu.js:178
 msgid "The file is larger than 2 MB."
 msgstr "Fișierul depășește 2 MB."
 
-#: includes/admin/class-rest.php:956
+#: includes/admin/class-rest.php:974
 msgid "Only .po files can be imported."
 msgstr "Poți importa doar fișiere .po."
 
-#: includes/admin/class-rest.php:957
+#: includes/admin/class-rest.php:975
 msgid "The file is not a valid PO file."
 msgstr "Fișierul nu este un fișier PO valid."
 
@@ -1915,7 +1915,7 @@ msgstr ""
 
 #. translators: %s: database error.
 #: includes/cli/class-collation-command.php:92
-#: includes/cli/class-import-command.php:644
+#: includes/cli/class-import-command.php:645
 #, php-format
 msgid "The language joins fail: %s"
 msgstr "Interogările de limbă eșuează: %s"
@@ -1938,7 +1938,7 @@ msgstr "Lipsește --lang."
 msgid "The status must be draft, pending, private or publish."
 msgstr "Starea trebuie să fie draft, pending, private sau publish."
 
-#: includes/cli/class-import-command.php:115
+#: includes/cli/class-import-command.php:116
 msgid ""
 "Reset the import? The migration marker and the last import report are "
 "removed so that the WPML data can be imported again; the new import replaces "
@@ -1952,7 +1952,7 @@ msgstr ""
 "import, site-ul nu mai e migrat și nu mai are legături de traducere "
 "DeVorbaWP sau texte importate: atunci ai nevoie de un import nou."
 
-#: includes/cli/class-import-command.php:120
+#: includes/cli/class-import-command.php:121
 msgid ""
 "Make a full backup of the database before you continue. The import replaces "
 "the DeVorbaWP languages, settings, translation links and strings of this "
@@ -1962,11 +1962,11 @@ msgstr ""
 "înlocuiește limbile, setările, legăturile de traducere și textele DeVorbaWP "
 "ale acestui site cu datele WPML (datele WPML sunt doar citite). Continui?"
 
-#: includes/cli/class-import-command.php:134
+#: includes/cli/class-import-command.php:135
 msgid "Importing"
 msgstr "Se importă"
 
-#: includes/cli/class-import-command.php:197
+#: includes/cli/class-import-command.php:198
 msgid ""
 "An import is in progress: run the command again without --reset to resume "
 "it, or cancel it."
@@ -1975,18 +1975,18 @@ msgstr ""
 "reiei, sau anulează-l."
 
 #. translators: %s: file path.
-#: includes/cli/class-import-command.php:216
+#: includes/cli/class-import-command.php:217
 #, php-format
 msgid "Cannot read URLs from %s: give a readable file with one URL per line."
 msgstr ""
 "Nu se pot citi URL-uri din %s: dă un fișier care se poate citi, cu câte un "
 "URL pe rând."
 
-#: includes/cli/class-import-command.php:286
+#: includes/cli/class-import-command.php:287
 msgid "The import is finished and verified."
 msgstr "Importul s-a încheiat și a fost verificat."
 
-#: includes/cli/class-import-command.php:287
+#: includes/cli/class-import-command.php:288
 msgid ""
 "The import is finished, but the verification found problems: see the report "
 "above."
@@ -1994,7 +1994,7 @@ msgstr ""
 "Importul s-a încheiat, dar verificarea a găsit probleme: vezi raportul de "
 "mai sus."
 
-#: includes/cli/class-import-command.php:355
+#: includes/cli/class-import-command.php:356
 msgid ""
 "The sitemap could not be read completely (a limit was reached or a sitemap "
 "failed): the list may be partial."
@@ -2002,12 +2002,12 @@ msgstr ""
 "Sitemap-ul nu a putut fi citit complet (s-a atins o limită sau un sitemap a "
 "eșuat): lista poate fi parțială."
 
-#: includes/cli/class-import-command.php:374
+#: includes/cli/class-import-command.php:375
 msgid "Give the file to write with --file=<file>."
 msgstr "Dă fișierul în care se scrie cu --file=<fișier>."
 
 #. translators: %s: site URL.
-#: includes/cli/class-import-command.php:391
+#: includes/cli/class-import-command.php:392
 #, php-format
 msgid ""
 "No sitemap found at %s (tried wp-sitemap.xml, sitemap_index.xml and "
@@ -2017,7 +2017,7 @@ msgstr ""
 "sitemap_index.xml și sitemap.xml)."
 
 #. translators: %s: sitemap URL.
-#: includes/cli/class-import-command.php:397
+#: includes/cli/class-import-command.php:398
 #, php-format
 msgid ""
 "The sitemap at %s gave no URL: every sitemap answered a sitemap index (the "
@@ -2028,26 +2028,26 @@ msgstr ""
 "nimic."
 
 #. translators: %s: sitemap URL.
-#: includes/cli/class-import-command.php:399
+#: includes/cli/class-import-command.php:400
 #, php-format
 msgid "The sitemap at %s gave no URL. Nothing was written."
 msgstr "Sitemap-ul de la %s n-a dat niciun URL. Nu s-a scris nimic."
 
 #. translators: %s: file path.
-#: includes/cli/class-import-command.php:408
-#: includes/cli/class-import-command.php:468
+#: includes/cli/class-import-command.php:409
+#: includes/cli/class-import-command.php:469
 #, php-format
 msgid "Cannot write %s."
 msgstr "Nu se poate scrie %s."
 
 #. translators: 1: number of URLs, 2: sitemap URL, 3: file path.
-#: includes/cli/class-import-command.php:415
+#: includes/cli/class-import-command.php:416
 #, php-format
 msgid "Wrote %1$d URLs from %2$s to %3$s."
 msgstr "Au fost scrise %1$d URL-uri din %2$s în %3$s."
 
 #. translators: %s: the command to run.
-#: includes/cli/class-import-command.php:438
+#: includes/cli/class-import-command.php:439
 #, php-format
 msgid ""
 "--from-db needs WPML running, which DeVorbaWP never runs next to. On the "
@@ -2056,7 +2056,7 @@ msgstr ""
 "--from-db are nevoie ca WPML să ruleze, iar DeVorbaWP nu rulează niciodată "
 "lângă el. Pe copia unde WPML e activ, rulează: %s"
 
-#: includes/cli/class-import-command.php:445
+#: includes/cli/class-import-command.php:446
 msgid ""
 "On the copy where WPML still runs, build the list from the database instead: "
 "wp eval-file wp-content/plugins/devorbawp/includes/cli/capture-urls.php "
@@ -2065,7 +2065,7 @@ msgstr ""
 "Pe copia unde WPML încă rulează, fă lista din baza de date: wp eval-file wp-"
 "content/plugins/devorbawp/includes/cli/capture-urls.php <fișier> from-db"
 
-#: includes/cli/class-import-command.php:456
+#: includes/cli/class-import-command.php:457
 msgid ""
 "from-db reads the URLs with WPML's own functions, and WPML is not running on "
 "this site: run the same command on the copy where WPML is active."
@@ -2073,7 +2073,7 @@ msgstr ""
 "from-db citește URL-urile cu funcțiile WPML, iar WPML nu rulează pe acest "
 "site: rulează aceeași comandă pe copia unde WPML e activ."
 
-#: includes/cli/class-import-command.php:461
+#: includes/cli/class-import-command.php:462
 msgid ""
 "The database gave no URL (no WPML language or no published content). Nothing "
 "was written."
@@ -2082,12 +2082,12 @@ msgstr ""
 "publicat). Nu s-a scris nimic."
 
 #. translators: 1: number of URLs, 2: file path.
-#: includes/cli/class-import-command.php:475
+#: includes/cli/class-import-command.php:476
 #, php-format
 msgid "Wrote %1$d URLs from the database to %2$s."
 msgstr "Au fost scrise %1$d URL-uri din baza de date în %2$s."
 
-#: includes/cli/class-import-command.php:517
+#: includes/cli/class-import-command.php:518
 msgid ""
 "Did you make a full backup of the database and the files? Deleting the WPML "
 "data cannot be undone."
@@ -2096,17 +2096,17 @@ msgstr ""
 "datelor WPML e ireversibilă."
 
 #. translators: %s: the confirmation word (ȘTERGE).
-#: includes/cli/class-import-command.php:519
+#: includes/cli/class-import-command.php:520
 #, php-format
 msgid "Type %s to delete the WPML data:"
 msgstr "Scrie %s ca să ștergi datele WPML:"
 
-#: includes/cli/class-import-command.php:566
+#: includes/cli/class-import-command.php:567
 msgid "Dry run: nothing was deleted."
 msgstr "Rulare de probă: nu s-a șters nimic."
 
 #. translators: 1: tables, 2: options, 3: meta rows.
-#: includes/cli/class-import-command.php:588
+#: includes/cli/class-import-command.php:589
 #, php-format
 msgid ""
 "The WPML data was deleted: %1$d tables, %2$d options, %3$d meta rows (post, "
@@ -2115,16 +2115,16 @@ msgstr ""
 "Datele WPML au fost șterse: %1$d tabele, %2$d opțiuni, %3$d rânduri meta "
 "(meta de articole, termeni și utilizatori)."
 
-#: includes/cli/class-import-command.php:603
+#: includes/cli/class-import-command.php:604
 msgid "Deleting the WPML data removes exactly:"
 msgstr "Ștergerea datelor WPML elimină exact:"
 
-#: includes/cli/class-import-command.php:608
+#: includes/cli/class-import-command.php:609
 msgid "WPML data to delete"
 msgstr "Date WPML de șters"
 
 #. translators: %s: database error.
-#: includes/cli/class-import-command.php:642
+#: includes/cli/class-import-command.php:643
 #, php-format
 msgid ""
 "The DeVorbaWP tables could not be converted to the collation of the "
@@ -2134,56 +2134,56 @@ msgstr ""
 "WordPress: %s"
 
 #. translators: %s: messages of the failed checks.
-#: includes/cli/class-import-command.php:656
+#: includes/cli/class-import-command.php:657
 #, php-format
 msgid "Blocking checks failed: fix them before importing. %s"
 msgstr "Verificările blocante au eșuat: rezolvă-le înainte de import. %s"
 
-#: includes/cli/class-import-command.php:666
+#: includes/cli/class-import-command.php:667
 msgid "Analysis"
 msgstr "Analiză"
 
-#: includes/cli/class-import-command.php:669
+#: includes/cli/class-import-command.php:670
 msgid "Blocking checks failed: fix them before importing."
 msgstr "Verificările blocante au eșuat: rezolvă-le înainte de import."
 
-#: includes/cli/class-import-command.php:672
+#: includes/cli/class-import-command.php:673
 msgid "No blocking checks failed. Nothing was written."
 msgstr "Nicio verificare blocantă nu a eșuat. Nu s-a scris nimic."
 
-#: includes/cli/class-import-command.php:687
+#: includes/cli/class-import-command.php:688
 msgid "Checks"
 msgstr "Verificări"
 
-#: includes/cli/class-import-command.php:718
+#: includes/cli/class-import-command.php:719
 msgid "OK"
 msgstr "OK"
 
-#: includes/cli/class-import-command.php:720
+#: includes/cli/class-import-command.php:721
 msgid "WARNING"
 msgstr "AVERTISMENT"
 
-#: includes/cli/class-import-command.php:720
+#: includes/cli/class-import-command.php:721
 msgid "FAIL"
 msgstr "EȘUAT"
 
-#: includes/cli/class-import-command.php:744
+#: includes/cli/class-import-command.php:745
 msgid "hidden (stay hidden for visitors)"
 msgstr "ascunse (rămân ascunse pentru vizitatori)"
 
-#: includes/cli/class-import-command.php:746
+#: includes/cli/class-import-command.php:747
 msgid "Settings the import sets"
 msgstr "Setări puse de import"
 
-#: includes/cli/class-import-command.php:750
+#: includes/cli/class-import-command.php:751
 msgid "Adjust IDs"
 msgstr "Ajustarea ID-urilor"
 
-#: includes/cli/class-import-command.php:752
+#: includes/cli/class-import-command.php:753
 msgid "off, as with WPML"
 msgstr "oprită, ca la WPML"
 
-#: includes/cli/class-import-command.php:753
+#: includes/cli/class-import-command.php:754
 msgid ""
 "on, as with WPML: links, query arguments, terms and ACF relationship values "
 "of another language give their translation"
@@ -2191,19 +2191,19 @@ msgstr ""
 "pornită, ca la WPML: linkurile, argumentele interogărilor, termenii și "
 "valorile ACF de relație din altă limbă dau traducerea lor"
 
-#: includes/cli/class-import-command.php:757 src/admin/settings/advanced.js:300
+#: includes/cli/class-import-command.php:758 src/admin/settings/advanced.js:300
 msgid "Content that is not translated"
 msgstr "Conținutul netradus"
 
-#: includes/cli/class-import-command.php:757
+#: includes/cli/class-import-command.php:758
 msgid "redirect (301) to the default language, as with WPML"
 msgstr "redirecționare (301) spre limba implicită, ca la WPML"
 
-#: includes/cli/class-import-command.php:760
+#: includes/cli/class-import-command.php:761
 msgid "ACF options fallback"
 msgstr "Completarea opțiunilor ACF din limba implicită"
 
-#: includes/cli/class-import-command.php:760
+#: includes/cli/class-import-command.php:761
 msgid ""
 "off (ACFML): languages without their own values stay empty, as with WPML; "
 "turn it on to show the default language's values"
@@ -2212,11 +2212,11 @@ msgstr ""
 "pornește-o ca să arăți valorile limbii implicite"
 
 #
-#: includes/cli/class-import-command.php:763
+#: includes/cli/class-import-command.php:764
 msgid "ACF options pages"
 msgstr "Pagini de opțiuni ACF"
 
-#: includes/cli/class-import-command.php:763
+#: includes/cli/class-import-command.php:764
 msgid ""
 "per language (ACFML): every language has its own values, also for fields set "
 "to Copy, as with WPML"
@@ -2224,12 +2224,12 @@ msgstr ""
 "per limbă (ACFML): fiecare limbă are valorile ei, și pentru câmpurile setate "
 "pe Copiază, ca la WPML"
 
-#: includes/cli/class-import-command.php:768
+#: includes/cli/class-import-command.php:769
 msgid "Site language (WPLANG)"
 msgstr "Limba site-ului (WPLANG)"
 
 #. translators: %s: locale, e.g. ro_RO.
-#: includes/cli/class-import-command.php:771
+#: includes/cli/class-import-command.php:772
 #, php-format
 msgid ""
 "%s (its language pack is not installed: WordPress shows English until it is)"
@@ -2237,25 +2237,27 @@ msgstr ""
 "%s (pachetul ei de limbă nu e instalat: WordPress arată engleza până îl "
 "instalezi)"
 
-#: includes/cli/class-import-command.php:777
+#: includes/cli/class-import-command.php:778
 msgid "Links"
 msgstr "Legături"
 
-#: includes/cli/class-import-command.php:780
-#: includes/cli/class-import-command.php:782
+#: includes/cli/class-import-command.php:781
+#: includes/cli/class-import-command.php:783
 msgid "Orphan links (skipped)"
 msgstr "Legături orfane (omise)"
 
-#: includes/cli/class-import-command.php:780
-#: includes/cli/class-import-command.php:784
+#: includes/cli/class-import-command.php:781
+#: includes/cli/class-import-command.php:785
+#: includes/cli/class-import-command.php:798
+#: includes/cli/class-import-command.php:804
 msgid "total"
 msgstr "total"
 
-#: includes/cli/class-import-command.php:784
+#: includes/cli/class-import-command.php:785
 msgid "Groups to normalise"
 msgstr "Grupuri de normalizat"
 
-#: includes/cli/class-import-command.php:789
+#: includes/cli/class-import-command.php:790
 msgid ""
 "Strings of text domains that match no installed plugin or theme (imported: --"
 "all-string-domains)"
@@ -2263,7 +2265,7 @@ msgstr ""
 "Texte ale domeniilor care nu corespund niciunui plugin sau teme instalate "
 "(importate: --all-string-domains)"
 
-#: includes/cli/class-import-command.php:790
+#: includes/cli/class-import-command.php:791
 msgid ""
 "Strings skipped (text domain matches no installed plugin or theme: check the "
 "list)"
@@ -2271,36 +2273,51 @@ msgstr ""
 "Texte omise (domeniul nu corespunde niciunui plugin sau teme instalate: "
 "verifică lista)"
 
-#: includes/cli/class-import-command.php:794
-#: includes/cli/class-import-command.php:795
+#: includes/cli/class-import-command.php:797
+msgid ""
+"Translations imported but not shown: they ask for more values than the "
+"original gives, or have an invalid placeholder, and would stop the page with "
+"an error"
+msgstr ""
+"Traduceri importate, dar neafișate: cer mai multe valori decât dă originalul "
+"sau au un marcaj nevalid și ar opri pagina cu o eroare"
+
+#: includes/cli/class-import-command.php:804
+msgid "Translations that leave out a value of the original (shown; check them)"
+msgstr ""
+"Traduceri care lasă pe dinafară o valoare din original (sunt afișate; "
+"verifică-le)"
+
+#: includes/cli/class-import-command.php:806
+#: includes/cli/class-import-command.php:807
 msgid "Translated slugs"
 msgstr "Slug-uri traduse"
 
-#: includes/cli/class-import-command.php:794
+#: includes/cli/class-import-command.php:806
 msgid "post types"
 msgstr "tipuri de conținut"
 
-#: includes/cli/class-import-command.php:795
+#: includes/cli/class-import-command.php:807
 msgid "taxonomies"
 msgstr "taxonomii"
 
 #. translators: %s: field mode (copy, translate...).
-#: includes/cli/class-import-command.php:798
-#: includes/cli/class-import-command.php:802
-#: includes/cli/class-import-command.php:805
-#: includes/cli/class-import-command.php:807
-#: includes/cli/class-import-command.php:808
-#: includes/cli/class-import-command.php:809 src/admin/settings/advanced.js:329
+#: includes/cli/class-import-command.php:810
+#: includes/cli/class-import-command.php:814
+#: includes/cli/class-import-command.php:817
+#: includes/cli/class-import-command.php:819
+#: includes/cli/class-import-command.php:820
+#: includes/cli/class-import-command.php:821 src/admin/settings/advanced.js:329
 msgid "Custom fields"
 msgstr "Câmpuri personalizate"
 
 #. translators: %s: field mode (copy, translate...).
-#: includes/cli/class-import-command.php:798
+#: includes/cli/class-import-command.php:810
 #, php-format
 msgid "not ACF: %s"
 msgstr "nu sunt ACF: %s"
 
-#: includes/cli/class-import-command.php:802
+#: includes/cli/class-import-command.php:814
 msgid ""
 "ACF names in WPML's custom field settings (their mode comes from the ACF "
 "fields below)"
@@ -2308,38 +2325,38 @@ msgstr ""
 "Nume ACF din setările de câmpuri custom ale WPML (modul lor vine din "
 "câmpurile ACF de mai jos)"
 
-#: includes/cli/class-import-command.php:805
+#: includes/cli/class-import-command.php:817
 msgid "ACF fields"
 msgstr "Câmpuri ACF"
 
-#: includes/cli/class-import-command.php:805
+#: includes/cli/class-import-command.php:817
 msgid "ACF is not active: field translation modes will not be imported"
 msgstr ""
 "ACF nu e activ: modurile de traducere ale câmpurilor nu vor fi importate"
 
-#: includes/cli/class-import-command.php:807
+#: includes/cli/class-import-command.php:819
 msgid "ACF fields: updated with their WPML mode"
 msgstr "Câmpuri ACF: actualizate cu modul lor din WPML"
 
-#: includes/cli/class-import-command.php:808
+#: includes/cli/class-import-command.php:820
 msgid "ACF fields: keep their own mode"
 msgstr "Câmpuri ACF: își păstrează modul propriu"
 
-#: includes/cli/class-import-command.php:809
+#: includes/cli/class-import-command.php:821
 msgid "ACF fields, local (JSON or PHP): left on the compatibility fallback"
 msgstr ""
 "Câmpuri ACF locale (JSON sau PHP): rămân pe varianta de rezervă a "
 "compatibilității"
 
-#: includes/cli/class-import-command.php:811
+#: includes/cli/class-import-command.php:823
 msgid "Widgets"
 msgstr "Widgeturi"
 
-#: includes/cli/class-import-command.php:811
+#: includes/cli/class-import-command.php:823
 msgid "with a language"
 msgstr "cu o limbă"
 
-#: includes/cli/class-import-command.php:813
+#: includes/cli/class-import-command.php:825
 msgid ""
 "Admin texts of WPML String Translation (declared for translation: option, "
 "strings)"
@@ -2347,36 +2364,36 @@ msgstr ""
 "Texte de admin din String Translation (WPML), declarate pentru traducere: "
 "opțiune, texte"
 
-#: includes/cli/class-import-command.php:815
+#: includes/cli/class-import-command.php:827
 #: includes/core/class-switcher-menu.php:64 blocks/switcher/editor.js:51
 #: src/admin/settings/switcher.js:525
 msgid "Language switcher"
 msgstr "Selector de limbă"
 
-#: includes/cli/class-import-command.php:815
+#: includes/cli/class-import-command.php:827
 msgid "template"
 msgstr "șablon"
 
-#: includes/cli/class-import-command.php:816
-#: includes/cli/class-import-command.php:817
-#: includes/cli/class-import-command.php:818
-#: includes/cli/class-import-command.php:819
+#: includes/cli/class-import-command.php:828
+#: includes/cli/class-import-command.php:829
+#: includes/cli/class-import-command.php:830
+#: includes/cli/class-import-command.php:831
 msgid "Not imported"
 msgstr "Nu se importă"
 
-#: includes/cli/class-import-command.php:816
+#: includes/cli/class-import-command.php:828
 msgid "string packages (Gutenberg, page builders)"
 msgstr "pachete de texte (Gutenberg, page buildere)"
 
-#: includes/cli/class-import-command.php:817
+#: includes/cli/class-import-command.php:829
 msgid "translation jobs"
 msgstr "joburi de traducere"
 
-#: includes/cli/class-import-command.php:818
+#: includes/cli/class-import-command.php:830
 msgid "untranslated strings"
 msgstr "texte netraduse"
 
-#: includes/cli/class-import-command.php:819
+#: includes/cli/class-import-command.php:831
 msgid "links that are not posts or terms (comments, packages)"
 msgstr "legături care nu sunt articole sau termeni (comentarii, pachete)"
 
@@ -2479,69 +2496,89 @@ msgstr ""
 msgid "%s is shown to visitors."
 msgstr "%s e afișată vizitatorilor."
 
-#: includes/cli/class-strings-command.php:74
+#: includes/cli/class-strings-command.php:76
 msgid "No translatable strings found."
 msgstr "Nu s-a găsit niciun text traductibil."
 
 #. translators: %d: number of strings.
-#: includes/cli/class-strings-command.php:81
+#: includes/cli/class-strings-command.php:83
 #, php-format
 msgid "Dry run: %d new strings would be registered."
 msgstr "Rulare de probă: ar fi înregistrate %d texte noi."
 
 #. translators: %d: number of strings.
-#: includes/cli/class-strings-command.php:84
+#: includes/cli/class-strings-command.php:86
 #, php-format
 msgid "Registered %d new strings."
 msgstr "Au fost înregistrate %d texte noi."
 
 #. translators: %s: file path.
-#: includes/cli/class-strings-command.php:117
+#: includes/cli/class-strings-command.php:119
 #, php-format
 msgid "Exported to %s."
 msgstr "Exportat în %s."
 
 #. translators: %s: original text.
-#: includes/cli/class-strings-command.php:158
+#: includes/cli/class-strings-command.php:160
 #, php-format
 msgid "No matching string: %s"
 msgstr "Niciun text corespunzător: %s"
 
+#. translators: %s: original text.
+#: includes/cli/class-strings-command.php:164
+#, php-format
+msgid ""
+"Imported but not shown (its placeholders do not match the original and would "
+"stop the page with an error): %s"
+msgstr ""
+"Importată, dar neafișată (marcajele nu se potrivesc cu originalul și ar opri "
+"pagina cu o eroare): %s"
+
+#. translators: %s: original text.
+#: includes/cli/class-strings-command.php:168
+#, php-format
+msgid "The translation leaves out a value (placeholder) of the original: %s"
+msgstr "Traducerea lasă pe dinafară o valoare (un marcaj) din original: %s"
+
 #. translators: 1: translations imported, 2: strings registered, 3: entries skipped.
-#: includes/cli/class-strings-command.php:161
+#: includes/cli/class-strings-command.php:171
 #, php-format
 msgid ""
 "Imported %1$d translations, registered %2$d strings, skipped %3$d entries."
 msgstr "Importate %1$d traduceri, înregistrate %2$d texte, omise %3$d intrări."
 
-#: includes/cli/class-strings-command.php:174
+#: includes/cli/class-strings-command.php:230
+msgid "Every saved translation can be shown."
+msgstr "Toate traducerile salvate pot fi afișate."
+
+#: includes/cli/class-strings-command.php:258
 msgid "Both --domain and --lang are required."
 msgstr "Sunt necesare atât --domain, cât și --lang."
 
 #. translators: %s: file path.
-#: includes/cli/class-strings-command.php:181
+#: includes/cli/class-strings-command.php:265
 #, php-format
 msgid "Could not write %s."
 msgstr "Nu s-a putut scrie %s."
 
-#: includes/cli/class-strings-command.php:201
+#: includes/cli/class-strings-command.php:285
 msgid "A file, --domain and --lang are required."
 msgstr "Sunt necesare un fișier, --domain și --lang."
 
 #. translators: %s: file path.
-#: includes/cli/class-strings-command.php:205
+#: includes/cli/class-strings-command.php:289
 #, php-format
 msgid "Cannot read %s."
 msgstr "Nu se poate citi %s."
 
 #. translators: %s: language code.
-#: includes/cli/class-strings-command.php:209
+#: includes/cli/class-strings-command.php:293
 #, php-format
 msgid "The language %s is not active."
 msgstr "Limba %s nu este activă."
 
 #. translators: %s: text domain.
-#: includes/cli/class-strings-command.php:213
+#: includes/cli/class-strings-command.php:297
 #, php-format
 msgid ""
 "No strings are registered for the domain %s. Use --register-unknown to "
@@ -2550,12 +2587,12 @@ msgstr ""
 "Pentru domeniul %s nu există texte înregistrate. Folosește --register-"
 "unknown pentru a le crea."
 
-#: includes/cli/class-strings-command.php:218
+#: includes/cli/class-strings-command.php:302
 msgid "The file is not a valid PO file, or the language code is invalid."
 msgstr "Fișierul nu este un fișier PO valid sau codul limbii este invalid."
 
 #. translators: %s: plugin slug.
-#: includes/cli/class-strings-command.php:288
+#: includes/cli/class-strings-command.php:372
 #, php-format
 msgid "Plugin not found: %s"
 msgstr "Pluginul nu a fost găsit: %s"
@@ -2592,7 +2629,7 @@ msgstr "Treci la %s"
 #: includes/core/class-blocks.php:220 includes/core/class-switcher.php:233
 #: includes/core/class-switcher.php:236
 #: includes/integrations/woocommerce/class-orders.php:218
-#: src/admin/screens/strings.js:1223
+#: src/admin/screens/strings.js:1333
 #: src/admin/settings/switcher-site-preview.js:188
 #: src/admin/settings/switcher-site-preview.js:206
 #: src/admin/settings/switcher-site-preview.js:214
@@ -3469,7 +3506,7 @@ msgid "Reading the sitemap."
 msgstr "Se citește sitemap-ul."
 
 #. translators: %d: number of strings.
-#: includes/import/class-report-notes.php:50
+#: includes/import/class-report-notes.php:51
 #, php-format
 msgid ""
 "Strings skipped, their text domain matches no installed plugin or theme: %d. "
@@ -3483,14 +3520,44 @@ msgstr ""
 "(înlocuiește din nou legăturile de traducere și textele DeVorbaWP cu datele "
 "WPML)."
 
+#. translators: 1: number of translations, 2: a WP-CLI command.
+#: includes/import/class-report-notes.php:70
+#, php-format
+msgid ""
+"Translations imported but not shown: %1$d. They ask for more values "
+"(placeholders) than the original gives, or have an invalid one, and would "
+"stop the page with an error; the original text is shown instead. Correct "
+"them in Strings (filter \"Not shown\"); list them all with: %2$s"
+msgstr ""
+"Traduceri importate, dar neafișate: %1$d. Cer mai multe valori (marcaje) "
+"decât dă originalul sau au unul nevalid și ar opri pagina cu o eroare; în "
+"locul lor apare textul original. Corectează-le în Texte (filtrul "
+"„Neafișate”); lista completă: %2$s"
+
+#. translators: %d: number of translations.
+#: includes/import/class-report-notes.php:79
+#, php-format
+msgid "… and %d more"
+msgstr "… și încă %d"
+
+#. translators: 1: number of translations, 2: a WP-CLI command.
+#: includes/import/class-report-notes.php:85
+#, php-format
+msgid ""
+"Translations that leave out a value (placeholder) of the original: %1$d. "
+"They are shown; check that nothing is missing: %2$s"
+msgstr ""
+"Traduceri care lasă pe dinafară o valoare (un marcaj) din original: %1$d. "
+"Sunt afișate; verifică să nu lipsească nimic: %2$s"
+
 #. translators: %s: comma-separated language codes.
-#: includes/import/class-report-notes.php:67
+#: includes/import/class-report-notes.php:104
 #, php-format
 msgid "Hidden languages (visitors are redirected, editors see them): %s"
 msgstr "Limbi ascunse (vizitatorii sunt redirecționați, editorii le văd): %s"
 
 #. translators: 1: number of options, 2: option name.
-#: includes/import/class-report-notes.php:112
+#: includes/import/class-report-notes.php:149
 #, php-format
 msgid ""
 "Admin texts registered in WPML String Translation are translated, as with "
@@ -3518,7 +3585,7 @@ msgstr[2] ""
 "WordPress, Setările site-ului). Sunt păstrate în opțiunea %2$s; ca să nu le "
 "mai traduci, șterge-o (wp option delete %2$s)."
 
-#: includes/import/class-report-notes.php:133
+#: includes/import/class-report-notes.php:170
 msgid ""
 "Adjust IDs: on, as with WPML (\"Adjust IDs for multilingual "
 "functionality\"). On the site, links, query arguments, terms and ACF "
@@ -3531,7 +3598,7 @@ msgstr ""
 "valorile ACF relationship, post object, page link și taxonomy care numesc un "
 "element din altă limbă dau traducerea lui în limba curentă (Setări, Avansat)."
 
-#: includes/import/class-report-notes.php:134
+#: includes/import/class-report-notes.php:171
 msgid ""
 "Adjust IDs: off, as with WPML (\"Adjust IDs for multilingual functionality\" "
 "was off). IDs and links in theme code keep the element they name (Settings, "
@@ -3541,7 +3608,7 @@ msgstr ""
 "functionality” era oprită). ID-urile și linkurile din codul temei rămân la "
 "elementul pe care îl numesc (Setări, Avansat)."
 
-#: includes/import/class-report-notes.php:141
+#: includes/import/class-report-notes.php:178
 msgid ""
 "Content that is not translated: an address in another language whose content "
 "is not translated into it is redirected (301) to the default language, as "
@@ -3551,7 +3618,7 @@ msgstr ""
 "ea e redirecționată (301) spre limba implicită, ca la WPML (Setări, Avansat, "
 "„Conținutul netradus”)."
 
-#: includes/import/class-report-notes.php:148
+#: includes/import/class-report-notes.php:185
 msgid ""
 "ACF options: languages without their own values stay empty, as with WPML "
 "(ACFML). Turn on \"ACF options fallback\" (Settings, Advanced, \"Fill empty "
@@ -3562,7 +3629,7 @@ msgstr ""
 "Pornește completarea opțiunilor ACF (Setări, Avansat, „Completează câmpurile "
 "de opțiuni goale din limba implicită”) ca să arăți valorile limbii implicite."
 
-#: includes/import/class-report-notes.php:155
+#: includes/import/class-report-notes.php:192
 msgid ""
 "ACF options pages: every language has its own values, as with ACFML, also "
 "for fields set to Copy (ACFML only copies them when an options page is "
@@ -3575,7 +3642,7 @@ msgstr ""
 "valorile ei (ca la ACFML)”."
 
 #. translators: %s: locale, e.g. ro_RO.
-#: includes/import/class-report-notes.php:163
+#: includes/import/class-report-notes.php:200
 #, php-format
 msgid ""
 "Site language set to %s (the locale of the default language, used on the "
@@ -3585,7 +3652,7 @@ msgstr ""
 "pe ecranul de autentificare și în admin, ca la WPML)."
 
 #. translators: %s: locale, e.g. ro_RO.
-#: includes/import/class-report-notes.php:166
+#: includes/import/class-report-notes.php:203
 #, php-format
 msgid ""
 "Its WordPress language pack is not installed: WordPress shows English until "
@@ -3598,7 +3665,7 @@ msgstr ""
 "install %s)."
 
 #. translators: 1: number of menus, 2: comma-separated menu names, 3: number of menu items.
-#: includes/import/class-report-notes.php:190
+#: includes/import/class-report-notes.php:227
 #, php-format
 msgid ""
 "Language switchers converted in menus: %1$d (menus: %2$s); WPML switcher "
@@ -3607,11 +3674,11 @@ msgstr ""
 "Selectoare de limbă convertite în meniuri: %1$d (meniuri: %2$s); elemente "
 "WPML de selector afișate ca selectoare DeVorbaWP: %3$d."
 
-#: includes/import/class-report-notes.php:197
+#: includes/import/class-report-notes.php:234
 msgid "To redo by hand (WPML switchers that cannot be converted):"
 msgstr "De refăcut manual (selectoare WPML care nu pot fi convertite):"
 
-#: includes/import/class-report-notes.php:204
+#: includes/import/class-report-notes.php:241
 msgid ""
 "Theme code that calls the WPML switcher keeps working through the WPML "
 "compatibility layer."
@@ -4000,7 +4067,7 @@ msgstr ""
 "de date (setul ei de caractere) și rulează importul din nou."
 
 #. translators: 1: imported strings, 2: imported translations, 3: skipped strings and translations.
-#: includes/import/steps/class-strings-step.php:138
+#: includes/import/steps/class-strings-step.php:145
 #, php-format
 msgid "Strings imported: %1$d strings, %2$d translations, %3$d skipped."
 msgstr "Texte importate: %1$d texte, %2$d traduceri, %3$d omise."
@@ -4515,28 +4582,39 @@ msgid "Languages, translatable content and how the site switches between them."
 msgstr ""
 "Limbile, conținutul de tradus și cum trece site-ul de la o limbă la alta."
 
-#: src/admin/screens/strings.js:136
+#: src/admin/screens/strings.js:139
 msgid "All"
 msgstr "Toate"
 
-#: src/admin/screens/strings.js:137
+#: src/admin/screens/strings.js:140
 msgid "Untranslated"
 msgstr "Netraduse"
 
-#: src/admin/screens/strings.js:138
+#: src/admin/screens/strings.js:141
 msgid "Translated"
 msgstr "Tradus"
 
 #: src/admin/screens/strings.js:144
+msgid "Not shown"
+msgstr "Neafișate"
+
+#: src/admin/screens/strings.js:151
 msgid "Status"
 msgstr "Stare"
 
-#: src/admin/screens/strings.js:574
+#: src/admin/screens/strings.js:593
+msgid ""
+"Translation saved, but it is not shown on the site: see the note under the "
+"field."
+msgstr ""
+"Traducerea a fost salvată, dar nu apare pe site: vezi nota de sub câmp."
+
+#: src/admin/screens/strings.js:597
 msgid "Translation saved."
 msgstr "Traducerea a fost salvată."
 
 #. translators: %s: a language name.
-#: src/admin/screens/strings.js:706
+#: src/admin/screens/strings.js:729
 msgid ""
 "Everything in this list is translated into %s. Choose another source or "
 "language to go on."
@@ -4545,7 +4623,7 @@ msgstr ""
 "să continui."
 
 #. translators: 1: number of strings, 2: a language name.
-#: src/admin/screens/strings.js:718
+#: src/admin/screens/strings.js:741
 msgid ""
 "No untranslated strings after this one. %1$d string of this list is still "
 "not translated into %2$s."
@@ -4562,41 +4640,41 @@ msgstr[2] ""
 "Niciun text netradus după acesta. %1$d de texte din această listă tot nu "
 "sunt traduse în %2$s."
 
-#: src/admin/screens/strings.js:729
+#: src/admin/screens/strings.js:752
 msgid "Go to the first one"
 msgstr "Mergi la primul"
 
-#: src/admin/screens/strings.js:739 src/admin/screens/strings.js:751
+#: src/admin/screens/strings.js:764 src/admin/screens/strings.js:776
 #: src/admin/strings/editor-panel.js:221
 msgid "Check your connection and try again."
 msgstr "Verifică-ți conexiunea și încearcă din nou."
 
 #. translators: %d: number of strings.
-#: src/admin/screens/strings.js:785
+#: src/admin/screens/strings.js:810
 msgid "%d string deleted."
 msgid_plural "%d strings deleted."
 msgstr[0] "A fost șters %d text."
 msgstr[1] "Au fost șterse %d texte."
 msgstr[2] "Au fost șterse %d de texte."
 
-#: src/admin/screens/strings.js:816
+#: src/admin/screens/strings.js:841
 msgid "The strings could not be deleted."
 msgstr "Textele nu au putut fi șterse."
 
 #. translators: %d: number of strings.
-#: src/admin/screens/strings.js:828
+#: src/admin/screens/strings.js:853
 msgid "The scan found %d new string."
 msgid_plural "The scan found %d new strings."
 msgstr[0] "Scanarea a găsit %d text nou."
 msgstr[1] "Scanarea a găsit %d texte noi."
 msgstr[2] "Scanarea a găsit %d de texte noi."
 
-#: src/admin/screens/strings.js:839 src/admin/screens/strings.js:1117
+#: src/admin/screens/strings.js:864 src/admin/screens/strings.js:1177
 msgid "View the new strings"
 msgstr "Vezi textele noi"
 
 #. translators: 1: translations imported, 2: strings registered, 3: entries skipped, 4: entries that matched no string.
-#: src/admin/screens/strings.js:852
+#: src/admin/screens/strings.js:877
 msgid ""
 "Import finished: %1$d translations imported, %2$d strings registered, %3$d "
 "entries skipped, %4$d entries matched no string."
@@ -4605,7 +4683,7 @@ msgstr ""
 "intrări omise, %4$d intrări fără text corespunzător."
 
 #. translators: %d: number of translations.
-#: src/admin/screens/strings.js:866
+#: src/admin/screens/strings.js:891
 msgid ""
 "%d translation was not imported: it contains a quote (\"), < or > that the "
 "original text does not have."
@@ -4622,8 +4700,34 @@ msgstr[2] ""
 "%d de traduceri nu au fost importate: conțin ghilimele (\"), < sau > pe care "
 "textul original nu le are."
 
+#. translators: %d: number of translations.
+#: src/admin/screens/strings.js:906
+msgid ""
+"%d imported translation is not shown on the site: its placeholders do not "
+"match the original."
+msgid_plural ""
+"%d imported translations are not shown on the site: their placeholders do "
+"not match the original."
+msgstr[0] ""
+"%d traducere importată nu apare pe site: marcajele ei nu se potrivesc cu "
+"originalul."
+msgstr[1] ""
+"%d traduceri importate nu apar pe site: marcajele lor nu se potrivesc cu "
+"originalul."
+msgstr[2] ""
+"%d de traduceri importate nu apar pe site: marcajele lor nu se potrivesc cu "
+"originalul."
+
+#. translators: %d: number of translations.
+#: src/admin/screens/strings.js:920
+msgid "%d translation leaves out a placeholder of the original."
+msgid_plural "%d translations leave out a placeholder of the original."
+msgstr[0] "%d traducere lasă pe dinafară un marcaj din original."
+msgstr[1] "%d traduceri lasă pe dinafară un marcaj din original."
+msgstr[2] "%d de traduceri lasă pe dinafară un marcaj din original."
+
 #. translators: %d: number of strings.
-#: src/admin/screens/strings.js:900
+#: src/admin/screens/strings.js:954
 msgid ""
 "%d string marked as admin only: it is left out of the untranslated numbers."
 msgid_plural ""
@@ -4640,47 +4744,47 @@ msgstr[2] ""
 "printre cele netraduse."
 
 #. translators: %d: number of strings.
-#: src/admin/screens/strings.js:907
+#: src/admin/screens/strings.js:961
 msgid "%d string marked as shown on the site."
 msgid_plural "%d strings marked as shown on the site."
 msgstr[0] "%d text marcat ca afișat pe site."
 msgstr[1] "%d texte marcate ca afișate pe site."
 msgstr[2] "%d de texte marcate ca afișate pe site."
 
-#: src/admin/screens/strings.js:925
+#: src/admin/screens/strings.js:979
 msgid "The strings could not be marked."
 msgstr "Textele nu au putut fi marcate."
 
-#: src/admin/screens/strings.js:949
+#: src/admin/screens/strings.js:1003
 msgid ""
 "Activate at least one language besides the default one to translate strings."
 msgstr ""
 "Activează cel puțin o limbă pe lângă cea implicită pentru a traduce texte."
 
-#: src/admin/screens/strings.js:955
+#: src/admin/screens/strings.js:1009
 msgid "Open the settings"
 msgstr "Deschide setările"
 
-#: src/admin/screens/strings.js:977
+#: src/admin/screens/strings.js:1037
 msgid "The list of strings could not be loaded. Reload the page to try again."
 msgstr ""
 "Lista textelor nu a putut fi încărcată. Reîncarcă pagina ca să încerci din "
 "nou."
 
-#: src/admin/screens/strings.js:990 src/admin/screens/strings.js:1144
+#: src/admin/screens/strings.js:1050 src/admin/screens/strings.js:1240
 msgid "Show all strings"
 msgstr "Arată toate textele"
 
-#: src/admin/screens/strings.js:1002 src/admin/screens/strings.js:1167
+#: src/admin/screens/strings.js:1062 src/admin/screens/strings.js:1263
 msgid "The strings could not be loaded. Reload the page to try again."
 msgstr ""
 "Textele nu au putut fi încărcate. Reîncarcă pagina ca să încerci din nou."
 
-#: src/admin/screens/strings.js:1012 src/admin/screens/strings.js:1176
+#: src/admin/screens/strings.js:1072 src/admin/screens/strings.js:1272
 msgid "Loading strings"
 msgstr "Se încarcă textele"
 
-#: src/admin/screens/strings.js:1077
+#: src/admin/screens/strings.js:1137
 msgid ""
 "The texts of the theme, the plugins and WordPress, translated into each "
 "language."
@@ -4688,18 +4792,45 @@ msgstr ""
 "Textele temei, ale pluginurilor și ale WordPress, traduse în fiecare limbă."
 
 #. translators: %d: number of strings.
-#: src/admin/screens/strings.js:1128
+#: src/admin/screens/strings.js:1188
 msgid "The last scan found %d new string."
 msgid_plural "The last scan found %d new strings."
 msgstr[0] "Ultima scanare a găsit %d text nou."
 msgstr[1] "Ultima scanare a găsit %d texte noi."
 msgstr[2] "Ultima scanare a găsit %d de texte noi."
 
-#: src/admin/screens/strings.js:1149
+#: src/admin/screens/strings.js:1204
+msgid "Show them"
+msgstr "Arată-le"
+
+#. translators: 1: number of translations, 2: comma-separated language names.
+#: src/admin/screens/strings.js:1223
+msgid ""
+"%1$d translation is not shown on the site, because its placeholders do not "
+"match the original and the page would stop with an error (%2$s). The "
+"original text is shown instead."
+msgid_plural ""
+"%1$d translations are not shown on the site, because their placeholders do "
+"not match the original and the page would stop with an error (%2$s). The "
+"original text is shown instead."
+msgstr[0] ""
+"%1$d traducere nu apare pe site, pentru că marcajele ei nu se potrivesc cu "
+"originalul și pagina s-ar opri cu o eroare (%2$s). În locul ei apare textul "
+"original."
+msgstr[1] ""
+"%1$d traduceri nu apar pe site, pentru că marcajele lor nu se potrivesc cu "
+"originalul și pagina s-ar opri cu o eroare (%2$s). În locul lor apare textul "
+"original."
+msgstr[2] ""
+"%1$d de traduceri nu apar pe site, pentru că marcajele lor nu se potrivesc "
+"cu originalul și pagina s-ar opri cu o eroare (%2$s). În locul lor apare "
+"textul original."
+
+#: src/admin/screens/strings.js:1245
 msgid "Only the strings found by the last scan are shown."
 msgstr "Sunt afișate doar textele găsite la ultima scanare."
 
-#: src/admin/screens/strings.js:1157
+#: src/admin/screens/strings.js:1253
 msgid ""
 "No strings found. Scan the theme or enable auto-registration to collect "
 "strings."
@@ -4707,65 +4838,65 @@ msgstr ""
 "Nu s-a găsit niciun text. Scanează tema sau activează înregistrarea automată "
 "pentru a aduna texte."
 
-#: src/admin/screens/strings.js:1198
+#: src/admin/screens/strings.js:1308
 msgid "Used in"
 msgstr "Folosite în"
 
-#: src/admin/screens/strings.js:1203
+#: src/admin/screens/strings.js:1313
 msgid "Front end"
 msgstr "Site"
 
-#: src/admin/screens/strings.js:1207 src/admin/strings/list.js:206
+#: src/admin/screens/strings.js:1317 src/admin/strings/list.js:218
 msgid "Admin only"
 msgstr "Doar administrare"
 
-#: src/admin/screens/strings.js:1211
+#: src/admin/screens/strings.js:1321
 msgid "Front end and admin"
 msgstr "Site și administrare"
 
 #. translators: %s: a language name.
-#: src/admin/screens/strings.js:1231 src/admin/strings/editor-panel.js:239
+#: src/admin/screens/strings.js:1341 src/admin/strings/editor-panel.js:239
 msgid "%s (default language)"
 msgstr "%s (limba implicită)"
 
-#: src/admin/screens/strings.js:1244 src/admin/screens/strings.js:1248
+#: src/admin/screens/strings.js:1354 src/admin/screens/strings.js:1358
 msgid "Search originals and translations"
 msgstr "Caută în originale și în traduceri"
 
-#: src/admin/screens/strings.js:1273 src/admin/strings/editor-panel.js:148
+#: src/admin/screens/strings.js:1383 src/admin/strings/editor-panel.js:148
 msgid "Start with the first untranslated"
 msgstr "Începe cu primul netradus"
 
-#: src/admin/screens/strings.js:1284
+#: src/admin/screens/strings.js:1394
 msgid "Selected strings"
 msgstr "Textele selectate"
 
 #. translators: %d: number of strings.
-#: src/admin/screens/strings.js:1295
+#: src/admin/screens/strings.js:1405
 msgid "%d string selected"
 msgid_plural "%d strings selected"
 msgstr[0] "%d text selectat"
 msgstr[1] "%d texte selectate"
 msgstr[2] "%d de texte selectate"
 
-#: src/admin/screens/strings.js:1311
+#: src/admin/screens/strings.js:1421
 msgid "Delete selected"
 msgstr "Șterge selectatele"
 
-#: src/admin/screens/strings.js:1317
+#: src/admin/screens/strings.js:1427
 msgid "Clear selection"
 msgstr "Anulează selecția"
 
-#: src/admin/screens/strings.js:1330 src/admin/strings/editor-panel.js:360
+#: src/admin/screens/strings.js:1440 src/admin/strings/editor-panel.js:391
 msgid "Translate the string"
 msgstr "Tradu textul"
 
-#: src/admin/screens/strings.js:1345 src/admin/strings/list.js:262
+#: src/admin/screens/strings.js:1455 src/admin/strings/list.js:279
 msgid "Delete"
 msgstr "Șterge"
 
 #. translators: %d: number of strings.
-#: src/admin/screens/strings.js:1351
+#: src/admin/screens/strings.js:1461
 msgid "Delete %d string and its translations? This cannot be undone."
 msgid_plural "Delete %d strings and their translations? This cannot be undone."
 msgstr[0] "Ștergi %d text și traducerile lui? Nu se poate anula."
@@ -5972,11 +6103,11 @@ msgid "What is copied from an original to its translations when you save it."
 msgstr "Ce se copiază dintr-un original în traducerile lui când îl salvezi."
 
 #: src/admin/strings/display-menu.js:39 src/admin/strings/editor-panel.js:178
-#: src/admin/strings/list.js:159
+#: src/admin/strings/list.js:167
 msgid "Original"
 msgstr "Original"
 
-#: src/admin/strings/display-menu.js:45 src/admin/strings/list.js:185
+#: src/admin/strings/display-menu.js:45 src/admin/strings/list.js:193
 msgid "Context and location"
 msgstr "Context și loc"
 
@@ -6034,8 +6165,28 @@ msgstr "Traducerea ta e încă în câmp."
 msgid "Empty: the translation will be removed when you save."
 msgstr "Gol: traducerea va fi ștearsă când salvezi."
 
+#: src/admin/strings/editor-panel.js:278
+msgid ""
+"Saved, but not shown on the site: its placeholders (the codes replaced by a "
+"name or a number) ask for more values than the original gives, or one of "
+"them is not valid, and the page would stop with an error. The original text "
+"is shown instead."
+msgstr ""
+"Salvată, dar neafișată pe site: marcajele ei (codurile înlocuite cu un nume "
+"sau un număr) cer mai multe valori decât dă originalul sau unul dintre ele "
+"nu e valid, iar pagina s-ar opri cu o eroare. În locul ei apare textul "
+"original."
+
+#: src/admin/strings/editor-panel.js:286
+msgid ""
+"This translation leaves out a placeholder (a code replaced by a name or a "
+"number) of the original. Check that nothing is missing."
+msgstr ""
+"Traducerea lasă pe dinafară un marcaj (un cod înlocuit cu un nume sau un "
+"număr) din original. Verifică să nu lipsească nimic."
+
 #. translators: %s: a translated text.
-#: src/admin/strings/editor-panel.js:270
+#: src/admin/strings/editor-panel.js:297
 msgid ""
 "Translated by the plugin or theme’s own file: “%s”. A translation saved here "
 "replaces it."
@@ -6043,7 +6194,7 @@ msgstr ""
 "Tradus de fișierul propriu al pluginului sau al temei: „%s”. O traducere "
 "salvată aici o înlocuiește."
 
-#: src/admin/strings/editor-panel.js:280
+#: src/admin/strings/editor-panel.js:307
 msgid ""
 "A translation into the default language replaces the original text on pages "
 "in that language."
@@ -6051,15 +6202,15 @@ msgstr ""
 "O traducere în limba implicită înlocuiește textul original pe paginile în "
 "această limbă."
 
-#: src/admin/strings/editor-panel.js:321
+#: src/admin/strings/editor-panel.js:352
 msgid "Save"
 msgstr "Salvează"
 
-#: src/admin/strings/editor-panel.js:329
+#: src/admin/strings/editor-panel.js:360
 msgid "Next untranslated"
 msgstr "Următorul netradus"
 
-#: src/admin/strings/editor-panel.js:333
+#: src/admin/strings/editor-panel.js:364
 msgid ""
 "Next untranslated and Ctrl+Enter (⌘+Enter on a Mac) save your changes first."
 msgstr ""
@@ -6067,44 +6218,53 @@ msgstr ""
 "modificările tale."
 
 #. translators: %s: the reason, e.g. "You are probably offline."
-#: src/admin/strings/editor-panel.js:368
+#: src/admin/strings/editor-panel.js:399
 msgid "The next untranslated string could not be loaded: %s"
 msgstr "Următorul text netradus nu a putut fi încărcat: %s"
 
-#: src/admin/strings/list.js:49
+#. translators: %s: a language name.
+#: src/admin/strings/list.js:51
+msgid "%s: translated, but not shown"
+msgstr "%s: tradus, dar neafișat"
+
+#: src/admin/strings/list.js:57
 msgid "%s: translated by its own file"
 msgstr "%s: tradus de fișierul propriu"
 
-#: src/admin/strings/list.js:55
+#: src/admin/strings/list.js:63
 msgid "%s: translated"
 msgstr "%s: tradus"
 
-#: src/admin/strings/list.js:61
+#: src/admin/strings/list.js:69
 msgid "%s: not translated"
 msgstr "%s: netradus"
 
-#: src/admin/strings/list.js:142
+#: src/admin/strings/list.js:150
 msgid "Deselect all strings on this page"
 msgstr "Deselectează toate textele de pe această pagină"
 
-#: src/admin/strings/list.js:143
+#: src/admin/strings/list.js:151
 msgid "Select all strings on this page"
 msgstr "Selectează toate textele de pe această pagină"
 
 #. translators: %s: the original text of a string.
-#: src/admin/strings/list.js:166
+#: src/admin/strings/list.js:174
 msgid "Select %s"
 msgstr "Selectează %s"
 
-#: src/admin/strings/list.js:211
+#: src/admin/strings/list.js:223
+msgid "Translation not shown"
+msgstr "Traducere neafișată"
+
+#: src/admin/strings/list.js:228
 msgid "Unsaved changes"
 msgstr "Modificări nesalvate"
 
-#: src/admin/strings/list.js:240
+#: src/admin/strings/list.js:257
 msgid "Mark as admin only"
 msgstr "Marchează ca doar pentru administrare"
 
-#: src/admin/strings/list.js:251
+#: src/admin/strings/list.js:268
 msgid "Mark as shown on the site"
 msgstr "Marchează ca afișat pe site"
 

@@ -39,6 +39,49 @@ function statusButton( name ) {
 }
 
 describe( 'Strings list', () => {
+	it( 'list: translations that are not shown have a notice and a filter', async () => {
+		mockApi( {
+			sources: { ...sourcesResponse(), unsafe: { ru: 3 } },
+		} );
+		await renderStrings( '&lang=en&source=theme:mytheme&s=x' );
+		// Offered only in a language that has some.
+		expect(
+			screen.queryByRole( 'button', { name: /^Not shown/ } )
+		).not.toBeInTheDocument();
+		fireEvent.click( screen.getByRole( 'button', { name: 'Show them' } ) );
+		await waitFor( () =>
+			expect( listRequests().pop() ).toEqual( {
+				status: 'unsafe',
+				lang: 'ru',
+				where: 'all',
+				page: '1',
+				per_page: '50',
+			} )
+		);
+		expect( statusButton( /^Not shown 3$/ ) ).toHaveAttribute(
+			'aria-pressed',
+			'true'
+		);
+		expect(
+			screen.queryByRole( 'button', { name: 'Show them' } )
+		).not.toBeInTheDocument();
+		fireEvent.click( statusButton( /^All/ ) );
+		await waitFor( () =>
+			expect( listRequests().pop() ).toMatchObject( {
+				status: 'all',
+				where: 'front',
+			} )
+		);
+	} );
+
+	it( 'list: no notice and no filter when every translation is shown', async () => {
+		mockApi();
+		await renderStrings( '&lang=ru' );
+		expect(
+			screen.queryByRole( 'button', { name: /^(Not shown|Show them)/ } )
+		).not.toBeInTheDocument();
+	} );
+
 	it( 'list: changing status updates URL and request', async () => {
 		mockApi();
 		await renderStrings( '&lang=ru' );

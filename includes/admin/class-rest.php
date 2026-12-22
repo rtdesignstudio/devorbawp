@@ -33,6 +33,8 @@ namespace DeVorba\Admin;
 use DeVorba\Cli\StringsCommand;
 use DeVorba\Core\Settings;
 use DeVorba\Integrations\Woocommerce\Toggle;
+use DeVorba\Strings\Format;
+use DeVorba\Strings\FormatGuard;
 use DeVorba\Strings\SafeText;
 use DeVorba\Strings\Scanner;
 use DeVorba\Strings\Sources;
@@ -239,7 +241,8 @@ class Rest {
 						),
 						'status'   => array(
 							'type'    => 'string',
-							'enum'    => array( 'all', 'untranslated', 'translated' ),
+							// unsafe: with a translation that is not shown (FormatGuard).
+							'enum'    => array( 'all', 'untranslated', 'translated', 'unsafe' ),
 							'default' => 'all',
 						),
 						'lang'     => array(
@@ -600,6 +603,8 @@ class Rest {
 			array(
 				'groups'   => $groups,
 				'lastScan' => self::last_scan(),
+				// Translations that are not shown (FormatGuard), per language; an object even when empty.
+				'unsafe'   => (object) array_count_values( array_column( FormatGuard::find( self::target_languages() ), 'lang' ) ),
 			)
 		);
 	}
@@ -618,9 +623,14 @@ class Rest {
 			$id     = (int) $row['id'];
 			$values = array();
 			$own    = array();
+			$format = array();
 			foreach ( $langs as $lang ) {
 				if ( isset( $trans[ $id ][ $lang ] ) ) {
 					$values[ $lang ] = $trans[ $id ][ $lang ];
+					$status          = FormatGuard::status( (string) $row['domain'], (string) $row['value'], (string) $trans[ $id ][ $lang ] );
+					if ( Format::OK !== $status ) {
+						$format[ $lang ] = $status;
+					}
 				} elseif ( isset( \DeVorba\Strings\OwnFiles::map( $lang )[ $id ] ) ) {
 					$own[ $lang ] = \DeVorba\Strings\OwnFiles::map( $lang )[ $id ];
 				}
@@ -637,6 +647,8 @@ class Rest {
 				'translations' => $values ? $values : (object) array(),
 				// Translations the plugin's or theme's own file gives where none is saved here.
 				'own'          => $own ? $own : (object) array(),
+				// lang => 'unsafe' (saved, not shown: sprintf() would throw) or 'fewer' (drops an argument).
+				'format'       => $format ? $format : (object) array(),
 				'originalLang' => self::original_language( $row ),
 				'place'        => self::place( $row ),
 			);
@@ -719,6 +731,10 @@ class Rest {
 		if ( $request->get_param( 'new' ) ) {
 			$args['ids'] = self::last_scan_ids();
 		}
+		if ( 'unsafe' === $status ) {
+			$ids         = array_column( FormatGuard::find( array( $lang ) ), 'id' );
+			$args['ids'] = isset( $args['ids'] ) ? array_intersect( $args['ids'], $ids ) : $ids;
+		}
 		$at = (int) $request->get_param( 'at' );
 		if ( $at > 0 ) {
 			$position = Store::position( $args, $at );
@@ -743,7 +759,9 @@ class Rest {
 	/**
 	 * Save translations: { lang: value }. An empty value deletes the translation; unchanged values
 	 * are not rewritten. Without unfiltered_html, a translation SafeText refuses fails the whole
-	 * request (devorba_unsafe_translation) and nothing is written.
+	 * request (devorba_unsafe_translation) and nothing is written. A translation that would make
+	 * sprintf() throw is saved and not shown; the answer says so ("format"). It is not refused: a
+	 * singular is judged here without its plural, which may give the arguments it uses.
 	 *
 	 * @return \WP_REST_Response|\WP_Error
 	 */
@@ -982,6 +1000,8 @@ class Rest {
 				'registered' => (int) $result['registered'],
 				'skipped'    => (int) $result['skipped'],
 				'unsafe'     => (int) $result['unsafe'],
+				'notShown'   => array_values( (array) $result['not_shown'] ),
+				'fewer'      => count( (array) $result['fewer'] ),
 				'unknown'    => array_values( (array) $result['unknown'] ),
 			)
 		);

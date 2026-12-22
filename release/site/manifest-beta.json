@@ -2,18 +2,34 @@
     "format": 1,
     "slug": "devorbawp",
     "channel": "beta",
-    "version": "0.9.1",
-    "package": "https://github.com/rtdesignstudio/devorbawp/releases/download/v0.9.1/devorbawp.zip",
-    "sha256": "69d7ebe64b592612d2ca11ceb1cc0f3b28efd0932a2f027ed7a14ccd1b28148d",
-    "signature": "F1nxIiwyZl0YMVPTMLAON4K2djlvu6kK6Op/Uy4qG6zIzovs/PCEGG896ESvvZg4Z0jFodckthocjYNArQHKAA==",
+    "version": "0.9.2",
+    "package": "https://github.com/rtdesignstudio/devorbawp/releases/download/v0.9.2/devorbawp.zip",
+    "sha256": "8e0564c86060d94955c8da36ecd03d9f84b0bde376f502c77a24c36e99ecb9da",
+    "signature": "N7V4ZDr+wF8vTc71H9gEdh0+AfHR8WplH6jwDNsXh4CqlyZPphrY3S+KqtI1gE7r2H9X7l61AQ5i+/sS7hYVAw==",
     "requires_wp": "6.5",
     "requires_php": "7.4",
     "tested_wp": "7.2",
-    "released": "2026-12-17T07:08:21Z",
-    "issued": "2026-12-17T07:08:42Z",
-    "expires": "2027-02-15T07:08:42Z",
+    "released": "2026-12-17T12:37:46Z",
+    "issued": "2026-12-17T12:38:10Z",
+    "expires": "2027-02-15T12:38:10Z",
     "revoked": [],
     "notes": [
+        {
+            "version": "0.9.2",
+            "date": "2026-12-17",
+            "items": [
+                "Adjust IDs (WPML's \"Adjust IDs for multilingual functionality\"). With Settings → Advanced → \"Adjust links and IDs to the current language\" on (adjust_ids, set by the WPML import from auto_adjust_ids), on front-end pages and AJAX, after the main query, an element of another language that theme code names by its ID gives its translation in the language being read: query arguments of secondary queries (term IDs in cat/category, categoryin, tag_id, tagin… and tax_query by term_id/term_taxonomy_id; post IDs in p, page_id, postin, postnot_in, post_parent…), terms read by ID (get_term(), get_category(), get_the_terms(), get_terms() with include/exclude/parent/child_of) and ACF relationship, post_object, page_link and taxonomy values. The main query, get_post( <ID> ), attachments and front-end ACF forms are left alone (a form shows and saves the stored IDs and links even after get_field() read the same field). A list of terms reads their translations in a few queries whatever its length, and WordPress's own caches of a post's terms and of term queries keep the stored terms, so the admin never gets adjusted ones: wp_get_post_terms() and wp_get_object_terms() therefore give the stored terms (use get_the_terms() or wpml_object_id); terms of another language attached to a post (a data inconsistency WPML can leave) show as stored there: fix it in the theme with get_the_terms() or in the data. A term of another language that has no translation in the language being read matches no post where a query includes it (wp_get_recent_posts( [ 'category' => <ID> ] ) on /en/ with a Romanian-only category gives nothing, as with WPML); exclusions (-ID, categorynot_in, NOT IN) keep it. Cost: a page in the default language makes no query more than with the setting off (the language of the terms of a loop, of every taxonomy, is read in one query, and translation groups only for elements of another language); a page in another language makes a few more, for the translations it shows. The setting is now labelled \"Adjust links and IDs to the current language\" (group \"Links and IDs\"). A site imported before the setting existed gets WPML's value when the plugin is updated (while WPML's settings are still in the database); the import reads every stored form of WPML's value (\"off\" or \"no\" no longer turn it on); the dry run and the report say whether it is on.",
+                "WPML settings with letters outside latin1. WPML settings holding such letters (custom field names with diacritics) did not unserialize over a connection that is not utf8mb4, and the import silently took none of WPML's settings (adjust IDs, sync, field modes). The import now rereads the stored bytes, and logs settings it still cannot read or could read only after repairing their string lengths.",
+                "Dates in the switched language. wpml_switch_language also switches the WordPress locale, as WPML does, so dates (get_the_date(), the_date(), date_i18n(), wp_date()) and WordPress texts printed inside a theme's language switch are in that language (when its language pack is installed). Only when the locale differs; switching back (to the page language, null or the previous language) restores it exactly, nested switches included.",
+                "ACF field group texts translated with ACFML (WPML's \"ACF Field Group\" packages: field labels, instructions, placeholders, choices, button and layout labels…) were not imported. They are now (domain acf-field-group-{id} in Strings, editable there) and shown translated on the front end and in front-end AJAX/REST requests, by field ID or key; a select field's choice labels follow, so a value printed as its label is translated. The admin keeps the originals. The report counts them. ACF loads its fields again after a theme's language switch, not after DeVorbaWP's own (hreflang, the switcher, URL translation).",
+                "Strings of the context WordPress. WPML keeps the gettext strings of the default text domain (a theme's _e( 'Statut' ) with no domain) in the context WordPress, with the slugs; they were skipped with the slugs. They are now imported into the default domain, so the site shows their translation; the slugs (read by the settings step) and taxonomy labels stay skipped.",
+                "String translations that \"need update\". WPML still shows a string translation whose original changed since (status 3), such as a theme's footer text; they were not imported. They are now imported as translated, and the report counts them.",
+                "capture-urls. From a sitemap, the sitemap index of each language in a directory (/{lang}/sitemap_index.xml, as Yoast SEO serves under WPML, and the root index's own file name) is read too and merged; a language without one is not a failure. from-db also lists the post type archives and the posts page (every one in every language, prefixed: WPML answers them also without posts in that language), the author archives of the authors with published posts (in every language), and the terms (empty ones too) of the public taxonomies WPML does not translate, in the default language. The language sitemap indexes do not count against the limit of sitemaps read from the site's own index.",
+                "wpml_permalink gives the URL of a post's or term's published translation in the requested language, as WPML does, instead of the same slug under the other language prefix (which then redirected). Only the element part of the URL is mapped: a page number, feed or comment page after it (/category/stiri/page/2/, /feed/, /comment-page-2/) is kept, and repeated calls for the same URL are answered from memory.",
+                "Admin texts registered in WPML String Translation. Texts a site registered by hand in WPML's String Translation (theme mods such as a footer text, plugin options), which no wpml-config.xml declares, kept the default language on every page: their translations were imported but nothing applied them. The import now reads WPML's list (_icl_admin_option_names, every level, any option) and keeps it as admin-text declarations of DeVorbaWP (option devorba_admin_texts_imported, merged under the wpml-config.xml declarations, kept across updates), so their imported translations are shown; the dry run and the report list them per option. To stop translating them, delete the option (wp option delete devorba_admin_texts_imported); a new import replaces it.",
+                "Migration guide: admin texts of String Translation, adjust IDs, dates on a language switch, ACF field group texts, the strings of the context WordPress and the ones that need an update, and capture-urls."
+            ]
+        },
         {
             "version": "0.9.1",
             "date": "2026-12-16",
@@ -63,17 +79,6 @@
                 "Turning shop translation off from Settings → Integrations: the confirmation now has a title (\"Turn off shop translation?\"), and Turn off saves right away (the page reloads, as after \"Save changes\"); Cancel leaves everything as it was.",
                 "A message after each change: after the switch is saved off or on in Settings, and after Turn on in the offer, the next screen says \"Shop translation is off…\" or \"Shop translation is on…\", once. It is a one-time flag of the user, no longer a devorba_woo=on URL parameter, so a reload or dismissing another notice there does not show it again.",
                 "Stock alignment notice: it says when the alignment happened (date and time in the site's timezone). Each alignment replaces the notice with its own products, an alignment that changes nothing leaves none, and turning the switch off removes a notice not yet dismissed, so an old one can no longer look like a new alignment. _devorba_stock_before_align holds the stock from before the latest alignment (a second alignment, after the switch was off, replaces the backups of the first)."
-            ]
-        },
-        {
-            "version": "0.8.0",
-            "date": "2026-12-15",
-            "items": [
-                "Upgrade notice (sites with WooCommerce): shop translation is now a switch, off by default (see Turning shop translation on and off). A site with translated shop items keeps it on after the update, so nothing changes for it; on any other site the integration stays off until an administrator turns it on.",
-                "WooCommerce switch: Settings → Integrations → \"Translate the WooCommerce shop\", shown while WooCommerce is active. Off, the integration does not load at all (no module, no config, no background work, no front-end query) and the shop types are not translatable; turning it off deletes nothing and asks for confirmation when shop items are translated. While it is off, sales and edits are not synced between languages; turning it back on aligns the stock to the smallest of each group and resyncs the products. Turning it on queues the shop migration (default language of the shop items, attribute labels, and the stock, variation and review work of an older site), as activating WooCommerce does.",
-                "The offer: while the switch is off, administrators see \"DeVorbaWP found WooCommerce. Turn on shop translation?\" with Turn on and Not now (\"Not now\" hides it for good).",
-                "Automatically on for a site updated from 0.7.x or older with translated shop items or WooCommerce pages (also when WooCommerce is inactive during the update), and for a WPML import that brings translated products; cancelling that import turns it off again.",
-                "WP-CLI: wp devorba integration woocommerce on|off|status (off asks for --yes when shop items are translated)."
             ]
         }
     ]

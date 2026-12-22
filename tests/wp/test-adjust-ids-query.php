@@ -469,6 +469,7 @@ function test_adjust_ids_term_lists_batched() {
 		$counts = array();
 		foreach ( $lists as $n => $l ) {
 			wp_cache_flush();
+			\DeVorba\Core\AdjustIds::reset(); // A new request.
 			$got          = null;
 			$counts[ $n ] = devorba_adj_count_term_queries(
 				static function () use ( $fn, $l, &$got ) {

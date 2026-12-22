@@ -163,6 +163,16 @@ class Po {
 	}
 
 	/**
+	 * The other form of a plural entry (null for an entry without a plural).
+	 */
+	private static function other_form( \Translation_Entry $entry, string $msgid ): ?string {
+		if ( ! $entry->is_plural || '' === (string) $entry->plural ) {
+			return null;
+		}
+		return (string) ( $msgid === (string) $entry->singular ? $entry->plural : $entry->singular );
+	}
+
+	/**
 	 * Import translations from PO content into a language of a domain.
 	 *
 	 * Entries with an empty msgstr or flagged fuzzy are skipped. Entries that match no string are
@@ -174,6 +184,9 @@ class Po {
 	 *
 	 * @return array [ 'updated' => translations written, 'registered' => new strings,
 	 *                 'skipped' => entries/forms skipped, 'unsafe' => refused by SafeText,
+	 *                 'not_shown' => string[] the msgids whose translation was imported but would make
+	 *                 sprintf() throw, so it is not shown (FormatGuard; a singular and its plural are
+	 *                 judged together), 'fewer' => string[] those that drop an argument,
 	 *                 'unknown' => string[] ]. 'error' => true
 	 *                 when the content is not a PO file or the language/domain is invalid.
 	 */
@@ -185,6 +198,8 @@ class Po {
 			'registered' => 0,
 			'skipped'    => 0,
 			'unsafe'     => 0,
+			'not_shown'  => array(),
+			'fewer'      => array(),
 			'unknown'    => array(),
 		);
 		$lang = strtolower( $lang );
@@ -261,6 +276,12 @@ class Po {
 						++$out['skipped'];
 						continue;
 					}
+				}
+				$status = FormatGuard::status( $domain, $msgid, $value, self::other_form( $entry, $msgid ) );
+				if ( Format::UNSAFE === $status ) {
+					$out['not_shown'][] = $msgid;
+				} elseif ( Format::FEWER === $status ) {
+					$out['fewer'][] = $msgid;
 				}
 				foreach ( array_keys( $ids ) as $id ) {
 					if ( Store::set_translation( (int) $id, $lang, $value ) ) {

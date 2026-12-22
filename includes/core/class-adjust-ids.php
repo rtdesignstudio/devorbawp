@@ -255,6 +255,10 @@ class AdjustIds {
 			if ( self::in_filtered_term_query( $lang ) ) {
 				return $term;
 			}
+			self::read_all_terms();
+		}
+		// Not enough for this term yet: read in batch what the terms listed with it need too.
+		if ( ! self::is_ready( $type, $tt, $lang ) ) {
 			self::prime_term_queries( $type, $tt, $lang );
 		}
 		$row  = Translations::row( $type, $tt );
@@ -378,8 +382,130 @@ class AdjustIds {
 	}
 
 	/**
-	 * A term ($type, $tt) of a running term query has no cached row: read the rows of every term
-	 * of that query (newest first) in batch, until the term's row is cached.
+	 * Whether this request read the rows of all terms already (Translations::prime_all_terms()).
+	 *
+	 * @var bool
+	 */
+	private static $all_terms = false;
+
+	/**
+	 * The first term row a page needs and does not have reads those of all terms, once per request.
+	 */
+	private static function read_all_terms(): void {
+		if ( ! self::$all_terms ) {
+			self::$all_terms = true;
+			Translations::prime_all_terms();
+		}
+	}
+
+	/**
+	 * read_all_terms() when a row of these terms is not cached.
+	 *
+	 * @param int[] $tts
+	 */
+	private static function read_all_terms_for( string $type, array $tts ): void {
+		foreach ( self::$all_terms ? array() : $tts as $tt ) {
+			if ( ! Translations::is_cached( $type, (int) $tt ) ) {
+				self::read_all_terms();
+				return;
+			}
+		}
+	}
+
+	/**
+	 * Forget what this request read (tests: the next call is a new request).
+	 *
+	 * @internal
+	 */
+	public static function reset(): void {
+		self::$all_terms    = false;
+		self::$pending      = array();
+		self::$term_queries = array();
+		self::$listed       = array();
+	}
+
+	/**
+	 * Posts whose meta was read with a list (the_posts), whose field values were not looked at yet.
+	 *
+	 * @var array<int,bool>
+	 */
+	private static $listed = array();
+
+	/**
+	 * Most IDs read ahead from the fields of the listed posts, and longest value looked at.
+	 */
+	const MAX_AHEAD       = 500;
+	const MAX_AHEAD_VALUE = 20000;
+
+	/**
+	 * Note the posts of a list: the first ACF field with post IDs reads the rows of the IDs in the
+	 * fields of all of them (read_ahead()).
+	 *
+	 * @param mixed[] $posts
+	 */
+	public static function note_listed( array $posts ): void {
+		if ( empty( Settings::get()['adjust_ids'] ) ) {
+			return;
+		}
+		foreach ( $posts as $post ) {
+			if ( $post instanceof \WP_Post && count( self::$listed ) < 200 ) {
+				self::$listed[ $post->ID ] = true;
+			}
+		}
+	}
+
+	/**
+	 * Before the IDs of an ACF field of $post_id are adjusted: read, in one query, the rows of the
+	 * IDs in the ACF values of that post and of the posts listed so far, from their cached meta. A
+	 * value is taken by its shape (an ID or a list of IDs, with its field key next to it); a
+	 * number that is no post costs nothing more.
+	 *
+	 * @param mixed $post_id
+	 */
+	public static function read_ahead( $post_id ): void {
+		$posts = self::$listed;
+		if ( is_numeric( $post_id ) && (int) $post_id > 0 ) {
+			$posts[ (int) $post_id ] = true;
+		}
+		self::$listed = array();
+		$ids          = array();
+		foreach ( array_keys( $posts ) as $id ) {
+			$meta = wp_cache_get( $id, 'post_meta' );
+			foreach ( is_array( $meta ) ? $meta : array() as $key => $values ) {
+				$value = $values[0] ?? null;
+				if ( ! is_string( $value ) || '' === $value || ! isset( $meta[ '_' . $key ][0] ) || 0 !== strpos( (string) $meta[ '_' . $key ][0], 'field_' ) ) {
+					continue;
+				}
+				if ( 0 === strpos( $value, 'a:' ) && strlen( $value ) <= self::MAX_AHEAD_VALUE && is_serialized( $value ) ) {
+					$value = unserialize( $value, array( 'allowed_classes' => false ) ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.serialize_unserialize -- the site's own meta, no classes.
+				}
+				foreach ( is_array( $value ) ? $value : array( $value ) as $item ) {
+					if ( self::is_id( $item ) && count( $ids ) < self::MAX_AHEAD ) {
+						$ids[ (int) $item ] = true;
+					}
+				}
+			}
+		}
+		if ( array() !== $ids ) {
+			Translations::post_rows( array_keys( $ids ) );
+		}
+	}
+
+	/**
+	 * Whether what adjusting a term needs is cached: its row and, for a term of another language,
+	 * its translation group.
+	 */
+	private static function is_ready( string $type, int $tt, string $lang ): bool {
+		if ( ! Translations::is_cached( $type, $tt ) ) {
+			return false;
+		}
+		$row = Translations::row( $type, $tt );
+		return null === $row || $row['lang'] === $lang || Translations::is_group_cached( (int) $row['group_id'] );
+	}
+
+	/**
+	 * A term ($type, $tt) of a running term query is not ready (is_ready()): read what every term
+	 * of that query needs (newest first) in batch, until the term is.
 	 */
 	private static function prime_term_queries( string $type, int $tt, string $lang ): void {
 		global $wpdb;
@@ -387,7 +513,7 @@ class AdjustIds {
 			$by_tax        = array_map( 'array_keys', self::$pending );
 			self::$pending = array();
 			self::prime_tts( $by_tax, $lang );
-			if ( Translations::is_cached( $type, $tt ) ) {
+			if ( self::is_ready( $type, $tt, $lang ) ) {
 				return;
 			}
 		}
@@ -408,7 +534,7 @@ class AdjustIds {
 					}
 				}
 				self::prime_tts( $by_tax, $lang );
-				if ( Translations::is_cached( $type, $tt ) ) {
+				if ( self::is_ready( $type, $tt, $lang ) ) {
 					return;
 				}
 				continue;
@@ -428,7 +554,7 @@ class AdjustIds {
 				$by_tax[ (string) $row['taxonomy'] ][] = (int) $row['term_taxonomy_id'];
 			}
 			self::prime_tts( $by_tax, $lang );
-			if ( Translations::is_cached( $type, $tt ) ) {
+			if ( self::is_ready( $type, $tt, $lang ) ) {
 				return;
 			}
 		}
@@ -446,6 +572,9 @@ class AdjustIds {
 			if ( devorba_is_translatable_taxonomy( (string) $taxonomy ) ) {
 				$by_type[ 'tax_' . $taxonomy ] = $tts;
 			}
+		}
+		foreach ( $by_type as $type => $tts ) {
+			self::read_all_terms_for( $type, $tts );
 		}
 		// term_taxonomy_ids are unique across taxonomies: one query for the rows of all.
 		Translations::prime_rows_many( $by_type );
@@ -579,7 +708,8 @@ class AdjustIds {
 	/**
 	 * Post IDs of another language => their translation in $lang: translatable posts (not
 	 * attachments) whose translation is publicly viewable or readable by the current user. IDs
-	 * that stay as they are are left out. Three queries at most for a cold cache.
+	 * that stay as they are are left out. One query for a cold cache when all are in $lang, four
+	 * at most.
 	 *
 	 * @param mixed[] $ids
 	 * @return array<int,int>
@@ -589,29 +719,16 @@ class AdjustIds {
 		if ( array() === $ids ) {
 			return array();
 		}
-		_prime_post_caches( $ids, false, false );
+		// Rows first, without loading the posts; the groups only of the posts of another language.
 		$by_type = array();
-		foreach ( $ids as $id ) {
-			$type = get_post_type( $id );
-			if ( is_string( $type ) && 'attachment' !== $type && devorba_is_translatable_post_type( $type ) ) {
-				$by_type[ 'post_' . $type ][] = $id;
+		foreach ( Translations::post_rows( $ids ) as $id => $row ) {
+			if ( $row['lang'] !== $lang ) {
+				$by_type[ $row['element_type'] ][] = $id;
 			}
 		}
 		$targets = array();
 		$by_target_type = array();
-		foreach ( $by_type as $type => $list ) {
-			// Rows first; the groups only of the posts of another language.
-			Translations::prime_rows( $type, $list );
-			$other = array();
-			foreach ( $list as $id ) {
-				$row = Translations::row( $type, $id );
-				if ( null !== $row && $row['lang'] !== $lang ) {
-					$other[] = $id;
-				}
-			}
-			if ( array() === $other ) {
-				continue;
-			}
+		foreach ( $by_type as $type => $other ) {
 			Translations::prime( $type, $other );
 			foreach ( $other as $id ) {
 				$target = Translations::translation( $type, $id, $lang );
@@ -737,6 +854,7 @@ class AdjustIds {
 		$lone = array();
 		// The rows first: the groups are read only for the elements of another language (none on
 		// a page whose terms are all in its language).
+		self::read_all_terms_for( $type, $ids );
 		Translations::prime_rows( $type, $ids );
 		$other = array();
 		foreach ( $ids as $id ) {

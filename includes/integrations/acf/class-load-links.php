@@ -167,6 +167,9 @@ class LoadLinks {
 		}
 		$lang = Context::current();
 		$list = is_array( $value ) ? $value : array( $value );
+		if ( $post ) {
+			AdjustIds::read_ahead( $post_id );
+		}
 		$map  = $post ? AdjustIds::post_map( $list, $lang ) : AdjustIds::term_map( $list, $lang );
 		if ( array() === $map ) {
 			return $value;

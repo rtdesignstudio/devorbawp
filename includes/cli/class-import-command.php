@@ -18,6 +18,7 @@ use DeVorba\Import\Checks;
 use DeVorba\Import\Cleanup;
 use DeVorba\Import\DbUrls;
 use DeVorba\Import\Engine;
+use DeVorba\Import\FormatReport;
 use DeVorba\Import\ImportError;
 use DeVorba\Import\Source;
 use DeVorba\Import\Verify;
@@ -707,7 +708,7 @@ class ImportCommand {
 		$checks = Checks::run();
 		return array(
 			'checks'             => $checks,
-			'analysis'           => Analysis::run(),
+			'analysis'           => Analysis::run( ! empty( $a['all-string-domains'] ) ),
 			'exit'               => Checks::has_blocking( $checks ) ? 1 : 0,
 			'all_string_domains' => ! empty( $a['all-string-domains'] ),
 		);
@@ -790,6 +791,17 @@ class ImportCommand {
 			: __( 'Strings skipped (text domain matches no installed plugin or theme: check the list)', 'devorba' );
 		foreach ( isset( $a['missing_domains'] ) ? (array) $a['missing_domains'] : array() as $domain => $n ) {
 			$add( $missing, (string) $domain, $n );
+		}
+		$formats = FormatReport::clean( isset( $a['formats'] ) ? $a['formats'] : null );
+		if ( $formats['total'] > 0 ) {
+			$section = __( 'Translations imported but not shown: they ask for more values than the original gives, or have an invalid placeholder, and would stop the page with an error', 'devorba' );
+			$add( $section, __( 'total', 'devorba' ), $formats['total'] );
+			foreach ( $formats['list'] as $row ) {
+				$add( $section, $row['domain'] . ' / ' . $row['lang'], $row['source'], $row['lang'] );
+			}
+		}
+		if ( $formats['fewer'] > 0 ) {
+			$add( __( 'Translations that leave out a value of the original (shown; check them)', 'devorba' ), __( 'total', 'devorba' ), $formats['fewer'] );
 		}
 		$add( __( 'Translated slugs', 'devorba' ), __( 'post types', 'devorba' ), $a['slugs']['post_type'] );
 		$add( __( 'Translated slugs', 'devorba' ), __( 'taxonomies', 'devorba' ), $a['slugs']['taxonomy'] );

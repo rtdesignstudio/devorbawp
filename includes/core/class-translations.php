@@ -22,6 +22,14 @@ class Translations {
 		return 'row:' . $type . ':' . $id;
 	}
 
+	/**
+	 * Key holding the element type of the row of a post whose type is not known yet, or, when the
+	 * post has no row of a translatable type, the signature of the types asked for (post_rows()).
+	 */
+	private static function post_key( int $id ): string {
+		return 'post_row:' . $id;
+	}
+
 	private static function group_key( int $group_id ): string {
 		return 'group:' . $group_id;
 	}
@@ -36,6 +44,9 @@ class Translations {
 		// The Overview numbers count translation links.
 		\DeVorba\Admin\Stats::forget();
 		wp_cache_delete( self::row_key( $type, $id ), self::CACHE_GROUP );
+		if ( 0 === strpos( $type, 'post_' ) ) {
+			wp_cache_delete( self::post_key( $id ), self::CACHE_GROUP );
+		}
 		foreach ( array_unique( $group_ids ) as $group_id ) {
 			if ( $group_id > 0 ) {
 				wp_cache_delete( self::group_key( (int) $group_id ), self::CACHE_GROUP );
@@ -59,6 +70,9 @@ class Translations {
 		\DeVorba\Admin\Stats::forget();
 		foreach ( $ids as $id ) {
 			wp_cache_delete( self::row_key( $type, (int) $id ), self::CACHE_GROUP );
+			if ( 0 === strpos( $type, 'post_' ) ) {
+				wp_cache_delete( self::post_key( (int) $id ), self::CACHE_GROUP );
+			}
 		}
 	}
 
@@ -186,6 +200,15 @@ class Translations {
 	public static function is_cached( string $type, int $id ): bool {
 		$found = false;
 		wp_cache_get( self::row_key( $type, $id ), self::CACHE_GROUP, false, $found );
+		return (bool) $found;
+	}
+
+	/**
+	 * Whether the members of a group are in the object cache: translation() would not query.
+	 */
+	public static function is_group_cached( int $group_id ): bool {
+		$found = false;
+		wp_cache_get( self::group_key( $group_id ), self::CACHE_GROUP, false, $found );
 		return (bool) $found;
 	}
 
@@ -383,6 +406,127 @@ class Translations {
 					wp_cache_set( self::row_key( $type, $id ), 0, self::CACHE_GROUP );
 				}
 			}
+		}
+	}
+
+	/**
+	 * The rows of posts known by ID only, without loading the posts: [ id => row ], for the posts
+	 * of a translatable type (attachments left out) that have one. One query at most, none for IDs
+	 * asked before.
+	 *
+	 * @param int[] $ids
+	 */
+	public static function post_rows( array $ids ): array {
+		global $wpdb;
+
+		$names = array();
+		foreach ( get_post_types() as $post_type ) {
+			if ( 'attachment' !== $post_type && devorba_is_translatable_post_type( (string) $post_type ) ) {
+				$names[] = 'post_' . $post_type;
+			}
+		}
+		sort( $names );
+		// "No row" is only true for the types asked for: a plugin that registers one may be off for a
+		// while, or the type not translatable, and a persistent cache would keep the answer.
+		$none    = 'none:' . md5( implode( ',', $names ) );
+		$types   = array();
+		$missing = array();
+		foreach ( array_unique( array_filter( array_map( 'intval', $ids ) ) ) as $id ) {
+			$type = wp_cache_get( self::post_key( $id ), self::CACHE_GROUP );
+			if ( $none === $type ) {
+				continue;
+			}
+			if ( ! is_string( $type ) || 0 !== strpos( $type, 'post_' ) ) {
+				// A post read already names its type, and its row may be cached (listed posts).
+				$post = wp_cache_get( $id, 'posts' );
+				$name = is_object( $post ) && isset( $post->post_type ) ? 'post_' . $post->post_type : '';
+				if ( '' === $name || ! self::is_cached( $name, $id ) ) {
+					$missing[] = $id;
+					continue;
+				}
+				$type = $name;
+			}
+			$types[ $id ] = $type;
+		}
+		if ( array() !== $missing ) {
+			$rows = array();
+			if ( array() !== $names ) {
+				$table = Installer::table();
+				$rows  = $wpdb->get_results(
+					$wpdb->prepare(
+						"SELECT id, group_id, element_type, element_id, lang, source_lang FROM {$table} WHERE element_type IN (" . implode( ',', array_fill( 0, count( $names ), '%s' ) ) . ') AND element_id IN (' . implode( ',', array_fill( 0, count( $missing ), '%d' ) ) . ')', // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared,WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare
+						array_merge( $names, $missing )
+					),
+					ARRAY_A
+				);
+			}
+			$got = array();
+			foreach ( (array) $rows as $row ) {
+				$id         = (int) $row['element_id'];
+				$got[ $id ] = (string) $row['element_type'];
+				wp_cache_set( self::row_key( $got[ $id ], $id ), self::normalize_row( $row ), self::CACHE_GROUP );
+			}
+			foreach ( $missing as $id ) {
+				wp_cache_set( self::post_key( $id ), $got[ $id ] ?? $none, self::CACHE_GROUP );
+			}
+			$types += $got;
+		}
+		$out = array();
+		foreach ( $types as $id => $type ) {
+			$post_type = substr( $type, 5 );
+			$row       = 'attachment' !== $post_type && devorba_is_translatable_post_type( $post_type ) ? self::row( $type, $id ) : null;
+			if ( null !== $row ) {
+				$out[ $id ] = $row;
+			}
+		}
+		return $out;
+	}
+
+	/**
+	 * Most terms term_rows() reads at once, and the option set when a site has more.
+	 */
+	const MAX_TERMS          = 1000;
+	const MANY_TERMS_OPTION = 'devorba_many_terms';
+
+	/**
+	 * Read the rows of every term of the translatable taxonomies (those without a row included)
+	 * and their term_ids, in one query, so a template reading terms one by one costs no query for
+	 * each. Only on a site with at most MAX_TERMS of them: a larger one is remembered
+	 * (MANY_TERMS_OPTION, dropped by a plugin update) and keeps reading the rows it needs.
+	 */
+	public static function prime_all_terms(): void {
+		global $wpdb;
+
+		// From the autoloaded options: get_option() would query for an option that does not exist.
+		if ( ! empty( wp_load_alloptions()[ self::MANY_TERMS_OPTION ] ) ) {
+			return;
+		}
+		$taxonomies = array_values( array_filter( array_map( 'strval', get_taxonomies() ), 'devorba_is_translatable_taxonomy' ) );
+		if ( array() === $taxonomies ) {
+			return;
+		}
+		$table    = Installer::table();
+		$suppress = $wpdb->suppress_errors( true );
+		$rows     = $wpdb->get_results(
+			$wpdb->prepare(
+				"SELECT tt.term_taxonomy_id, tt.term_id, tt.taxonomy, g.id, g.group_id, g.element_type, g.element_id, g.lang, g.source_lang FROM {$wpdb->term_taxonomy} tt LEFT JOIN {$table} g ON g.element_type = CONCAT('tax_', tt.taxonomy) AND g.element_id = tt.term_taxonomy_id WHERE tt.taxonomy IN (" . implode( ',', array_fill( 0, count( $taxonomies ), '%s' ) ) . ') LIMIT %d', // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared,WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare
+				array_merge( $taxonomies, array( self::MAX_TERMS + 1 ) )
+			),
+			ARRAY_A
+		);
+		$wpdb->suppress_errors( $suppress );
+		$rows = (array) $rows;
+		if ( count( $rows ) > self::MAX_TERMS ) {
+			update_option( self::MANY_TERMS_OPTION, 1, true );
+		}
+		$values = array();
+		foreach ( $rows as $row ) {
+			$tt                                                       = (int) $row['term_taxonomy_id'];
+			$values[ self::row_key( 'tax_' . $row['taxonomy'], $tt ) ] = null === $row['id'] ? 0 : self::normalize_row( $row );
+			$values[ 'tt_term:' . $tt ]                               = (int) $row['term_id'];
+		}
+		if ( array() !== $values ) {
+			wp_cache_set_multiple( $values, self::CACHE_GROUP );
 		}
 	}
 

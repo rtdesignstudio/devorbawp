@@ -22,6 +22,7 @@ class ReportNotes {
 	public static function lines( array $steps ): array {
 		return array_merge(
 			self::missing_domains( $steps ),
+			self::formats( $steps ),
 			self::hidden_languages( $steps ),
 			self::imported_behaviour( $steps ),
 			self::admin_texts( $steps ),
@@ -50,6 +51,42 @@ class ReportNotes {
 			__( 'Strings skipped, their text domain matches no installed plugin or theme: %d. Check the list: if a domain is still used on this site, run the whole import again with: wp devorba import-wpml --reset --all-string-domains (it replaces the DeVorbaWP translation links and strings with the WPML data again).', 'devorba' ),
 			(int) array_sum( array_map( 'intval', $domains ) )
 		);
+		return $lines;
+	}
+
+	/**
+	 * Translations that are not shown because sprintf() would throw (strings step, 0.9.3): a line
+	 * with the total and what to do, then one line per translation (bounded); and the number of
+	 * those that drop arguments.
+	 *
+	 * @return string[]
+	 */
+	private static function formats( array $steps ): array {
+		$formats = FormatReport::clean( isset( $steps['strings']['formats'] ) ? $steps['strings']['formats'] : null );
+		$lines   = array();
+		if ( $formats['total'] > 0 ) {
+			$lines[] = sprintf(
+				/* translators: 1: number of translations, 2: a WP-CLI command. */
+				__( 'Translations imported but not shown: %1$d. They ask for more values (placeholders) than the original gives, or have an invalid one, and would stop the page with an error; the original text is shown instead. Correct them in Strings (filter "Not shown"); list them all with: %2$s', 'devorba' ),
+				$formats['total'],
+				'wp devorba strings unsafe'
+			);
+			foreach ( $formats['list'] as $row ) {
+				$lines[] = sprintf( '  %s [%s]: %s', $row['domain'], $row['lang'], str_replace( array( "\r", "\n" ), ' ', $row['source'] ) );
+			}
+			if ( $formats['total'] > count( $formats['list'] ) ) {
+				/* translators: %d: number of translations. */
+				$lines[] = '  ' . sprintf( __( '… and %d more', 'devorba' ), $formats['total'] - count( $formats['list'] ) );
+			}
+		}
+		if ( $formats['fewer'] > 0 ) {
+			$lines[] = sprintf(
+				/* translators: 1: number of translations, 2: a WP-CLI command. */
+				__( 'Translations that leave out a value (placeholder) of the original: %1$d. They are shown; check that nothing is missing: %2$s', 'devorba' ),
+				$formats['fewer'],
+				'wp devorba strings unsafe --fewer'
+			);
+		}
 		return $lines;
 	}
 

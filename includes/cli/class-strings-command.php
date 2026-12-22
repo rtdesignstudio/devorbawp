@@ -1,6 +1,6 @@
 <?php
 /**
- * WP-CLI: wp devorba strings scan | export | import.
+ * WP-CLI: wp devorba strings scan | export | import | unsafe.
  *
  * run() holds the logic and returns data (testable without WP-CLI output); scan() prints.
  *
@@ -9,6 +9,8 @@
 
 namespace DeVorba\Cli;
 
+use DeVorba\Strings\Format;
+use DeVorba\Strings\FormatGuard;
 use DeVorba\Strings\Po;
 use DeVorba\Strings\Scanner;
 use DeVorba\Strings\Sources;
@@ -157,8 +159,90 @@ class StringsCommand {
 			/* translators: %s: original text. */
 			\WP_CLI::warning( sprintf( __( 'No matching string: %s', 'devorba' ), $msgid ) );
 		}
+		foreach ( $result['not_shown'] as $msgid ) {
+			/* translators: %s: original text. */
+			\WP_CLI::warning( sprintf( __( 'Imported but not shown (its placeholders do not match the original and would stop the page with an error): %s', 'devorba' ), $msgid ) );
+		}
+		foreach ( $result['fewer'] as $msgid ) {
+			/* translators: %s: original text. */
+			\WP_CLI::warning( sprintf( __( 'The translation leaves out a value (placeholder) of the original: %s', 'devorba' ), $msgid ) );
+		}
 		/* translators: 1: translations imported, 2: strings registered, 3: entries skipped. */
 		\WP_CLI::success( sprintf( __( 'Imported %1$d translations, registered %2$d strings, skipped %3$d entries.', 'devorba' ), $result['updated'], $result['registered'], $result['skipped'] ) );
+	}
+
+	/**
+	 * List the translations that are saved but not shown, because their placeholders do not match
+	 * the original and sprintf() would stop the page with an error.
+	 *
+	 * The original text is shown instead of them. Correct each one on the Strings screen (filter
+	 * "Not shown") or with a .po import. Exits with 1 when there is any, so it can be used as a check.
+	 *
+	 * A singular and its plural are two strings here, each compared with its own original; on the
+	 * site they are judged together. So a form listed here may be shown (its other form takes more
+	 * placeholders), and a form without a placeholder in its original ("One item") is not listed
+	 * when its translation asks for more than the plural gives.
+	 *
+	 * ## OPTIONS
+	 *
+	 * [--lang=<lang>]
+	 * : Only this language.
+	 *
+	 * [--fewer]
+	 * : Also list the translations that leave out a placeholder of the original. They are shown on
+	 * the site and do not change the exit code.
+	 *
+	 * [--format=<format>]
+	 * : Output format.
+	 * ---
+	 * default: table
+	 * options:
+	 *   - table
+	 *   - csv
+	 *   - json
+	 *   - yaml
+	 *   - ids
+	 *   - count
+	 * ---
+	 *
+	 * ## EXAMPLES
+	 *
+	 *     wp devorba strings unsafe
+	 *     wp devorba strings unsafe --lang=en --format=json
+	 *
+	 * @param array $args       Positional arguments (none).
+	 * @param array $assoc_args Flags.
+	 */
+	public function unsafe( $args = array(), $assoc_args = array() ): void {
+		$result = $this->run_unsafe( (array) $assoc_args );
+		$format = isset( $assoc_args['format'] ) ? (string) $assoc_args['format'] : 'table';
+		if ( 'ids' === $format ) {
+			\WP_CLI::line( implode( ' ', array_values( array_unique( array_column( $result['rows'], 'id' ) ) ) ) );
+		} elseif ( 'count' === $format ) {
+			\WP_CLI::line( (string) count( $result['rows'] ) );
+		} elseif ( $result['rows'] || 'table' !== $format ) {
+			\WP_CLI\Utils\format_items( $format, $result['rows'], array( 'id', 'domain', 'context', 'lang', 'status', 'source', 'translation' ) );
+		}
+		if ( 0 !== $result['exit'] ) {
+			\WP_CLI::halt( $result['exit'] );
+		}
+		if ( 'table' === $format ) {
+			\WP_CLI::success( __( 'Every saved translation can be shown.', 'devorba' ) );
+		}
+	}
+
+	/**
+	 * unsafe() logic: [ 'rows' => FormatGuard::find(), 'exit' => 1 when a translation is not shown ].
+	 *
+	 * @param array $assoc_args lang, fewer.
+	 */
+	public function run_unsafe( array $assoc_args ): array {
+		$langs = isset( $assoc_args['lang'] ) && '' !== (string) $assoc_args['lang'] ? array( strtolower( (string) $assoc_args['lang'] ) ) : array();
+		$rows  = FormatGuard::find( $langs, empty( $assoc_args['fewer'] ) ? array( Format::UNSAFE ) : array( Format::UNSAFE, Format::FEWER ) );
+		return array(
+			'rows' => $rows,
+			'exit' => in_array( Format::UNSAFE, array_column( $rows, 'status' ), true ) ? 1 : 0,
+		);
 	}
 
 	/**

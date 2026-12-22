@@ -2,14 +2,14 @@
 # This file is distributed under the GPL-2.0-or-later.
 msgid ""
 msgstr ""
-"Project-Id-Version: DeVorbaWP 0.9.2\n"
+"Project-Id-Version: DeVorbaWP 0.9.3\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/RTranslate\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-17T12:23:46+00:00\n"
+"POT-Creation-Date: 2026-12-22T08:33:47+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: devorba\n"
@@ -289,7 +289,7 @@ msgstr[0] ""
 msgstr[1] ""
 
 #: build/admin/dataviews.js:19
-#: src/admin/screens/strings.js:1346
+#: src/admin/screens/strings.js:1456
 #: src/admin/settings/integrations.js:117
 #: src/admin/strings/tools-menu.js:263
 msgid "Cancel"
@@ -557,11 +557,11 @@ msgid "The translation could not be created."
 msgstr ""
 
 #: includes/admin/class-app.php:71
-#: includes/cli/class-import-command.php:786
+#: includes/cli/class-import-command.php:787
 #: includes/import/class-progress.php:29
 #: src/admin/screens/overview.js:122
-#: src/admin/screens/strings.js:947
-#: src/admin/screens/strings.js:1076
+#: src/admin/screens/strings.js:1001
+#: src/admin/screens/strings.js:1136
 #: src/admin/settings/advanced.js:392
 msgid "Strings"
 msgstr ""
@@ -762,7 +762,7 @@ msgid "This is everything that will be deleted. Read it, then confirm below."
 msgstr ""
 
 #: includes/admin/class-import-page.php:271
-#: includes/cli/class-import-command.php:561
+#: includes/cli/class-import-command.php:562
 #: includes/import/class-cleanup.php:325
 msgid "There is no WPML data left to delete."
 msgstr ""
@@ -1072,7 +1072,7 @@ msgid "Show all items"
 msgstr ""
 
 #: includes/admin/class-list-screens.php:347
-#: includes/cli/class-import-command.php:744
+#: includes/cli/class-import-command.php:745
 #: includes/core/class-switcher-menu.php:72
 #: includes/import/class-switcher-menus.php:269
 #: includes/import/class-switcher-menus.php:314
@@ -1096,7 +1096,7 @@ msgstr ""
 #: includes/admin/class-metabox.php:33
 #: includes/admin/class-term-form.php:79
 #: src/admin/strings/display-menu.js:49
-#: src/admin/strings/list.js:223
+#: src/admin/strings/list.js:240
 msgid "Translations"
 msgstr ""
 
@@ -1281,80 +1281,80 @@ msgstr ""
 msgid "Yes. Editors translate the content they can edit and the strings on the Strings screen; the settings and the import stay with administrators."
 msgstr ""
 
-#: includes/admin/class-rest.php:452
+#: includes/admin/class-rest.php:455
 msgid "There is no such settings section."
 msgstr ""
 
-#: includes/admin/class-rest.php:467
+#: includes/admin/class-rest.php:470
 msgid "Nothing was saved. Select at least one language."
 msgstr ""
 
-#: includes/admin/class-rest.php:468
+#: includes/admin/class-rest.php:471
 msgid "Nothing was saved. To change the default language, confirm it: items without a language will be treated as being in the new default language."
 msgstr ""
 
-#: includes/admin/class-rest.php:469
+#: includes/admin/class-rest.php:472
 msgid "Nothing was saved. Two translated slugs in the same language are identical."
 msgstr ""
 
-#: includes/admin/class-rest.php:470
+#: includes/admin/class-rest.php:473
 msgid "Nothing was saved. A value is not one of the allowed choices."
 msgstr ""
 
-#: includes/admin/class-rest.php:504
+#: includes/admin/class-rest.php:507
 msgid "Translations can only be installed for an active language."
 msgstr ""
 
-#: includes/admin/class-rest.php:569
+#: includes/admin/class-rest.php:572
 msgid "There is no such source of strings."
 msgstr ""
 
-#: includes/admin/class-rest.php:698
-#: includes/admin/class-rest.php:765
+#: includes/admin/class-rest.php:710
+#: includes/admin/class-rest.php:783
 msgid "This language is not active."
 msgstr ""
 
-#: includes/admin/class-rest.php:759
+#: includes/admin/class-rest.php:777
 msgid "This string does not exist (any more)."
 msgstr ""
 
-#: includes/admin/class-rest.php:851
+#: includes/admin/class-rest.php:869
 msgid "This plugin is a single file outside a folder and cannot be scanned."
 msgstr ""
 
-#: includes/admin/class-rest.php:856
+#: includes/admin/class-rest.php:874
 msgid "Only the active theme or an installed plugin can be scanned."
 msgstr ""
 
-#: includes/admin/class-rest.php:861
+#: includes/admin/class-rest.php:879
 #: src/admin/strings/tools-menu.js:334
 msgid "The scan failed."
 msgstr ""
 
-#: includes/admin/class-rest.php:884
-#: includes/admin/class-rest.php:958
+#: includes/admin/class-rest.php:902
+#: includes/admin/class-rest.php:976
 msgid "Choose a domain with registered strings and an active language."
 msgstr ""
 
-#: includes/admin/class-rest.php:953
+#: includes/admin/class-rest.php:971
 msgid "Choose a .po file to import."
 msgstr ""
 
-#: includes/admin/class-rest.php:954
+#: includes/admin/class-rest.php:972
 #: src/admin/strings/tools-menu.js:168
 msgid "The file could not be uploaded."
 msgstr ""
 
-#: includes/admin/class-rest.php:955
+#: includes/admin/class-rest.php:973
 #: src/admin/strings/tools-menu.js:178
 msgid "The file is larger than 2 MB."
 msgstr ""
 
-#: includes/admin/class-rest.php:956
+#: includes/admin/class-rest.php:974
 msgid "Only .po files can be imported."
 msgstr ""
 
-#: includes/admin/class-rest.php:957
+#: includes/admin/class-rest.php:975
 msgid "The file is not a valid PO file."
 msgstr ""
 
@@ -1601,7 +1601,7 @@ msgstr ""
 
 #. translators: %s: database error.
 #: includes/cli/class-collation-command.php:92
-#: includes/cli/class-import-command.php:644
+#: includes/cli/class-import-command.php:645
 #, php-format
 msgid "The language joins fail: %s"
 msgstr ""
@@ -1624,345 +1624,355 @@ msgstr ""
 msgid "The status must be draft, pending, private or publish."
 msgstr ""
 
-#: includes/cli/class-import-command.php:115
+#: includes/cli/class-import-command.php:116
 msgid "Reset the import? The migration marker and the last import report are removed so that the WPML data can be imported again; the new import replaces the DeVorbaWP languages, translation links and strings. If you cancel the new import, the site is no longer migrated and has no DeVorbaWP translation links or imported strings: you then need a new import."
 msgstr ""
 
-#: includes/cli/class-import-command.php:120
+#: includes/cli/class-import-command.php:121
 msgid "Make a full backup of the database before you continue. The import replaces the DeVorbaWP languages, settings, translation links and strings of this site with the WPML data (WPML data is only read). Continue?"
 msgstr ""
 
-#: includes/cli/class-import-command.php:134
+#: includes/cli/class-import-command.php:135
 msgid "Importing"
 msgstr ""
 
-#: includes/cli/class-import-command.php:197
+#: includes/cli/class-import-command.php:198
 msgid "An import is in progress: run the command again without --reset to resume it, or cancel it."
 msgstr ""
 
 #. translators: %s: file path.
-#: includes/cli/class-import-command.php:216
+#: includes/cli/class-import-command.php:217
 #, php-format
 msgid "Cannot read URLs from %s: give a readable file with one URL per line."
 msgstr ""
 
-#: includes/cli/class-import-command.php:286
+#: includes/cli/class-import-command.php:287
 msgid "The import is finished and verified."
 msgstr ""
 
-#: includes/cli/class-import-command.php:287
+#: includes/cli/class-import-command.php:288
 msgid "The import is finished, but the verification found problems: see the report above."
 msgstr ""
 
-#: includes/cli/class-import-command.php:355
+#: includes/cli/class-import-command.php:356
 msgid "The sitemap could not be read completely (a limit was reached or a sitemap failed): the list may be partial."
 msgstr ""
 
-#: includes/cli/class-import-command.php:374
+#: includes/cli/class-import-command.php:375
 msgid "Give the file to write with --file=<file>."
 msgstr ""
 
 #. translators: %s: site URL.
-#: includes/cli/class-import-command.php:391
+#: includes/cli/class-import-command.php:392
 #, php-format
 msgid "No sitemap found at %s (tried wp-sitemap.xml, sitemap_index.xml and sitemap.xml)."
 msgstr ""
 
 #. translators: %s: sitemap URL.
-#: includes/cli/class-import-command.php:397
+#: includes/cli/class-import-command.php:398
 #, php-format
 msgid "The sitemap at %s gave no URL: every sitemap answered a sitemap index (the sitemap plugin may be broken). Nothing was written."
 msgstr ""
 
 #. translators: %s: sitemap URL.
-#: includes/cli/class-import-command.php:399
+#: includes/cli/class-import-command.php:400
 #, php-format
 msgid "The sitemap at %s gave no URL. Nothing was written."
 msgstr ""
 
 #. translators: %s: file path.
-#: includes/cli/class-import-command.php:408
-#: includes/cli/class-import-command.php:468
+#: includes/cli/class-import-command.php:409
+#: includes/cli/class-import-command.php:469
 #, php-format
 msgid "Cannot write %s."
 msgstr ""
 
 #. translators: 1: number of URLs, 2: sitemap URL, 3: file path.
-#: includes/cli/class-import-command.php:415
+#: includes/cli/class-import-command.php:416
 #, php-format
 msgid "Wrote %1$d URLs from %2$s to %3$s."
 msgstr ""
 
 #. translators: %s: the command to run.
-#: includes/cli/class-import-command.php:438
+#: includes/cli/class-import-command.php:439
 #, php-format
 msgid "--from-db needs WPML running, which DeVorbaWP never runs next to. On the copy where WPML is active, run: %s"
 msgstr ""
 
-#: includes/cli/class-import-command.php:445
+#: includes/cli/class-import-command.php:446
 msgid "On the copy where WPML still runs, build the list from the database instead: wp eval-file wp-content/plugins/devorbawp/includes/cli/capture-urls.php <file> from-db"
 msgstr ""
 
-#: includes/cli/class-import-command.php:456
+#: includes/cli/class-import-command.php:457
 msgid "from-db reads the URLs with WPML's own functions, and WPML is not running on this site: run the same command on the copy where WPML is active."
 msgstr ""
 
-#: includes/cli/class-import-command.php:461
+#: includes/cli/class-import-command.php:462
 msgid "The database gave no URL (no WPML language or no published content). Nothing was written."
 msgstr ""
 
 #. translators: 1: number of URLs, 2: file path.
-#: includes/cli/class-import-command.php:475
+#: includes/cli/class-import-command.php:476
 #, php-format
 msgid "Wrote %1$d URLs from the database to %2$s."
 msgstr ""
 
-#: includes/cli/class-import-command.php:517
+#: includes/cli/class-import-command.php:518
 msgid "Did you make a full backup of the database and the files? Deleting the WPML data cannot be undone."
 msgstr ""
 
 #. translators: %s: the confirmation word (ȘTERGE).
-#: includes/cli/class-import-command.php:519
+#: includes/cli/class-import-command.php:520
 #, php-format
 msgid "Type %s to delete the WPML data:"
 msgstr ""
 
-#: includes/cli/class-import-command.php:566
+#: includes/cli/class-import-command.php:567
 msgid "Dry run: nothing was deleted."
 msgstr ""
 
 #. translators: 1: tables, 2: options, 3: meta rows.
-#: includes/cli/class-import-command.php:588
+#: includes/cli/class-import-command.php:589
 #, php-format
 msgid "The WPML data was deleted: %1$d tables, %2$d options, %3$d meta rows (post, term and user meta)."
 msgstr ""
 
-#: includes/cli/class-import-command.php:603
+#: includes/cli/class-import-command.php:604
 msgid "Deleting the WPML data removes exactly:"
 msgstr ""
 
-#: includes/cli/class-import-command.php:608
+#: includes/cli/class-import-command.php:609
 msgid "WPML data to delete"
 msgstr ""
 
 #. translators: %s: database error.
-#: includes/cli/class-import-command.php:642
+#: includes/cli/class-import-command.php:643
 #, php-format
 msgid "The DeVorbaWP tables could not be converted to the collation of the WordPress tables: %s"
 msgstr ""
 
 #. translators: %s: messages of the failed checks.
-#: includes/cli/class-import-command.php:656
+#: includes/cli/class-import-command.php:657
 #, php-format
 msgid "Blocking checks failed: fix them before importing. %s"
 msgstr ""
 
-#: includes/cli/class-import-command.php:666
+#: includes/cli/class-import-command.php:667
 msgid "Analysis"
 msgstr ""
 
-#: includes/cli/class-import-command.php:669
+#: includes/cli/class-import-command.php:670
 msgid "Blocking checks failed: fix them before importing."
 msgstr ""
 
-#: includes/cli/class-import-command.php:672
+#: includes/cli/class-import-command.php:673
 msgid "No blocking checks failed. Nothing was written."
 msgstr ""
 
-#: includes/cli/class-import-command.php:687
+#: includes/cli/class-import-command.php:688
 msgid "Checks"
 msgstr ""
 
-#: includes/cli/class-import-command.php:718
+#: includes/cli/class-import-command.php:719
 msgid "OK"
 msgstr ""
 
-#: includes/cli/class-import-command.php:720
+#: includes/cli/class-import-command.php:721
 msgid "WARNING"
 msgstr ""
 
-#: includes/cli/class-import-command.php:720
+#: includes/cli/class-import-command.php:721
 msgid "FAIL"
 msgstr ""
 
-#: includes/cli/class-import-command.php:744
+#: includes/cli/class-import-command.php:745
 msgid "hidden (stay hidden for visitors)"
 msgstr ""
 
-#: includes/cli/class-import-command.php:746
+#: includes/cli/class-import-command.php:747
 msgid "Settings the import sets"
 msgstr ""
 
-#: includes/cli/class-import-command.php:750
+#: includes/cli/class-import-command.php:751
 msgid "Adjust IDs"
 msgstr ""
 
-#: includes/cli/class-import-command.php:752
+#: includes/cli/class-import-command.php:753
 msgid "off, as with WPML"
 msgstr ""
 
-#: includes/cli/class-import-command.php:753
+#: includes/cli/class-import-command.php:754
 msgid "on, as with WPML: links, query arguments, terms and ACF relationship values of another language give their translation"
 msgstr ""
 
-#: includes/cli/class-import-command.php:757
+#: includes/cli/class-import-command.php:758
 #: src/admin/settings/advanced.js:300
 msgid "Content that is not translated"
 msgstr ""
 
-#: includes/cli/class-import-command.php:757
+#: includes/cli/class-import-command.php:758
 msgid "redirect (301) to the default language, as with WPML"
 msgstr ""
 
-#: includes/cli/class-import-command.php:760
+#: includes/cli/class-import-command.php:761
 msgid "ACF options fallback"
 msgstr ""
 
-#: includes/cli/class-import-command.php:760
+#: includes/cli/class-import-command.php:761
 msgid "off (ACFML): languages without their own values stay empty, as with WPML; turn it on to show the default language's values"
 msgstr ""
 
-#: includes/cli/class-import-command.php:763
+#: includes/cli/class-import-command.php:764
 msgid "ACF options pages"
 msgstr ""
 
-#: includes/cli/class-import-command.php:763
+#: includes/cli/class-import-command.php:764
 msgid "per language (ACFML): every language has its own values, also for fields set to Copy, as with WPML"
 msgstr ""
 
-#: includes/cli/class-import-command.php:768
+#: includes/cli/class-import-command.php:769
 msgid "Site language (WPLANG)"
 msgstr ""
 
 #. translators: %s: locale, e.g. ro_RO.
-#: includes/cli/class-import-command.php:771
+#: includes/cli/class-import-command.php:772
 #, php-format
 msgid "%s (its language pack is not installed: WordPress shows English until it is)"
 msgstr ""
 
-#: includes/cli/class-import-command.php:777
+#: includes/cli/class-import-command.php:778
 msgid "Links"
 msgstr ""
 
-#: includes/cli/class-import-command.php:780
-#: includes/cli/class-import-command.php:782
+#: includes/cli/class-import-command.php:781
+#: includes/cli/class-import-command.php:783
 msgid "Orphan links (skipped)"
 msgstr ""
 
-#: includes/cli/class-import-command.php:780
-#: includes/cli/class-import-command.php:784
+#: includes/cli/class-import-command.php:781
+#: includes/cli/class-import-command.php:785
+#: includes/cli/class-import-command.php:798
+#: includes/cli/class-import-command.php:804
 msgid "total"
 msgstr ""
 
-#: includes/cli/class-import-command.php:784
+#: includes/cli/class-import-command.php:785
 msgid "Groups to normalise"
 msgstr ""
 
-#: includes/cli/class-import-command.php:789
+#: includes/cli/class-import-command.php:790
 msgid "Strings of text domains that match no installed plugin or theme (imported: --all-string-domains)"
 msgstr ""
 
-#: includes/cli/class-import-command.php:790
+#: includes/cli/class-import-command.php:791
 msgid "Strings skipped (text domain matches no installed plugin or theme: check the list)"
 msgstr ""
 
-#: includes/cli/class-import-command.php:794
-#: includes/cli/class-import-command.php:795
+#: includes/cli/class-import-command.php:797
+msgid "Translations imported but not shown: they ask for more values than the original gives, or have an invalid placeholder, and would stop the page with an error"
+msgstr ""
+
+#: includes/cli/class-import-command.php:804
+msgid "Translations that leave out a value of the original (shown; check them)"
+msgstr ""
+
+#: includes/cli/class-import-command.php:806
+#: includes/cli/class-import-command.php:807
 msgid "Translated slugs"
 msgstr ""
 
-#: includes/cli/class-import-command.php:794
+#: includes/cli/class-import-command.php:806
 msgid "post types"
 msgstr ""
 
-#: includes/cli/class-import-command.php:795
+#: includes/cli/class-import-command.php:807
 msgid "taxonomies"
 msgstr ""
 
 #. translators: %s: field mode (copy, translate...).
-#: includes/cli/class-import-command.php:798
-#: includes/cli/class-import-command.php:802
-#: includes/cli/class-import-command.php:805
-#: includes/cli/class-import-command.php:807
-#: includes/cli/class-import-command.php:808
-#: includes/cli/class-import-command.php:809
+#: includes/cli/class-import-command.php:810
+#: includes/cli/class-import-command.php:814
+#: includes/cli/class-import-command.php:817
+#: includes/cli/class-import-command.php:819
+#: includes/cli/class-import-command.php:820
+#: includes/cli/class-import-command.php:821
 #: src/admin/settings/advanced.js:329
 msgid "Custom fields"
 msgstr ""
 
 #. translators: %s: field mode (copy, translate...).
-#: includes/cli/class-import-command.php:798
+#: includes/cli/class-import-command.php:810
 #, php-format
 msgid "not ACF: %s"
 msgstr ""
 
-#: includes/cli/class-import-command.php:802
+#: includes/cli/class-import-command.php:814
 msgid "ACF names in WPML's custom field settings (their mode comes from the ACF fields below)"
 msgstr ""
 
-#: includes/cli/class-import-command.php:805
+#: includes/cli/class-import-command.php:817
 msgid "ACF fields"
 msgstr ""
 
-#: includes/cli/class-import-command.php:805
+#: includes/cli/class-import-command.php:817
 msgid "ACF is not active: field translation modes will not be imported"
 msgstr ""
 
-#: includes/cli/class-import-command.php:807
+#: includes/cli/class-import-command.php:819
 msgid "ACF fields: updated with their WPML mode"
 msgstr ""
 
-#: includes/cli/class-import-command.php:808
+#: includes/cli/class-import-command.php:820
 msgid "ACF fields: keep their own mode"
 msgstr ""
 
-#: includes/cli/class-import-command.php:809
+#: includes/cli/class-import-command.php:821
 msgid "ACF fields, local (JSON or PHP): left on the compatibility fallback"
 msgstr ""
 
-#: includes/cli/class-import-command.php:811
+#: includes/cli/class-import-command.php:823
 msgid "Widgets"
 msgstr ""
 
-#: includes/cli/class-import-command.php:811
+#: includes/cli/class-import-command.php:823
 msgid "with a language"
 msgstr ""
 
-#: includes/cli/class-import-command.php:813
+#: includes/cli/class-import-command.php:825
 msgid "Admin texts of WPML String Translation (declared for translation: option, strings)"
 msgstr ""
 
-#: includes/cli/class-import-command.php:815
+#: includes/cli/class-import-command.php:827
 #: includes/core/class-switcher-menu.php:64
 #: blocks/switcher/editor.js:51
 #: src/admin/settings/switcher.js:525
 msgid "Language switcher"
 msgstr ""
 
-#: includes/cli/class-import-command.php:815
+#: includes/cli/class-import-command.php:827
 msgid "template"
 msgstr ""
 
-#: includes/cli/class-import-command.php:816
-#: includes/cli/class-import-command.php:817
-#: includes/cli/class-import-command.php:818
-#: includes/cli/class-import-command.php:819
+#: includes/cli/class-import-command.php:828
+#: includes/cli/class-import-command.php:829
+#: includes/cli/class-import-command.php:830
+#: includes/cli/class-import-command.php:831
 msgid "Not imported"
 msgstr ""
 
-#: includes/cli/class-import-command.php:816
+#: includes/cli/class-import-command.php:828
 msgid "string packages (Gutenberg, page builders)"
 msgstr ""
 
-#: includes/cli/class-import-command.php:817
+#: includes/cli/class-import-command.php:829
 msgid "translation jobs"
 msgstr ""
 
-#: includes/cli/class-import-command.php:818
+#: includes/cli/class-import-command.php:830
 msgid "untranslated strings"
 msgstr ""
 
-#: includes/cli/class-import-command.php:819
+#: includes/cli/class-import-command.php:831
 msgid "links that are not posts or terms (comments, packages)"
 msgstr ""
 
@@ -2033,78 +2043,94 @@ msgstr ""
 msgid "%s is shown to visitors."
 msgstr ""
 
-#: includes/cli/class-strings-command.php:74
+#: includes/cli/class-strings-command.php:76
 msgid "No translatable strings found."
 msgstr ""
 
 #. translators: %d: number of strings.
-#: includes/cli/class-strings-command.php:81
+#: includes/cli/class-strings-command.php:83
 #, php-format
 msgid "Dry run: %d new strings would be registered."
 msgstr ""
 
 #. translators: %d: number of strings.
-#: includes/cli/class-strings-command.php:84
+#: includes/cli/class-strings-command.php:86
 #, php-format
 msgid "Registered %d new strings."
 msgstr ""
 
 #. translators: %s: file path.
-#: includes/cli/class-strings-command.php:117
+#: includes/cli/class-strings-command.php:119
 #, php-format
 msgid "Exported to %s."
 msgstr ""
 
 #. translators: %s: original text.
-#: includes/cli/class-strings-command.php:158
+#: includes/cli/class-strings-command.php:160
 #, php-format
 msgid "No matching string: %s"
 msgstr ""
 
+#. translators: %s: original text.
+#: includes/cli/class-strings-command.php:164
+#, php-format
+msgid "Imported but not shown (its placeholders do not match the original and would stop the page with an error): %s"
+msgstr ""
+
+#. translators: %s: original text.
+#: includes/cli/class-strings-command.php:168
+#, php-format
+msgid "The translation leaves out a value (placeholder) of the original: %s"
+msgstr ""
+
 #. translators: 1: translations imported, 2: strings registered, 3: entries skipped.
-#: includes/cli/class-strings-command.php:161
+#: includes/cli/class-strings-command.php:171
 #, php-format
 msgid "Imported %1$d translations, registered %2$d strings, skipped %3$d entries."
 msgstr ""
 
-#: includes/cli/class-strings-command.php:174
+#: includes/cli/class-strings-command.php:230
+msgid "Every saved translation can be shown."
+msgstr ""
+
+#: includes/cli/class-strings-command.php:258
 msgid "Both --domain and --lang are required."
 msgstr ""
 
 #. translators: %s: file path.
-#: includes/cli/class-strings-command.php:181
+#: includes/cli/class-strings-command.php:265
 #, php-format
 msgid "Could not write %s."
 msgstr ""
 
-#: includes/cli/class-strings-command.php:201
+#: includes/cli/class-strings-command.php:285
 msgid "A file, --domain and --lang are required."
 msgstr ""
 
 #. translators: %s: file path.
-#: includes/cli/class-strings-command.php:205
+#: includes/cli/class-strings-command.php:289
 #, php-format
 msgid "Cannot read %s."
 msgstr ""
 
 #. translators: %s: language code.
-#: includes/cli/class-strings-command.php:209
+#: includes/cli/class-strings-command.php:293
 #, php-format
 msgid "The language %s is not active."
 msgstr ""
 
 #. translators: %s: text domain.
-#: includes/cli/class-strings-command.php:213
+#: includes/cli/class-strings-command.php:297
 #, php-format
 msgid "No strings are registered for the domain %s. Use --register-unknown to create them."
 msgstr ""
 
-#: includes/cli/class-strings-command.php:218
+#: includes/cli/class-strings-command.php:302
 msgid "The file is not a valid PO file, or the language code is invalid."
 msgstr ""
 
 #. translators: %s: plugin slug.
-#: includes/cli/class-strings-command.php:288
+#: includes/cli/class-strings-command.php:372
 #, php-format
 msgid "Plugin not found: %s"
 msgstr ""
@@ -2142,7 +2168,7 @@ msgstr ""
 #: includes/core/class-switcher.php:233
 #: includes/core/class-switcher.php:236
 #: includes/integrations/woocommerce/class-orders.php:218
-#: src/admin/screens/strings.js:1223
+#: src/admin/screens/strings.js:1333
 #: src/admin/settings/switcher-site-preview.js:188
 #: src/admin/settings/switcher-site-preview.js:206
 #: src/admin/settings/switcher-site-preview.js:214
@@ -2907,68 +2933,86 @@ msgid "Reading the sitemap."
 msgstr ""
 
 #. translators: %d: number of strings.
-#: includes/import/class-report-notes.php:50
+#: includes/import/class-report-notes.php:51
 #, php-format
 msgid "Strings skipped, their text domain matches no installed plugin or theme: %d. Check the list: if a domain is still used on this site, run the whole import again with: wp devorba import-wpml --reset --all-string-domains (it replaces the DeVorbaWP translation links and strings with the WPML data again)."
 msgstr ""
 
+#. translators: 1: number of translations, 2: a WP-CLI command.
+#: includes/import/class-report-notes.php:70
+#, php-format
+msgid "Translations imported but not shown: %1$d. They ask for more values (placeholders) than the original gives, or have an invalid one, and would stop the page with an error; the original text is shown instead. Correct them in Strings (filter \"Not shown\"); list them all with: %2$s"
+msgstr ""
+
+#. translators: %d: number of translations.
+#: includes/import/class-report-notes.php:79
+#, php-format
+msgid "… and %d more"
+msgstr ""
+
+#. translators: 1: number of translations, 2: a WP-CLI command.
+#: includes/import/class-report-notes.php:85
+#, php-format
+msgid "Translations that leave out a value (placeholder) of the original: %1$d. They are shown; check that nothing is missing: %2$s"
+msgstr ""
+
 #. translators: %s: comma-separated language codes.
-#: includes/import/class-report-notes.php:67
+#: includes/import/class-report-notes.php:104
 #, php-format
 msgid "Hidden languages (visitors are redirected, editors see them): %s"
 msgstr ""
 
 #. translators: 1: number of options, 2: option name.
-#: includes/import/class-report-notes.php:112
+#: includes/import/class-report-notes.php:149
 #, php-format
 msgid "Admin texts registered in WPML String Translation are translated, as with WPML: %1$d option (its translations are the imported strings, Strings, WordPress, Site settings). They are kept in the option %2$s; to stop translating them, delete it (wp option delete %2$s)."
 msgid_plural "Admin texts registered in WPML String Translation are translated, as with WPML: %1$d options (their translations are the imported strings, Strings, WordPress, Site settings). They are kept in the option %2$s; to stop translating them, delete it (wp option delete %2$s)."
 msgstr[0] ""
 msgstr[1] ""
 
-#: includes/import/class-report-notes.php:133
+#: includes/import/class-report-notes.php:170
 msgid "Adjust IDs: on, as with WPML (\"Adjust IDs for multilingual functionality\"). On the site, links, query arguments, terms and ACF relationship, post object, page link and taxonomy values that name an element of another language give its translation in the current language (Settings, Advanced)."
 msgstr ""
 
-#: includes/import/class-report-notes.php:134
+#: includes/import/class-report-notes.php:171
 msgid "Adjust IDs: off, as with WPML (\"Adjust IDs for multilingual functionality\" was off). IDs and links in theme code keep the element they name (Settings, Advanced)."
 msgstr ""
 
-#: includes/import/class-report-notes.php:141
+#: includes/import/class-report-notes.php:178
 msgid "Content that is not translated: an address in another language whose content is not translated into it is redirected (301) to the default language, as with WPML (Settings, Advanced, \"Content that is not translated\")."
 msgstr ""
 
-#: includes/import/class-report-notes.php:148
+#: includes/import/class-report-notes.php:185
 msgid "ACF options: languages without their own values stay empty, as with WPML (ACFML). Turn on \"ACF options fallback\" (Settings, Advanced, \"Fill empty option fields from the default language\") to show the default language's values."
 msgstr ""
 
-#: includes/import/class-report-notes.php:155
+#: includes/import/class-report-notes.php:192
 msgid "ACF options pages: every language has its own values, as with ACFML, also for fields set to Copy (ACFML only copies them when an options page is saved). Settings, Advanced, \"ACF options pages: every language has its own values (as ACFML)\"."
 msgstr ""
 
 #. translators: %s: locale, e.g. ro_RO.
-#: includes/import/class-report-notes.php:163
+#: includes/import/class-report-notes.php:200
 #, php-format
 msgid "Site language set to %s (the locale of the default language, used on the login screen and in the admin, as with WPML)."
 msgstr ""
 
 #. translators: %s: locale, e.g. ro_RO.
-#: includes/import/class-report-notes.php:166
+#: includes/import/class-report-notes.php:203
 #, php-format
 msgid "Its WordPress language pack is not installed: WordPress shows English until it is, and the next save of Settings, General empties the site language again. Install it (Dashboard, Updates, or: wp language core install %s)."
 msgstr ""
 
 #. translators: 1: number of menus, 2: comma-separated menu names, 3: number of menu items.
-#: includes/import/class-report-notes.php:190
+#: includes/import/class-report-notes.php:227
 #, php-format
 msgid "Language switchers converted in menus: %1$d (menus: %2$s); WPML switcher items shown as DeVorbaWP switchers: %3$d."
 msgstr ""
 
-#: includes/import/class-report-notes.php:197
+#: includes/import/class-report-notes.php:234
 msgid "To redo by hand (WPML switchers that cannot be converted):"
 msgstr ""
 
-#: includes/import/class-report-notes.php:204
+#: includes/import/class-report-notes.php:241
 msgid "Theme code that calls the WPML switcher keeps working through the WPML compatibility layer."
 msgstr ""
 
@@ -3233,7 +3277,7 @@ msgid "WPML settings (icl_sitepress_settings) could not be read: the languages c
 msgstr ""
 
 #. translators: 1: imported strings, 2: imported translations, 3: skipped strings and translations.
-#: includes/import/steps/class-strings-step.php:138
+#: includes/import/steps/class-strings-step.php:145
 #, php-format
 msgid "Strings imported: %1$d strings, %2$d translations, %3$d skipped."
 msgstr ""
@@ -3700,91 +3744,115 @@ msgstr ""
 msgid "Languages, translatable content and how the site switches between them."
 msgstr ""
 
-#: src/admin/screens/strings.js:136
+#: src/admin/screens/strings.js:139
 msgid "All"
 msgstr ""
 
-#: src/admin/screens/strings.js:137
+#: src/admin/screens/strings.js:140
 msgid "Untranslated"
 msgstr ""
 
-#: src/admin/screens/strings.js:138
+#: src/admin/screens/strings.js:141
 msgid "Translated"
 msgstr ""
 
 #: src/admin/screens/strings.js:144
+msgid "Not shown"
+msgstr ""
+
+#: src/admin/screens/strings.js:151
 msgid "Status"
 msgstr ""
 
-#: src/admin/screens/strings.js:574
+#: src/admin/screens/strings.js:593
+msgid "Translation saved, but it is not shown on the site: see the note under the field."
+msgstr ""
+
+#: src/admin/screens/strings.js:597
 msgid "Translation saved."
 msgstr ""
 
 #. translators: %s: a language name.
-#: src/admin/screens/strings.js:706
+#: src/admin/screens/strings.js:729
 #, js-format
 msgid "Everything in this list is translated into %s. Choose another source or language to go on."
 msgstr ""
 
 #. translators: 1: number of strings, 2: a language name.
-#: src/admin/screens/strings.js:718
+#: src/admin/screens/strings.js:741
 #, js-format
 msgid "No untranslated strings after this one. %1$d string of this list is still not translated into %2$s."
 msgid_plural "No untranslated strings after this one. %1$d strings of this list are still not translated into %2$s."
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/admin/screens/strings.js:729
+#: src/admin/screens/strings.js:752
 msgid "Go to the first one"
 msgstr ""
 
-#: src/admin/screens/strings.js:739
-#: src/admin/screens/strings.js:751
+#: src/admin/screens/strings.js:764
+#: src/admin/screens/strings.js:776
 #: src/admin/strings/editor-panel.js:221
 msgid "Check your connection and try again."
 msgstr ""
 
 #. translators: %d: number of strings.
-#: src/admin/screens/strings.js:785
+#: src/admin/screens/strings.js:810
 #, js-format
 msgid "%d string deleted."
 msgid_plural "%d strings deleted."
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/admin/screens/strings.js:816
+#: src/admin/screens/strings.js:841
 msgid "The strings could not be deleted."
 msgstr ""
 
 #. translators: %d: number of strings.
-#: src/admin/screens/strings.js:828
+#: src/admin/screens/strings.js:853
 #, js-format
 msgid "The scan found %d new string."
 msgid_plural "The scan found %d new strings."
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/admin/screens/strings.js:839
-#: src/admin/screens/strings.js:1117
+#: src/admin/screens/strings.js:864
+#: src/admin/screens/strings.js:1177
 msgid "View the new strings"
 msgstr ""
 
 #. translators: 1: translations imported, 2: strings registered, 3: entries skipped, 4: entries that matched no string.
-#: src/admin/screens/strings.js:852
+#: src/admin/screens/strings.js:877
 #, js-format
 msgid "Import finished: %1$d translations imported, %2$d strings registered, %3$d entries skipped, %4$d entries matched no string."
 msgstr ""
 
 #. translators: %d: number of translations.
-#: src/admin/screens/strings.js:866
+#: src/admin/screens/strings.js:891
 #, js-format
 msgid "%d translation was not imported: it contains a quote (\"), < or > that the original text does not have."
 msgid_plural "%d translations were not imported: they contain a quote (\"), < or > that the original text does not have."
 msgstr[0] ""
 msgstr[1] ""
 
+#. translators: %d: number of translations.
+#: src/admin/screens/strings.js:906
+#, js-format
+msgid "%d imported translation is not shown on the site: its placeholders do not match the original."
+msgid_plural "%d imported translations are not shown on the site: their placeholders do not match the original."
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %d: number of translations.
+#: src/admin/screens/strings.js:920
+#, js-format
+msgid "%d translation leaves out a placeholder of the original."
+msgid_plural "%d translations leave out a placeholder of the original."
+msgstr[0] ""
+msgstr[1] ""
+
 #. translators: %d: number of strings.
-#: src/admin/screens/strings.js:900
+#: src/admin/screens/strings.js:954
 #, js-format
 msgid "%d string marked as admin only: it is left out of the untranslated numbers."
 msgid_plural "%d strings marked as admin only: they are left out of the untranslated numbers."
@@ -3792,130 +3860,142 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %d: number of strings.
-#: src/admin/screens/strings.js:907
+#: src/admin/screens/strings.js:961
 #, js-format
 msgid "%d string marked as shown on the site."
 msgid_plural "%d strings marked as shown on the site."
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/admin/screens/strings.js:925
+#: src/admin/screens/strings.js:979
 msgid "The strings could not be marked."
 msgstr ""
 
-#: src/admin/screens/strings.js:949
+#: src/admin/screens/strings.js:1003
 msgid "Activate at least one language besides the default one to translate strings."
 msgstr ""
 
-#: src/admin/screens/strings.js:955
+#: src/admin/screens/strings.js:1009
 msgid "Open the settings"
 msgstr ""
 
-#: src/admin/screens/strings.js:977
+#: src/admin/screens/strings.js:1037
 msgid "The list of strings could not be loaded. Reload the page to try again."
 msgstr ""
 
-#: src/admin/screens/strings.js:990
-#: src/admin/screens/strings.js:1144
+#: src/admin/screens/strings.js:1050
+#: src/admin/screens/strings.js:1240
 msgid "Show all strings"
 msgstr ""
 
-#: src/admin/screens/strings.js:1002
-#: src/admin/screens/strings.js:1167
+#: src/admin/screens/strings.js:1062
+#: src/admin/screens/strings.js:1263
 msgid "The strings could not be loaded. Reload the page to try again."
 msgstr ""
 
-#: src/admin/screens/strings.js:1012
-#: src/admin/screens/strings.js:1176
+#: src/admin/screens/strings.js:1072
+#: src/admin/screens/strings.js:1272
 msgid "Loading strings"
 msgstr ""
 
-#: src/admin/screens/strings.js:1077
+#: src/admin/screens/strings.js:1137
 msgid "The texts of the theme, the plugins and WordPress, translated into each language."
 msgstr ""
 
 #. translators: %d: number of strings.
-#: src/admin/screens/strings.js:1128
+#: src/admin/screens/strings.js:1188
 #, js-format
 msgid "The last scan found %d new string."
 msgid_plural "The last scan found %d new strings."
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/admin/screens/strings.js:1149
+#: src/admin/screens/strings.js:1204
+msgid "Show them"
+msgstr ""
+
+#. translators: 1: number of translations, 2: comma-separated language names.
+#: src/admin/screens/strings.js:1223
+#, js-format
+msgid "%1$d translation is not shown on the site, because its placeholders do not match the original and the page would stop with an error (%2$s). The original text is shown instead."
+msgid_plural "%1$d translations are not shown on the site, because their placeholders do not match the original and the page would stop with an error (%2$s). The original text is shown instead."
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/admin/screens/strings.js:1245
 msgid "Only the strings found by the last scan are shown."
 msgstr ""
 
-#: src/admin/screens/strings.js:1157
+#: src/admin/screens/strings.js:1253
 msgid "No strings found. Scan the theme or enable auto-registration to collect strings."
 msgstr ""
 
-#: src/admin/screens/strings.js:1198
+#: src/admin/screens/strings.js:1308
 msgid "Used in"
 msgstr ""
 
-#: src/admin/screens/strings.js:1203
+#: src/admin/screens/strings.js:1313
 msgid "Front end"
 msgstr ""
 
-#: src/admin/screens/strings.js:1207
-#: src/admin/strings/list.js:206
+#: src/admin/screens/strings.js:1317
+#: src/admin/strings/list.js:218
 msgid "Admin only"
 msgstr ""
 
-#: src/admin/screens/strings.js:1211
+#: src/admin/screens/strings.js:1321
 msgid "Front end and admin"
 msgstr ""
 
 #. translators: %s: a language name.
-#: src/admin/screens/strings.js:1231
+#: src/admin/screens/strings.js:1341
 #: src/admin/strings/editor-panel.js:239
 #, js-format
 msgid "%s (default language)"
 msgstr ""
 
-#: src/admin/screens/strings.js:1244
-#: src/admin/screens/strings.js:1248
+#: src/admin/screens/strings.js:1354
+#: src/admin/screens/strings.js:1358
 msgid "Search originals and translations"
 msgstr ""
 
-#: src/admin/screens/strings.js:1273
+#: src/admin/screens/strings.js:1383
 #: src/admin/strings/editor-panel.js:148
 msgid "Start with the first untranslated"
 msgstr ""
 
-#: src/admin/screens/strings.js:1284
+#: src/admin/screens/strings.js:1394
 msgid "Selected strings"
 msgstr ""
 
 #. translators: %d: number of strings.
-#: src/admin/screens/strings.js:1295
+#: src/admin/screens/strings.js:1405
 #, js-format
 msgid "%d string selected"
 msgid_plural "%d strings selected"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/admin/screens/strings.js:1311
+#: src/admin/screens/strings.js:1421
 msgid "Delete selected"
 msgstr ""
 
-#: src/admin/screens/strings.js:1317
+#: src/admin/screens/strings.js:1427
 msgid "Clear selection"
 msgstr ""
 
-#: src/admin/screens/strings.js:1330
-#: src/admin/strings/editor-panel.js:360
+#: src/admin/screens/strings.js:1440
+#: src/admin/strings/editor-panel.js:391
 msgid "Translate the string"
 msgstr ""
 
-#: src/admin/screens/strings.js:1345
-#: src/admin/strings/list.js:262
+#: src/admin/screens/strings.js:1455
+#: src/admin/strings/list.js:279
 msgid "Delete"
 msgstr ""
 
 #. translators: %d: number of strings.
-#: src/admin/screens/strings.js:1351
+#: src/admin/screens/strings.js:1461
 #, js-format
 msgid "Delete %d string and its translations? This cannot be undone."
 msgid_plural "Delete %d strings and their translations? This cannot be undone."
@@ -4813,12 +4893,12 @@ msgstr ""
 
 #: src/admin/strings/display-menu.js:39
 #: src/admin/strings/editor-panel.js:178
-#: src/admin/strings/list.js:159
+#: src/admin/strings/list.js:167
 msgid "Original"
 msgstr ""
 
 #: src/admin/strings/display-menu.js:45
-#: src/admin/strings/list.js:185
+#: src/admin/strings/list.js:193
 msgid "Context and location"
 msgstr ""
 
@@ -4879,72 +4959,90 @@ msgstr ""
 msgid "Empty: the translation will be removed when you save."
 msgstr ""
 
+#: src/admin/strings/editor-panel.js:278
+msgid "Saved, but not shown on the site: its placeholders (the codes replaced by a name or a number) ask for more values than the original gives, or one of them is not valid, and the page would stop with an error. The original text is shown instead."
+msgstr ""
+
+#: src/admin/strings/editor-panel.js:286
+msgid "This translation leaves out a placeholder (a code replaced by a name or a number) of the original. Check that nothing is missing."
+msgstr ""
+
 #. translators: %s: a translated text.
-#: src/admin/strings/editor-panel.js:270
+#: src/admin/strings/editor-panel.js:297
 #, js-format
 msgid "Translated by the plugin or theme’s own file: “%s”. A translation saved here replaces it."
 msgstr ""
 
-#: src/admin/strings/editor-panel.js:280
+#: src/admin/strings/editor-panel.js:307
 msgid "A translation into the default language replaces the original text on pages in that language."
 msgstr ""
 
-#: src/admin/strings/editor-panel.js:321
+#: src/admin/strings/editor-panel.js:352
 msgid "Save"
 msgstr ""
 
-#: src/admin/strings/editor-panel.js:329
+#: src/admin/strings/editor-panel.js:360
 msgid "Next untranslated"
 msgstr ""
 
-#: src/admin/strings/editor-panel.js:333
+#: src/admin/strings/editor-panel.js:364
 msgid "Next untranslated and Ctrl+Enter (⌘+Enter on a Mac) save your changes first."
 msgstr ""
 
 #. translators: %s: the reason, e.g. "You are probably offline."
-#: src/admin/strings/editor-panel.js:368
+#: src/admin/strings/editor-panel.js:399
 #, js-format
 msgid "The next untranslated string could not be loaded: %s"
 msgstr ""
 
-#: src/admin/strings/list.js:49
+#. translators: %s: a language name.
+#: src/admin/strings/list.js:51
+#, js-format
+msgid "%s: translated, but not shown"
+msgstr ""
+
+#: src/admin/strings/list.js:57
 #, js-format
 msgid "%s: translated by its own file"
 msgstr ""
 
-#: src/admin/strings/list.js:55
+#: src/admin/strings/list.js:63
 #, js-format
 msgid "%s: translated"
 msgstr ""
 
-#: src/admin/strings/list.js:61
+#: src/admin/strings/list.js:69
 #, js-format
 msgid "%s: not translated"
 msgstr ""
 
-#: src/admin/strings/list.js:142
+#: src/admin/strings/list.js:150
 msgid "Deselect all strings on this page"
 msgstr ""
 
-#: src/admin/strings/list.js:143
+#: src/admin/strings/list.js:151
 msgid "Select all strings on this page"
 msgstr ""
 
 #. translators: %s: the original text of a string.
-#: src/admin/strings/list.js:166
+#: src/admin/strings/list.js:174
 #, js-format
 msgid "Select %s"
 msgstr ""
 
-#: src/admin/strings/list.js:211
+#: src/admin/strings/list.js:223
+msgid "Translation not shown"
+msgstr ""
+
+#: src/admin/strings/list.js:228
 msgid "Unsaved changes"
 msgstr ""
 
-#: src/admin/strings/list.js:240
+#: src/admin/strings/list.js:257
 msgid "Mark as admin only"
 msgstr ""
 
-#: src/admin/strings/list.js:251
+#: src/admin/strings/list.js:268
 msgid "Mark as shown on the site"
 msgstr ""
 
