@@ -1,70 +1,93 @@
 /*
  * Base styles for the WPML-compatible legacy language switcher. Deliberately minimal.
- * Every rule is wrapped in :where() (zero specificity), so any theme rule overrides it whatever the
- * stylesheet order. That includes the open/close rules of the dropdown: a theme that restyles
- * .wpml-ls-sub-menu visibility or opacity owns that behaviour.
+ * Every class is wrapped in :where() and every selector starts with "html body": the rules win over
+ * the element resets of a theme (Bootstrap's ul { padding-left } or a { text-decoration }), and lose
+ * to any theme rule that names a class, whatever the stylesheet order (this file may be printed
+ * after the theme's). That includes the open/close rules of the dropdown: a theme that restyles
+ * .wpml-ls-sub-menu visibility or opacity owns that behaviour. What WPML's own styles did not set
+ * (the weight of the current language, the edge of the flags) is all in :where() and loses to any rule.
  */
-:where(.wpml-ls ul) {
+html body div:where(.wpml-ls) ul {
 	margin: 0;
 	padding: 0;
 	list-style: none;
 }
-:where(.wpml-ls a) {
+html body div:where(.wpml-ls) a {
 	text-decoration: none;
 }
 
-/* List, horizontal. */
-:where(.wpml-ls-legacy-list-horizontal > ul > li) {
+/* List, horizontal (WPML's own spacing). */
+html body div:where(.wpml-ls-legacy-list-horizontal) {
+	clear: both;
+	border: 1px solid transparent;
+	padding: 7px;
+}
+html body div:where(.wpml-ls-legacy-list-horizontal) > ul > li {
 	display: inline-block;
-	margin: 0 .5em 0 0;
+	margin: 0;
 	padding: 0;
+}
+html body div:where(.wpml-ls-legacy-list-horizontal) a {
+	display: block;
+	padding: 5px 10px 6px;
+	line-height: 1;
 }
 :where(.wpml-ls-legacy-list-horizontal .wpml-ls-current-language > a) {
 	font-weight: 600;
 }
 
-/* List, vertical. */
-:where(.wpml-ls-legacy-list-vertical > ul > li) {
-	display: block;
+/* List, vertical (WPML's own spacing). */
+html body div:where(.wpml-ls-legacy-list-vertical) {
+	display: table;
+	max-width: 100%;
+	border: 1px solid transparent;
+	border-bottom: 0;
+}
+html body div:where(.wpml-ls-legacy-list-vertical) > ul > li {
 	margin: 0;
 	padding: 0;
+	list-style: none;
 }
-:where(.wpml-ls-legacy-list-vertical a) {
+html body div:where(.wpml-ls-legacy-list-vertical) a {
 	display: block;
-	padding: .3em .6em;
+	border-bottom: 1px solid transparent;
+	padding: 5px 10px;
+	line-height: 1;
 }
 
 /* Flags. */
-:where(.wpml-ls-flag) {
+html body img:where(.wpml-ls-flag) {
 	display: inline;
 	vertical-align: middle;
+}
+:where(.wpml-ls-flag) {
 	border-radius: 2px;
 	box-shadow: 0 0 0 1px rgba(0, 0, 0, .1);
 }
-:where(.wpml-ls-flag + span) {
+html body img:where(.wpml-ls-flag) + span {
 	margin-left: .4em;
 }
 
 /* Dropdown: opens on hover, keyboard focus and (script) tap, closed otherwise. */
-:where(.wpml-ls-legacy-dropdown) {
+html body div:where(.wpml-ls-legacy-dropdown) {
 	position: relative;
 	display: inline-block;
 }
-:where(.wpml-ls-legacy-dropdown > ul > li) {
+html body div:where(.wpml-ls-legacy-dropdown) > ul > li {
 	position: relative;
 	margin: 0;
 }
-:where(.wpml-ls-legacy-dropdown a) {
+html body div:where(.wpml-ls-legacy-dropdown) a {
 	display: block;
 	padding: .35em .75em;
 	line-height: 1.4;
 	white-space: nowrap;
 }
-:where(.wpml-ls-legacy-dropdown .wpml-ls-item-toggle) {
+html body div:where(.wpml-ls-legacy-dropdown) a:where(.wpml-ls-item-toggle) {
 	position: relative;
 	padding-right: 1.75em;
 }
-:where(.wpml-ls-legacy-dropdown .wpml-ls-item-toggle)::after {
+html body div:where(.wpml-ls-legacy-dropdown) a:where(.wpml-ls-item-toggle)::after {
 	content: "";
 	position: absolute;
 	top: 50%;
@@ -73,7 +96,7 @@
 	border: .3em solid transparent;
 	border-top-color: currentcolor;
 }
-:where(.wpml-ls-legacy-dropdown .wpml-ls-sub-menu) {
+html body div:where(.wpml-ls-legacy-dropdown) ul:where(.wpml-ls-sub-menu) {
 	position: absolute;
 	top: 100%;
 	left: 0;
@@ -86,14 +109,14 @@
 	border-top: 0;
 	transition: opacity .15s ease, visibility .15s ease;
 }
-:where(.wpml-ls-legacy-dropdown .wpml-ls-current-language:hover > .wpml-ls-sub-menu),
-:where(.wpml-ls-legacy-dropdown .wpml-ls-current-language:focus-within > .wpml-ls-sub-menu),
-:where(.wpml-ls-legacy-dropdown .wpml-ls-current-language.is-open > .wpml-ls-sub-menu) {
+html body div:where(.wpml-ls-legacy-dropdown) li:where(.wpml-ls-current-language:hover) > ul:where(.wpml-ls-sub-menu),
+html body div:where(.wpml-ls-legacy-dropdown) li:where(.wpml-ls-current-language:focus-within) > ul:where(.wpml-ls-sub-menu),
+html body div:where(.wpml-ls-legacy-dropdown) li:where(.wpml-ls-current-language.is-open) > ul:where(.wpml-ls-sub-menu) {
 	visibility: visible;
 	opacity: 1;
 }
 @media (prefers-reduced-motion: reduce) {
-	:where(.wpml-ls-legacy-dropdown .wpml-ls-sub-menu) {
+	html body div:where(.wpml-ls-legacy-dropdown) ul:where(.wpml-ls-sub-menu) {
 		transition: none;
 	}
 }

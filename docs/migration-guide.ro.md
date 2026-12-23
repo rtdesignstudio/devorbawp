@@ -709,6 +709,12 @@ Ce poți face:
   căutare sitemap-ul WordPress: DeVorbaWP îl umple cu toate limbile care nu sunt ascunse;
 - verifică titlurile și descrierile câtorva pagini traduse.
 
+Cu Yoast SEO, adresa canonică, `og:url`, datele structurate și breadcrumbs-urile unei pagini traduse
+sunt ale paginii înseși, chiar dacă tabelul Yoast ține altă adresă: DeVorbaWP le corectează la
+afișare (din 0.9.5), cum făcea add-on-ul WPML SEO. Căutările Yoast
+după adresă (ruta lui REST `get_head`) citesc în continuare tabelul: ca să-l corectezi și pe el,
+rulează `wp yoast index --reindex`.
+
 ### Probleme: paginile traduse răspund cu 404 (colaționarea bazei de date)
 
 Pe un site vechi, tabelele WordPress pot folosi altă colaționare decât cea pe care WordPress o

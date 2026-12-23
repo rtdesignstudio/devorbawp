@@ -99,7 +99,7 @@ On a site migrated from WPML, themes may print their own switcher with `do_actio
 
 ## What stage 2 includes
 
-Optional integrations, loaded only when the plugin they extend is active (ACF, SCF and Contact Form 7). Nothing changes, and nothing errors, when they are missing. ACF Pro and SCF behave the same, because both use the `acf_*` API.
+Optional integrations, loaded only when the plugin they extend is active (ACF, SCF, Contact Form 7 and Yoast SEO). Nothing changes, and nothing errors, when they are missing. ACF Pro and SCF behave the same, because both use the `acf_*` API.
 
 ### ACF / SCF custom fields
 
@@ -315,6 +315,12 @@ What else the import carries over or tells you:
 Read the full guide before migrating a live site: [English](docs/migration-guide.md), [Română](docs/migration-guide.ro.md). It covers the checks, the report, themes that test for WPML internals, what is not migrated and how to go back to WPML.
 
 ## Changelog
+
+### 0.9.5 (2026-12-23, findings of the first live migration)
+
+- **Yoast SEO: canonical addresses of translated pages.** Yoast stores the address of every page; for a translation it may hold the original's address, or one that answers 404, which the add-on WPML SEO corrected when the page was shown. After a migration it reached the canonical tag. DeVorbaWP now gives Yoast the current address of the page in its own language (canonical, `og:url`, schema, breadcrumbs), also for author and post type archives, and the home of the language as the site in the schema. Pages of sites already migrated are right without a reindex.
+- **The WPML-compatible language switcher keeps its look on Bootstrap themes.** Element resets of a theme (`ul`, `a`) no longer override its base styles; any theme rule that names a class still does. The lists use the spacing WPML gave them: on a site already migrated, look at the switcher after the update, and remove CSS added to correct it.
+- **Import report:** normal temporary redirects are on the line of the language ("ro: 0 / 50, and 50 redirected to a page that answers 200").
 
 ### 0.9.4 (2026-12-22, findings of two migration pilots)
 

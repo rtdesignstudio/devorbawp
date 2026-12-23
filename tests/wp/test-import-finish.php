@@ -2390,7 +2390,9 @@ function test_verify_sample_accepts_temporary_redirects_of_the_site() {
 	devorba_assert_eq( array( $v['urls']['ro']['ok'], $v['urls']['ro']['redirected'], $v['urls']['ro']['failed'] ), array( 0, $v['urls']['ro']['checked'], array() ), 'ro: temporary redirects to pages that answer 200 are counted apart' );
 	devorba_assert_eq( $v['urls']['en']['redirected'], $v['urls']['en']['checked'], 'en: too' );
 	devorba_assert( $v['ok'], 'they do not fail the verification' );
-	devorba_assert( false !== strpos( $text, 'temporary redirect' ), 'the report says so' );
+	$n = $v['urls']['ro']['checked'];
+	devorba_assert( false !== strpos( $text, "  ro: 0 / {$n}, and {$n} redirected to a page that answers 200\n" ), 'the line of the language says so' );
+	devorba_assert( false !== strpos( $text, 'Temporary redirects to another page' ), 'and why it is not a problem' );
 }
 
 function test_verify_sample_still_fails_on_other_redirects() {

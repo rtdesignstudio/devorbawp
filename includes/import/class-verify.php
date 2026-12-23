@@ -1512,7 +1512,13 @@ class Verify {
 					$lines[] = '  ' . sprintf( __( '%s: hidden language, not requested (visitors are redirected to the default language)', 'devorba' ), $lang );
 					continue;
 				}
-				$lines[] = sprintf( '  %s: %d / %d', $lang, $u['ok'], $u['checked'] );
+				if ( empty( $u['redirected'] ) ) {
+					$lines[] = sprintf( '  %s: %d / %d', $lang, $u['ok'], $u['checked'] );
+				} else {
+					// "0 / 50" alone reads as 50 problems.
+					/* translators: 1: language code, 2: URLs answering 200, 3: URLs checked, 4: URLs redirected. */
+					$lines[] = '  ' . sprintf( __( '%1$s: %2$d / %3$d, and %4$d redirected to a page that answers 200', 'devorba' ), $lang, $u['ok'], $u['checked'], $u['redirected'] );
+				}
 				if ( ! empty( $u['unsampled'] ) ) {
 					/* translators: %d: number of published items. */
 					$lines[] = '    <-- ' . sprintf( __( 'No URL was sampled, but this language has %d published items: nothing was checked.', 'devorba' ), (int) $u['unsampled'] );
@@ -1523,8 +1529,7 @@ class Verify {
 						/* translators: %s: URL. */
 						$lines[] = '    <-- ' . sprintf( __( 'The redirects all lead to the same page and no other page answers 200, so nothing was checked: %s', 'devorba' ), $only );
 					} else {
-						/* translators: %d: number of URLs. */
-						$lines[] = '    ' . sprintf( __( 'Sent to another page of the site by a temporary redirect, as course and membership plugins do (not a problem): %d', 'devorba' ), (int) $u['redirected'] );
+						$lines[] = '    ' . __( 'Temporary redirects to another page of the site, as course and membership plugins make (not a problem):', 'devorba' );
 						foreach ( array_slice( (array) $u['redirected_to'], 0, self::SHOWN_REDIRECTS ) as $pair ) {
 							$lines[] = sprintf( '      %s -> %s', $pair[0], $pair[1] );
 						}

@@ -136,7 +136,11 @@ function test_css_printed_inline_after_head() {
 	devorba_assert( false === strpos( $again, 'wpml-ls.css' ), 'printed once per request' );
 }
 
-function test_css_uses_zero_specificity_selectors() {
+/**
+ * Classes add no specificity (any theme rule with a class wins), elements do (the element resets
+ * of a theme lose): "html body div:where(.wpml-ls) ul".
+ */
+function test_css_beats_element_resets_and_no_class_rule() {
 	$css = (string) file_get_contents( DEVORBA_PATH . 'assets/compat/wpml-ls.css' );
 	$css = preg_replace( '#/\*.*?\*/#s', '', $css );
 	preg_match_all( '#([^{}]+)\{#', $css, $m );
@@ -145,7 +149,13 @@ function test_css_uses_zero_specificity_selectors() {
 			continue;
 		}
 		foreach ( explode( ',', $selectors ) as $selector ) {
-			devorba_assert( 0 === strpos( trim( $selector ), ':where(' ), 'selector wrapped in :where(): ' . trim( $selector ) );
+			$selector = trim( $selector );
+			if ( in_array( $selector, array( ':where(.wpml-ls-flag)', ':where(.wpml-ls-legacy-list-horizontal .wpml-ls-current-language > a)' ), true ) ) {
+				continue; // Not in WPML's styles: loses to everything.
+			}
+			devorba_assert( 0 === strpos( $selector, 'html body ' ), 'wins over element resets: ' . $selector );
+			$outside = (string) preg_replace( '#:where\([^()]*\)#', '', $selector );
+			devorba_assert( false === strpbrk( str_replace( '::after', '', $outside ), '.#[:' ), 'no class, id, attribute or state outside :where(): ' . $selector );
 		}
 	}
 }

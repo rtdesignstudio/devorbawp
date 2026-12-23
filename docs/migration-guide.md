@@ -685,6 +685,12 @@ What you can do:
   sitemap to search engines: DeVorbaWP fills it with every language that is not hidden;
 - check the titles and descriptions of a few translated pages.
 
+With Yoast SEO, the canonical address, `og:url`, schema and breadcrumbs of a translated page are
+those of the page itself, even when Yoast's own table stores another address: DeVorbaWP corrects
+them when the page is shown (since 0.9.5), as the add-on WPML SEO did. Yoast's own lookups
+by address (its `get_head` REST route) still read the table: to correct it too, run
+`wp yoast index --reindex`.
+
 ### Troubleshooting: translated pages answer 404 (database collation)
 
 On an old site the WordPress tables can use another collation than the one WordPress uses for

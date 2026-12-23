@@ -1,7 +1,7 @@
 <?php
 /**
- * Loads the integrations whose plugin is active (ACF/SCF, Contact Form 7, and WooCommerce when its
- * switch is on).
+ * Loads the integrations whose plugin is active (ACF/SCF, Contact Form 7, Yoast SEO, and WooCommerce
+ * when its switch is on).
  *
  * @package DeVorba
  */
@@ -60,6 +60,7 @@ class Loader {
 		return array(
 			'acf'         => function_exists( 'acf_get_field' ),
 			'cf7'         => defined( 'WPCF7_VERSION' ),
+			'yoast'       => defined( 'WPSEO_VERSION' ),
 			'woocommerce' => self::woocommerce_class_exists() && Woocommerce\Toggle::enabled(),
 		);
 	}
@@ -86,6 +87,10 @@ class Loader {
 		if ( ! empty( $detected['cf7'] ) ) {
 			Cf7\Module::init();
 			$loaded[] = 'cf7';
+		}
+		if ( ! empty( $detected['yoast'] ) ) {
+			Yoast\Module::init();
+			$loaded[] = 'yoast';
 		}
 		if ( ! empty( $detected['woocommerce'] ) ) {
 			Woocommerce\Module::init();

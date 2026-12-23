@@ -2,18 +2,36 @@
     "format": 1,
     "slug": "devorbawp",
     "channel": "stable",
-    "version": "0.9.3",
-    "package": "https://github.com/rtdesignstudio/devorbawp/releases/download/v0.9.3/devorbawp.zip",
-    "sha256": "d38c31b83e946772a2f55fea849f027d6aa652ecd0ffa80a12ae0741dd844979",
-    "signature": "FZSoLPfdZLa7HoehuvKcWonP1ywwPRJLYe5Zocokzn/acVHGJIxwXvGEgycoYR0TtXrIUJLA24z/sbfJH6ooBg==",
+    "version": "0.9.4",
+    "package": "https://github.com/rtdesignstudio/devorbawp/releases/download/v0.9.4/devorbawp.zip",
+    "sha256": "d14fbd523034ac0c365246211e875552fe50d80e2ca20c378472fab7c631c572",
+    "signature": "EGKXFW4pFHQHDXV2YSdhaUfOWFFrG3A3O4PBn2iECpZ7P8Vj9ECVj6obbfAVGG63pr+JHnU/I8vxwxw0+1oDCA==",
     "requires_wp": "6.5",
     "requires_php": "7.4",
     "tested_wp": "7.2",
-    "released": "2026-12-22T11:28:30Z",
-    "issued": "2026-12-22T12:22:05Z",
-    "expires": "2027-02-20T12:22:05Z",
+    "released": "2026-12-23T07:28:15Z",
+    "issued": "2026-12-23T08:10:41Z",
+    "expires": "2027-02-21T08:10:41Z",
     "revoked": [],
     "notes": [
+        {
+            "version": "0.9.4",
+            "date": "2026-12-22",
+            "items": [
+                "Child categories missing in the other languages. With \"Adjust links and IDs\" on and hierarchical terms translated, the parent/child map WordPress stores per taxonomy kept only the language that built it: get_terms() with child_of or parent, and category archives, found no child terms in the others (a region filter lost most of its options). The map now holds every language; the stored maps are rebuilt after the update.",
+                "ACF options, as with newer ACFML. A text field set to Translate that was never saved in a language shows the default language's value when the site's ACFML did so (5.4 does); before, the import left it empty.",
+                "Cancelling an import started again (--reset) puts the earlier migration back, instead of leaving the site without translations.",
+                "The language switcher keeps the searched words on a search results page.",
+                "Deleting the WPML data also removes the term hierarchies WPML stored per language ({taxonomy}_children_{language}).",
+                "Previous and next post links stay in the current language (the_post_navigation(), previous_post_link(), get_adjacent_post(), the navigation link block), as with WPML. Before, they could show the neighbour in another language, with its title in that language, or link to the page itself.",
+                "Import verification: no false problems on course and membership sites. Sampled URLs that a plugin sends to another page of the same language with a temporary redirect (a lesson to its course) are counted apart. Permanent redirects, and a language where everything leads to one page (a \"coming soon\" page), are still problems.",
+                "Import messages: how long to wait after an import stopped by force, what to do when --compare-urls comes too late, and in the report the number of posts marked \"needs update\" in WPML.",
+                "Translations that leave out a value of the original (a missing %s) are now listed in the WPML dry run and the import report, with their domain and language, not only counted.",
+                "Strings screen: the status filters wrap in a narrow window, so Not shown can be reached at a width of 1024 px.",
+                "WP-CLI: wp help devorba strings lists only the real subcommands (scan, export, import, unsafe).",
+                "Migration guide: what the address of an untranslated posts page answers, compared with WPML."
+            ]
+        },
         {
             "version": "0.9.3",
             "date": "2026-12-22",
@@ -69,18 +87,6 @@
                 "Child categories in every language. WordPress stores the parent → children map of each hierarchical taxonomy ({taxonomy}_children); its query was language-filtered, so the map held the parents of whichever language rebuilt it last, and in the other languages get_categories( 'child_of' => … ) returned nothing and category archives (category_name, cat) lost the posts that are only in child categories. The map is now built from every language. The plugin update, the activation and the end of an import delete the stored maps of the translatable hierarchical taxonomies once; WordPress rebuilds them on demand.",
                 "The cancel of an import whose batch holds the lock now says \"try the cancel again in a few minutes (the lock expires after 5 minutes)\".",
                 "Migration guide: hidden languages, menus, the switcher conversion and the list to redo, term slugs, the SEO warning and --all-string-domains."
-            ]
-        },
-        {
-            "version": "0.8.2",
-            "date": "2026-12-15",
-            "items": [
-                "Translated pages answered 404 on sites whose tables use an older collation. On an old install the WordPress tables can be in utf8mb4_unicode_ci while DeVorbaWP created its tables in the collation WordPress uses for new tables (utf8mb4_unicode_520_ci); MySQL cannot compare the two, so every language query failed (Illegal mix of collations) and found nothing. DeVorbaWP now creates its tables in the collation of wp_posts, and the update (schema 8) converts the translations table, the only one joined with WordPress tables, once (ALTER TABLE … CONVERT TO, only between collations of the same character set, under a lock, logged; by the first admin screen, any WP-CLI command or WP-Cron, which a front-end update schedules; a visitor's request converts it itself only when its language queries really fail). The table, not the queries, is aligned, so the joins keep using their indexes. The post, term and comment query caches are invalidated after the conversion; purge the page cache too. New command: wp devorba collation [--fix].",
-                "Checks and notice. The checks before a WPML import compare the collations: the dry run warns, the import converts the table after its confirmation, and it is blocked when the language joins still fail (for example when wp_posts and wp_term_taxonomy differ: the host must convert the WordPress tables). Administrators (super admins on multisite) see a notice with the database error while the joins fail, or when a conversion failed, with a button that converts the table.",
-                "The import verification no longer passes when it checked nothing. It fails when a database query of the verification fails (the errors are in the report; errors of other code are reported without failing it), when a language has published items but its sample is empty, and when a URL list was given but not compared in full. A resumed wp devorba import-wpml now takes --compare-urls too (it was ignored before), as long as the verification has not started.",
-                "Compare list fixes from the pilot. URLs with unencoded non-ASCII characters (Cyrillic, U+202F) were corrupted (parse_url() turned some bytes into _) and the database then refused the whole list, silently: they are now percent-encoded before parsing and compared in both forms. capture-urls writes the home of the captured site on the first line (# home: <url>), and the import maps that folder to this site's folder, so a site in a sub folder is checked on its copy, not on the original. A list or import state the database refuses to save stops the import with the error (the pilot's verification looped forever on a state it could not save); the sitemap phase runs at most 3 times.",
-                "Cancel. While a batch holds the import lock (up to 5 minutes after a killed batch), the cancel answers \"try again within 5 minutes\" instead of an error, and a cancelled import leaves the site not migrated. A batch whose lock was taken over (it ran past 5 minutes) stops without saving its state.",
-                "Migration guide: a troubleshooting section about the collation."
             ]
         }
     ]
