@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: DeVorbaWP\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/RTranslate\n"
-"POT-Creation-Date: 2026-12-22T14:17:23+00:00\n"
+"POT-Creation-Date: 2026-12-23T07:17:28+00:00\n"
 "PO-Revision-Date: 2026-12-09 08:04+0000\n"
 "Last-Translator: RT.md\n"
 "Language-Team: ru_RU\n"
@@ -3476,7 +3476,7 @@ msgstr ""
 "перехватил другой процесс): он остановлен без сохранения."
 
 #. translators: 1: option name, 2: database error.
-#: includes/import/class-engine.php:796 includes/import/class-verify.php:208
+#: includes/import/class-engine.php:796 includes/import/class-verify.php:223
 #, php-format
 msgid "The import could not save %1$s: %2$s"
 msgstr "Импорт не смог сохранить %1$s: %2$s"
@@ -3805,7 +3805,7 @@ msgid "No SEO plugin with a WPML integration is active."
 msgstr "Ни один SEO-плагин с интеграцией WPML не активен."
 
 #. translators: 1: folder of this site, such as /site/, 2: the line to add, such as "# home: https://www.example.com".
-#: includes/import/class-verify.php:254
+#: includes/import/class-verify.php:269
 #, php-format
 msgid ""
 "The URL list has no \"# home:\" line and none of its URLs is under the "
@@ -3820,47 +3820,47 @@ msgstr ""
 "которая пишет эту строку, или добавьте первую строку вида %2$s с адресом "
 "сайта, с которого взят список."
 
-#: includes/import/class-verify.php:412
+#: includes/import/class-verify.php:431
 msgid "Verification passed."
 msgstr "Проверка пройдена."
 
-#: includes/import/class-verify.php:413
+#: includes/import/class-verify.php:432
 msgid "Verification found problems: see the report."
 msgstr "Проверка обнаружила проблемы: см. отчёт."
 
-#: includes/import/class-verify.php:1320
+#: includes/import/class-verify.php:1439
 msgid "DeVorbaWP import report"
 msgstr "Отчёт об импорте DeVorbaWP"
 
 #. translators: 1: start time, 2: end time (UTC).
-#: includes/import/class-verify.php:1322
+#: includes/import/class-verify.php:1441
 #, php-format
 msgid "Started %1$s, finished %2$s (UTC)."
 msgstr "Начат %1$s, завершён %2$s (UTC)."
 
-#: includes/import/class-verify.php:1323
+#: includes/import/class-verify.php:1442
 msgid "Verification: passed."
 msgstr "Проверка: пройдена."
 
-#: includes/import/class-verify.php:1323
+#: includes/import/class-verify.php:1442
 msgid "Verification: problems found."
 msgstr "Проверка: обнаружены проблемы."
 
 #. translators: %s: comma-separated type names.
-#: includes/import/class-verify.php:1329
+#: includes/import/class-verify.php:1448
 #, php-format
 msgid "Types not registered on this site (skipped): %s"
 msgstr "Типы, не зарегистрированные на этом сайте (пропущены): %s"
 
 #. translators: 1: imported links, 2: normalised sources.
-#: includes/import/class-verify.php:1335
+#: includes/import/class-verify.php:1454
 #, php-format
 msgid "Translation links: %1$d imported, %2$d sources normalised."
 msgstr ""
 "Связи переводов: импортировано — %1$d, нормализовано источников — %2$d."
 
 #. translators: 1: updated fields, 2: fields kept, 3: local fields.
-#: includes/import/class-verify.php:1343
+#: includes/import/class-verify.php:1462
 #, php-format
 msgid ""
 "ACF fields: %1$d updated with their WPML mode, %2$d kept their own mode, "
@@ -3871,13 +3871,13 @@ msgstr ""
 "— %3$d."
 
 #. translators: 1: strings, 2: translations.
-#: includes/import/class-verify.php:1348
+#: includes/import/class-verify.php:1467
 #, php-format
 msgid "Strings: %1$d strings, %2$d translations."
 msgstr "Строки: строк — %1$d, переводов — %2$d."
 
 #. translators: %d: number of string translations.
-#: includes/import/class-verify.php:1351
+#: includes/import/class-verify.php:1470
 #, php-format
 msgid ""
 "Translations marked \"needs update\" in WPML, imported as translated (WPML "
@@ -3887,27 +3887,27 @@ msgstr ""
 "переведённые (WPML их показывает): %d"
 
 #. translators: %d: number of strings.
-#: includes/import/class-verify.php:1355
+#: includes/import/class-verify.php:1474
 #, php-format
 msgid "ACF field group texts (labels, choices, instructions): %d"
 msgstr "Тексты групп полей ACF (подписи, варианты, инструкции): %d"
 
 #. translators: %d: number of strings.
-#: includes/import/class-verify.php:1359
+#: includes/import/class-verify.php:1478
 #, php-format
 msgid "Texts of the WordPress context (default text domain): %d"
 msgstr "Тексты контекста WordPress (текстовый домен по умолчанию): %d"
 
-#: includes/import/class-verify.php:1370
+#: includes/import/class-verify.php:1489
 msgid "Links (expected / imported):"
 msgstr "Связи (ожидалось / импортировано):"
 
-#: includes/import/class-verify.php:1373
+#: includes/import/class-verify.php:1492
 msgid "mismatch"
 msgstr "несовпадение"
 
 #. translators: %d: number of translation links.
-#: includes/import/class-verify.php:1378
+#: includes/import/class-verify.php:1497
 #, php-format
 msgid ""
 "Translation links created on this site during the import (not from WPML, "
@@ -3917,13 +3917,13 @@ msgstr ""
 "сведения): %d"
 
 #. translators: 1: expected strings, 2: imported strings.
-#: includes/import/class-verify.php:1381
+#: includes/import/class-verify.php:1500
 #, php-format
 msgid "Strings (expected / imported): %1$d / %2$d"
 msgstr "Строки (ожидалось / импортировано): %1$d / %2$d"
 
 #. translators: %d: number of strings.
-#: includes/import/class-verify.php:1384
+#: includes/import/class-verify.php:1503
 #, php-format
 msgid ""
 "Strings registered on this site during the import (not from WPML, "
@@ -3933,17 +3933,17 @@ msgstr ""
 "сведения): %d"
 
 #. translators: 1: WPML translated slugs, 2: imported slug types.
-#: includes/import/class-verify.php:1387
+#: includes/import/class-verify.php:1506
 #, php-format
 msgid "Translated slugs (WPML / imported): %1$d / %2$d"
 msgstr "Переведённые слаги (WPML / импортировано): %1$d / %2$d"
 
-#: includes/import/class-verify.php:1389
+#: includes/import/class-verify.php:1508
 msgid "URLs answering 200 (random sample per language):"
 msgstr "URL, отвечающие 200 (случайная выборка по языкам):"
 
 #. translators: %s: language code.
-#: includes/import/class-verify.php:1393
+#: includes/import/class-verify.php:1512
 #, php-format
 msgid ""
 "%s: hidden language, not requested (visitors are redirected to the default "
@@ -3953,7 +3953,7 @@ msgstr ""
 "умолчанию)"
 
 #. translators: %d: number of published items.
-#: includes/import/class-verify.php:1399
+#: includes/import/class-verify.php:1518
 #, php-format
 msgid ""
 "No URL was sampled, but this language has %d published items: nothing was "
@@ -3962,14 +3962,34 @@ msgstr ""
 "В выборку не попал ни один URL, хотя у этого языка %d опубликованных "
 "элементов: ничего не проверено."
 
+#. translators: %s: URL.
+#: includes/import/class-verify.php:1524
+#, php-format
+msgid ""
+"The redirects all lead to the same page and no other page answers 200, so "
+"nothing was checked: %s"
+msgstr ""
+"Все перенаправления ведут на одну и ту же страницу, и ни одна другая "
+"страница не отвечает 200, поэтому ничего не проверено: %s"
+
+#. translators: %d: number of URLs.
+#: includes/import/class-verify.php:1527
+#, php-format
+msgid ""
+"Sent to another page of the site by a temporary redirect, as course and "
+"membership plugins do (not a problem): %d"
+msgstr ""
+"Отправлены на другую страницу сайта временным перенаправлением, как делают "
+"плагины курсов и подписок (это не проблема): %d"
+
 #. translators: %d: number of errors.
-#: includes/import/class-verify.php:1408
+#: includes/import/class-verify.php:1541
 #, php-format
 msgid "Database errors during the verification (it cannot pass): %d"
 msgstr "Ошибки базы данных во время проверки (она не может пройти): %d"
 
 #. translators: %d: number of errors.
-#: includes/import/class-verify.php:1416
+#: includes/import/class-verify.php:1549
 #, php-format
 msgid ""
 "Database errors of other code during the verification (maybe another plugin; "
@@ -3979,7 +3999,7 @@ msgstr ""
 "плагин; на результат проверки не влияют): %d"
 
 #. translators: %d: number of URLs.
-#: includes/import/class-verify.php:1424
+#: includes/import/class-verify.php:1557
 #, php-format
 msgid ""
 "A list of %d URLs captured before the migration was given, but it was not "
@@ -3988,7 +4008,7 @@ msgstr ""
 "Был передан список из %d URL, сохранённых до миграции, но он не был сверен."
 
 #. translators: 1: URLs answering 200, 2: URLs in the list.
-#: includes/import/class-verify.php:1431
+#: includes/import/class-verify.php:1564
 #, php-format
 msgid ""
 "URLs captured before the migration: %1$d of %2$d answer 200 without a "
@@ -3997,7 +4017,7 @@ msgstr ""
 "URL, сохранённые до миграции: %1$d из %2$d отвечают 200 без перенаправления."
 
 #. translators: 1: URLs answering 200, 2: URLs in the list, 3: URLs redirected to the default language.
-#: includes/import/class-verify.php:1434
+#: includes/import/class-verify.php:1567
 #, php-format
 msgid ""
 "URLs captured before the migration: %1$d of %2$d answer 200 without a "
@@ -4007,13 +4027,13 @@ msgstr ""
 "%3$d перенаправляются на язык по умолчанию (не переведены)."
 
 #. translators: 1: URLs checked, 2: URLs given.
-#: includes/import/class-verify.php:1438
+#: includes/import/class-verify.php:1571
 #, php-format
 msgid "Only %1$d of the %2$d URLs given were checked."
 msgstr "Проверено только %1$d из %2$d переданных URL."
 
 #. translators: %d: number of URLs.
-#: includes/import/class-verify.php:1442
+#: includes/import/class-verify.php:1575
 #, php-format
 msgid ""
 "Skipped, their language is hidden (visitors are redirected to the default "
@@ -4023,60 +4043,60 @@ msgstr ""
 "%d"
 
 #. translators: %d: number of URLs.
-#: includes/import/class-verify.php:1448
+#: includes/import/class-verify.php:1581
 #, php-format
 msgid "Missing (404/410): %d"
 msgstr "Отсутствуют (404/410): %d"
 
 #. translators: %d: number of URLs.
-#: includes/import/class-verify.php:1453
+#: includes/import/class-verify.php:1586
 #, php-format
 msgid "Other status codes: %d"
 msgstr "Другие коды ответа: %d"
 
 #. translators: %d: number of URLs.
-#: includes/import/class-verify.php:1461
+#: includes/import/class-verify.php:1594
 #, php-format
 msgid "Redirect to the default language (not translated, as with WPML): %d"
 msgstr "Перенаправляются на язык по умолчанию (не переведены, как в WPML): %d"
 
 #. translators: %d: number of URLs.
-#: includes/import/class-verify.php:1465
+#: includes/import/class-verify.php:1598
 #, php-format
 msgid "Redirects to the default language (untranslated): %d"
 msgstr "Перенаправляются на язык по умолчанию (не переведены): %d"
 
-#: includes/import/class-verify.php:1470
+#: includes/import/class-verify.php:1603
 msgid "(as with WPML)"
 msgstr "(как в WPML)"
 
 #. translators: %d: number of URLs.
-#: includes/import/class-verify.php:1476
+#: includes/import/class-verify.php:1609
 #, php-format
 msgid "Redirected on this site (final URL answers 200): %d"
 msgstr "Перенаправлены на этом сайте (конечный URL отвечает 200): %d"
 
 #. translators: %d: number of URLs.
-#: includes/import/class-verify.php:1481
+#: includes/import/class-verify.php:1614
 #, php-format
 msgid "In the sitemap now but not in the list: %d"
 msgstr "Есть в карте сайта сейчас, но нет в списке: %d"
 
 #. translators: %d: number of attempts.
-#: includes/import/class-verify.php:1487
+#: includes/import/class-verify.php:1620
 #, php-format
 msgid ""
 "The sitemap of this site was not read: the attempt did not finish %d times."
 msgstr ""
 "Карта сайта этого сайта не прочитана: попытка не завершилась %d раза подряд."
 
-#: includes/import/class-verify.php:1489
+#: includes/import/class-verify.php:1622
 msgid ""
 "The sitemap could not be read completely: the list above may be partial."
 msgstr ""
 "Не удалось полностью прочитать карту сайта: список выше может быть неполным."
 
-#: includes/import/class-verify.php:1495
+#: includes/import/class-verify.php:1628
 msgid "Log:"
 msgstr "Журнал:"
 

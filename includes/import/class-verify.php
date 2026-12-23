@@ -14,7 +14,11 @@
  *   devorba/import/verify_budget, 1 to BUDGET): no request outlives the batch deadline, and a
  *   URL whose request the deadline cut short is checked again, first, in the next batch (the
  *   first URL of a batch is recorded whatever happens, so every batch makes progress); a
- *   sampled URL must answer 200 itself (a canonical permalink that redirects is a problem); a listed URL may
+ *   sampled URL must answer 200 itself (a canonical permalink that redirects is a problem), or
+ *   send visitors with a temporary redirect (302, 303, 307) to a page of the same host and language
+ *   that answers 200, as course and membership plugins do: those are counted apart (0.9.4), and
+ *   are a problem only when they all lead to one page and nothing but that page and the home page
+ *   answers 200 (a "coming soon" or login page: nothing was checked); a listed URL may
  *   follow up to 3 redirects on the same host and is then reported as redirected with its
  *   final URL; one that answers 404/410 is missing, any other code (an off-host redirect
  *   included) is reported with the code;
@@ -112,6 +116,17 @@ class Verify {
 	const MAX_SITEMAPS = 200;
 	const MAX_BYTES    = 20971520;
 	const MAX_HOPS     = 3;
+
+	/**
+	 * Redirected URLs of the sample shown per language in the text report, as examples.
+	 */
+	const SHOWN_REDIRECTS = 5;
+
+	/**
+	 * Sampled URLs answering 200 kept per language: two are enough to find one that is not the
+	 * page the redirects lead to.
+	 */
+	const OK_KEPT = 2;
 
 	/**
 	 * Sitemap locations tried in order.
@@ -368,6 +383,10 @@ class Verify {
 					break;
 				}
 				$report = $checked;
+				if ( isset( $report['hop'] ) ) {
+					// Its first answer is kept: the next batch starts at the page it redirects to.
+					break;
+				}
 				$cursor++;
 				$done++;
 			}
@@ -444,6 +463,11 @@ class Verify {
 				'checked'   => 0,
 				'ok'        => 0,
 				'failed'    => array(),
+				// Temporary redirects to a page that answers 200, and where they lead.
+				'redirected'    => 0,
+				'redirected_to' => array(),
+				// The first URLs that answered 200 themselves, the home page left out (OK_KEPT).
+				'ok_urls'       => array(),
 				// Published items of the language when the sample found none (0 otherwise).
 				'unsampled' => 0,
 			);
@@ -815,21 +839,53 @@ class Verify {
 	}
 
 	/**
-	 * Request one queued URL and record the result.
+	 * Request one queued URL and record the result. Null: the deadline cut it short, check it
+	 * again. A sampled URL whose redirect was read but whose target the deadline cut short leaves
+	 * its first answer in $report['hop'] and is not recorded; the next check of the same URL
+	 * requests only the target and records the result whatever happens, so no request outlives
+	 * the deadline and every second batch at worst makes progress.
 	 */
 	private static function check( array $report, array $item, float $deadline = 0.0, bool $defer = false ): ?array {
 		if ( 's' === $item['k'] ) {
-			$result = self::request( (string) $item['u'], 0, $deadline );
+			$hop = isset( $report['hop']['u'] ) && $report['hop']['u'] === (string) $item['u'] ? $report['hop'] : null;
+			unset( $report['hop'] );
+			$result = null === $hop ? self::request( (string) $item['u'], 0, $deadline ) : $hop;
 			if ( $result['cut'] && $defer ) {
 				return null;
 			}
-			$code = $result['code'];
-			$lang = (string) $item['l'];
+			$code  = $result['code'];
+			$lang  = (string) $item['l'];
+			$final = '';
+			$why   = array();
+			if ( in_array( $code, array( 302, 303, 307 ), true ) && '' !== $result['next'] ) {
+				$target = self::request( $result['next'], self::MAX_HOPS - 1, $deadline );
+				if ( $target['cut'] && null === $hop ) {
+					$report['hop'] = array(
+						'u'    => (string) $item['u'],
+						'code' => $code,
+						'next' => $result['next'],
+						'cut'  => false,
+					);
+					return $report;
+				}
+				if ( 200 === $target['code'] && self::in_home( $target['url'] ) && self::url_language( $target['url'] ) === strtolower( $lang ) ) {
+					$final = $target['url'];
+				} else {
+					$why = array( $target['url'], $target['code'] );
+				}
+			}
 			$report['urls'][ $lang ]['checked']++;
 			if ( 200 === $code ) {
 				$report['urls'][ $lang ]['ok']++;
+				// No list: a run started before it was kept (only_target() then stays silent).
+				if ( isset( $report['urls'][ $lang ]['ok_urls'] ) && count( $report['urls'][ $lang ]['ok_urls'] ) < self::OK_KEPT && ! self::is_home( (string) $item['u'] ) ) {
+					$report['urls'][ $lang ]['ok_urls'][] = (string) $item['u'];
+				}
+			} elseif ( '' !== $final ) {
+				$report['urls'][ $lang ]['redirected']      = (int) ( $report['urls'][ $lang ]['redirected'] ?? 0 ) + 1;
+				$report['urls'][ $lang ]['redirected_to'][] = array( (string) $item['u'], $final );
 			} elseif ( count( $report['urls'][ $lang ]['failed'] ) < self::MAX_LISTED ) {
-				$report['urls'][ $lang ]['failed'][] = array( (string) $item['u'], $code );
+				$report['urls'][ $lang ]['failed'][] = array_merge( array( (string) $item['u'], $code ), $why );
 			}
 			return $report;
 		}
@@ -886,9 +942,69 @@ class Verify {
 		if ( '' === $from || $from === $default ) {
 			return false;
 		}
-		$path = self::relative_path( self::request_path( $final ), self::home_path( (string) get_option( 'home' ) ) );
-		$to   = self::path_language( $path, $languages );
-		return '' === $to || $to === $default;
+		return self::url_language( $final ) === $default;
+	}
+
+	/**
+	 * Language of a URL of this site by its path (no language prefix: the default language).
+	 */
+	private static function url_language( string $url ): string {
+		$settings  = Settings::get();
+		$languages = array_map( 'strtolower', array_map( 'strval', (array) $settings['languages'] ) );
+		$path      = self::relative_path( self::request_path( $url ), self::home_path( (string) get_option( 'home' ) ) );
+		$lang      = self::path_language( $path, $languages );
+		return '' === $lang ? strtolower( (string) $settings['default_language'] ) : $lang;
+	}
+
+	/**
+	 * Whether a URL of this host is under this site's home (its folder).
+	 */
+	private static function in_home( string $url ): bool {
+		$path = self::request_path( $url );
+		$base = self::home_path( (string) get_option( 'home' ) );
+		return '' === $base || self::relative_path( $path, $base ) !== $path;
+	}
+
+	/**
+	 * Whether a URL of this site is the home page of a language.
+	 */
+	private static function is_home( string $url ): bool {
+		$settings  = Settings::get();
+		$languages = array_map( 'strtolower', array_map( 'strval', (array) $settings['languages'] ) );
+		$path      = self::relative_path( self::page_key( $url ), self::home_path( (string) get_option( 'home' ) ) );
+		return '' === trim( $path, '/' ) || self::path_language( $path, $languages ) === strtolower( trim( $path, '/' ) );
+	}
+
+	/**
+	 * Path of a URL without its query and trailing slash.
+	 */
+	private static function page_key( string $url ): string {
+		return untrailingslashit( (string) preg_replace( '/\?.*$/s', '', self::request_path( $url ) ) );
+	}
+
+	/**
+	 * The one page every redirect of a language's sample leads to, when nothing else was checked:
+	 * no URL but that page and the home page answered 200 ('' otherwise; the query is ignored).
+	 *
+	 * @param array $lang Result of a language ($report['urls'][ code ]).
+	 */
+	private static function only_target( array $lang ): string {
+		if ( ! isset( $lang['ok_urls'] ) ) {
+			return '';
+		}
+		$pages = array();
+		foreach ( (array) ( $lang['redirected_to'] ?? array() ) as $pair ) {
+			$pages[ self::page_key( (string) $pair[1] ) ] = (string) preg_replace( '/[?#].*$/s', '', (string) $pair[1] );
+		}
+		if ( 1 !== count( $pages ) ) {
+			return '';
+		}
+		foreach ( (array) $lang['ok_urls'] as $url ) {
+			if ( ! isset( $pages[ self::page_key( (string) $url ) ] ) ) {
+				return '';
+			}
+		}
+		return (string) reset( $pages );
 	}
 
 	/**
@@ -905,7 +1021,8 @@ class Verify {
 	/**
 	 * Loopback GET of $url, following at most $hops redirects that stay on the same host and
 	 * port. Returns code (of the last response, 0 when the request failed), url (the last URL
-	 * requested), hops (redirects followed) and cut: true when the deadline (microtime, 0 = none)
+	 * requested), hops (redirects followed), next (where the last response redirects on the same
+	 * host, '' otherwise) and cut: true when the deadline (microtime, 0 = none)
 	 * left less than MIN_REQUEST seconds for a request, or a request failed while its timeout had
 	 * been shortened to meet the deadline (the result says nothing about the URL then).
 	 */
@@ -920,6 +1037,7 @@ class Verify {
 						'code' => 0,
 						'url'  => $url,
 						'hops' => $i,
+						'next' => '',
 						'cut'  => true,
 					);
 				}
@@ -937,12 +1055,13 @@ class Verify {
 				)
 			);
 			$code = is_wp_error( $response ) ? 0 : (int) wp_remote_retrieve_response_code( $response );
-			$next = $code >= 300 && $code < 400 && $i < $hops ? self::redirect_target( $response, $url, $host ) : '';
-			if ( '' === $next ) {
+			$next = $code >= 300 && $code < 400 ? self::redirect_target( $response, $url, $host ) : '';
+			if ( '' === $next || $i >= $hops ) {
 				return array(
 					'code' => $code,
 					'url'  => $url,
 					'hops' => $i,
+					'next' => $next,
 					'cut'  => is_wp_error( $response ) && $timeout < self::TIMEOUT,
 				);
 			}
@@ -1022,7 +1141,7 @@ class Verify {
 		}
 		foreach ( (array) $report['urls'] as $lang ) {
 			// An empty sample of a language that has published items checked nothing.
-			if ( $lang['ok'] !== $lang['checked'] || ! empty( $lang['unsampled'] ) ) {
+			if ( $lang['ok'] + (int) ( $lang['redirected'] ?? 0 ) !== $lang['checked'] || ! empty( $lang['unsampled'] ) || '' !== self::only_target( $lang ) ) {
 				return false;
 			}
 		}
@@ -1398,8 +1517,22 @@ class Verify {
 					/* translators: %d: number of published items. */
 					$lines[] = '    <-- ' . sprintf( __( 'No URL was sampled, but this language has %d published items: nothing was checked.', 'devorba' ), (int) $u['unsampled'] );
 				}
+				if ( ! empty( $u['redirected'] ) ) {
+					$only = self::only_target( $u );
+					if ( '' !== $only ) {
+						/* translators: %s: URL. */
+						$lines[] = '    <-- ' . sprintf( __( 'The redirects all lead to the same page and no other page answers 200, so nothing was checked: %s', 'devorba' ), $only );
+					} else {
+						/* translators: %d: number of URLs. */
+						$lines[] = '    ' . sprintf( __( 'Sent to another page of the site by a temporary redirect, as course and membership plugins do (not a problem): %d', 'devorba' ), (int) $u['redirected'] );
+						foreach ( array_slice( (array) $u['redirected_to'], 0, self::SHOWN_REDIRECTS ) as $pair ) {
+							$lines[] = sprintf( '      %s -> %s', $pair[0], $pair[1] );
+						}
+					}
+				}
 				foreach ( $u['failed'] as $failed ) {
-					$lines[] = sprintf( '    %d %s', $failed[1], $failed[0] );
+					// A temporary redirect that is not accepted: where it leads and what that answers.
+					$lines[] = sprintf( '    %d %s', $failed[1], $failed[0] ) . ( isset( $failed[3] ) ? sprintf( ' -> %s (%d)', $failed[2], $failed[3] ) : '' );
 				}
 			}
 			if ( ! empty( $v['sql_errors'] ) ) {

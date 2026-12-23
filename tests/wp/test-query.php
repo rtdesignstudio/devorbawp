@@ -311,3 +311,93 @@ function test_comment_filter_joins_through_the_post_type() {
 	devorba_assert( false === stripos( $sql, 'SELECT ID' ), 'no subquery' );
 	unregister_post_type( 'act_cmt' );
 }
+
+/**
+ * Six posts one day apart, ro and en in turns; each ro post is linked to the en one after it.
+ *
+ * @return array{ro:int[],en:int[]}
+ */
+function devorba_adjacent_fixture(): array {
+	devorba_query_fixture();
+	$out = array( 'ro' => array(), 'en' => array() );
+	for ( $i = 1; $i <= 6; $i++ ) {
+		$lang          = $i % 2 ? 'ro' : 'en';
+		$out[ $lang ][] = devorba_test_post( array( 'post_title' => "Adj {$lang} {$i}", 'post_date' => "2020-01-0{$i} 10:00:00" ), $lang );
+	}
+	foreach ( $out['ro'] as $n => $id ) {
+		Translations::set( 'post_post', $out['en'][ $n ], 'en', (int) Translations::row( 'post_post', $id )['group_id'], 'ro' );
+	}
+	return $out;
+}
+
+/**
+ * IDs of the previous and next posts of $id (0 when there is none).
+ *
+ * @return int[]
+ */
+function devorba_adjacent_ids( int $id ): array {
+	$GLOBALS['post'] = get_post( $id );
+	$prev            = get_previous_post();
+	$next            = get_next_post();
+	return array( $prev instanceof \WP_Post ? (int) $prev->ID : 0, $next instanceof \WP_Post ? (int) $next->ID : 0 );
+}
+
+function test_adjacent_posts_stay_in_the_current_language() {
+	$f = devorba_adjacent_fixture();
+	foreach ( array( 0, 1 ) as $adjust ) {
+		devorba_test_settings( array( 'adjust_ids' => $adjust ) );
+		devorba_test_go( home_url_raw( '/' ) );
+		devorba_assert_eq( devorba_adjacent_ids( $f['ro'][1] ), array( $f['ro'][0], $f['ro'][2] ), "ro: previous and next are ro (adjust {$adjust})" );
+		devorba_assert_eq( devorba_adjacent_ids( $f['ro'][0] )[0], 0, "ro: nothing before the first (adjust {$adjust})" );
+		$GLOBALS['post'] = get_post( $f['ro'][1] );
+		$html            = get_the_post_navigation();
+		devorba_assert( false !== strpos( $html, 'Adj ro 1' ) && false !== strpos( $html, 'Adj ro 5' ) && false === strpos( $html, 'Adj en' ), "ro: the navigation shows ro titles only (adjust {$adjust})" );
+		devorba_assert( false === strpos( $html, 'href="' . get_permalink( $f['ro'][1] ) . '"' ), "ro: no link to the page itself (adjust {$adjust})" );
+		devorba_test_go( home_url_raw( '/en/' ) );
+		devorba_assert_eq( devorba_adjacent_ids( $f['en'][1] ), array( $f['en'][0], $f['en'][2] ), "en: previous and next are en (adjust {$adjust})" );
+	}
+}
+
+function test_adjacent_posts_untagged_all_and_untranslatable() {
+	global $wpdb;
+	$f = devorba_adjacent_fixture();
+	// Without a row, a post is in the default language.
+	$wpdb->delete( \DeVorba\Installer::table(), array( 'element_type' => 'post_post', 'element_id' => $f['ro'][0] ) );
+	Translations::forget( 'post_post', array( $f['ro'][0] ) );
+	devorba_test_go( home_url_raw( '/' ) );
+	devorba_assert_eq( devorba_adjacent_ids( $f['ro'][1] )[0], $f['ro'][0], 'an untagged post is a neighbour in the default language' );
+	devorba_test_go( home_url_raw( '/en/' ) );
+	devorba_assert_eq( devorba_adjacent_ids( $f['en'][0] )[0], 0, 'and not in another language' );
+
+	// "All languages": not filtered.
+	$all = static function () {
+		return 'all';
+	};
+	add_filter( 'devorba/current_language', $all );
+	devorba_assert_eq( devorba_adjacent_ids( $f['ro'][1] ), array( $f['en'][0], $f['en'][1] ), 'all languages: every post' );
+	remove_filter( 'devorba/current_language', $all );
+
+	// A type that is not translatable is not filtered.
+	register_post_type( 'adj_local', array( 'public' => true ) );
+	$ids = array();
+	foreach ( array( 1, 2, 3 ) as $i ) {
+		$ids[] = (int) wp_insert_post( array( 'post_type' => 'adj_local', 'post_status' => 'publish', 'post_title' => "L{$i}", 'post_date' => "2020-02-0{$i} 10:00:00" ) );
+	}
+	devorba_test_go( home_url_raw( '/en/' ) );
+	devorba_assert_eq( devorba_adjacent_ids( $ids[1] ), array( $ids[0], $ids[2] ), 'a type that is not translatable keeps its neighbours' );
+	unregister_post_type( 'adj_local' );
+}
+
+function test_adjacent_posts_in_same_term() {
+	$f = devorba_adjacent_fixture();
+	devorba_test_settings( array( 'adjust_ids' => 0 ) );
+	$cat = (int) wp_insert_term( 'Adj shared', 'category' )['term_id'];
+	foreach ( array_merge( $f['ro'], $f['en'] ) as $id ) {
+		wp_set_object_terms( $id, array( $cat ), 'category' );
+	}
+	devorba_test_go( home_url_raw( '/' ) );
+	$GLOBALS['post'] = get_post( $f['ro'][1] );
+	$next            = get_next_post( true );
+	devorba_assert( $next instanceof \WP_Post, 'a neighbour in the same category' );
+	devorba_assert_eq( (int) $next->ID, $f['ro'][2], 'in the same category, the next post is ro' );
+}

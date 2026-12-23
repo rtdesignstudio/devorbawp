@@ -396,7 +396,10 @@ The report starts with `Verification: passed.` or `Verification: problems found.
   every request) are listed as extra strings (informative, they do not fail the verification).
 - **URLs answering 200:** up to 50 random published items per language (posts, pages, terms)
   are requested on this site. Each must answer 200 itself; a canonical URL that redirects is
-  listed with its code. A language that has published items but yields no URL to check is marked
+  listed with its code. A URL that sends visitors with a temporary redirect (302, 303, 307) to a
+  page of the same language that answers 200, as course and membership plugins do, is counted
+  apart and is not a problem, unless they all lead to one page and no other page answers 200 (a
+  "coming soon" or login page: nothing was checked). A language that has published items but yields no URL to check is marked
   `nothing was checked`, and fails the verification. A hidden language is not requested (its
   visitors are redirected to the default language): its line says `hidden language, not
   requested`.
@@ -431,7 +434,8 @@ The report starts with `Verification: passed.` or `Verification: problems found.
   there was one).
 
 The verification passes when the link and string counts match, no database query failed, every
-language with published items has a sample and every sampled URL answers 200, and the URL list
+language with published items has a sample and every sampled URL answers 200 (or is
+redirected as described above), and the URL list
 (when given) was compared in full, with no URL missing or answering with another code. Hidden
 languages are left out of both checks.
 

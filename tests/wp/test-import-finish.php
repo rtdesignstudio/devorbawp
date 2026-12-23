@@ -2351,3 +2351,192 @@ function test_interrupted_restart_and_cancel_keep_the_earlier_migration() {
 		remove_filter( 'pre_http_request', $http, 10 );
 	}
 }
+
+/**
+ * Import a small site whose sampled URLs answer what $handler says; returns the verification
+ * and the text of the report.
+ *
+ * @return array{0:array,1:string}
+ */
+function devorba_impf_sampled( callable $handler ): array {
+	devorba_impf_steps();
+	devorba_impf_site();
+	$seen = array();
+	$http = devorba_impf_http( $seen, $handler );
+	try {
+		$engine = new Engine();
+		$engine->start( array( 'batch' => 1000 ) );
+		$v = devorba_impf_finish( $engine )['report']['verify'];
+	} finally {
+		remove_filter( 'pre_http_request', $http, 10 );
+	}
+	return array( $v, (string) get_option( Engine::REPORT )['text'] );
+}
+
+/**
+ * Lessons of a course plugin send visitors to their course with a 302 (0.9.4 pilot).
+ */
+function test_verify_sample_accepts_temporary_redirects_of_the_site() {
+	$home = untrailingslashit( (string) get_option( 'home' ) );
+	list( $v, $text ) = devorba_impf_sampled(
+		static function ( string $url ) use ( $home ) {
+			if ( false !== strpos( $url, '/course-' ) ) {
+				return 200;
+			}
+			$en = 0 === strpos( $url, $home . '/en/' );
+			return array( 302, '', array( 'location' => $home . ( $en ? '/en' : '' ) . '/course-' . md5( $url ) . '/' ) );
+		}
+	);
+	devorba_assert_eq( array( $v['urls']['ro']['ok'], $v['urls']['ro']['redirected'], $v['urls']['ro']['failed'] ), array( 0, $v['urls']['ro']['checked'], array() ), 'ro: temporary redirects to pages that answer 200 are counted apart' );
+	devorba_assert_eq( $v['urls']['en']['redirected'], $v['urls']['en']['checked'], 'en: too' );
+	devorba_assert( $v['ok'], 'they do not fail the verification' );
+	devorba_assert( false !== strpos( $text, 'temporary redirect' ), 'the report says so' );
+}
+
+function test_verify_sample_still_fails_on_other_redirects() {
+	$home  = untrailingslashit( (string) get_option( 'home' ) );
+	$cases = array(
+		'permanent'     => array( 301, $home . '/en/other/', 200 ),
+		'target is 404' => array( 302, $home . '/en/other/', 404 ),
+		'other host'    => array( 302, 'https://evil.example/x/', 200 ),
+		'other language' => array( 302, $home . '/other/', 200 ),
+	);
+	$case    = null;
+	$handler = static function ( string $url ) use ( &$case, $home ) {
+		if ( false !== strpos( $url, '/other/' ) ) {
+			return $case[2];
+		}
+		return false !== strpos( $url, '/en/impf-post' ) || false !== strpos( $url, 'impf-post-en' ) ? array( $case[0], '', array( 'location' => $case[1] ) ) : 200;
+	};
+	devorba_impf_steps();
+	devorba_impf_site();
+	foreach ( $cases as $name => $case ) {
+		$seen = array();
+		$http = devorba_impf_http( $seen, $handler );
+		try {
+			$engine = new Engine();
+			if ( 'permanent' !== $name ) {
+				$engine->reset( true );
+			}
+			$engine->start( array( 'batch' => 1000 ) );
+			$v = devorba_impf_finish( $engine )['report']['verify'];
+		} finally {
+			remove_filter( 'pre_http_request', $http, 10 );
+		}
+		devorba_assert_eq( count( $v['urls']['en']['failed'] ), 1, "{$name}: listed as a problem" );
+		devorba_assert_eq( $v['urls']['en']['failed'][0][1], $case[0], "{$name}: with the code of the URL itself" );
+		devorba_assert( ! $v['ok'], "{$name}: fails the verification" );
+		if ( 'target is 404' === $name ) {
+			devorba_assert( false !== strpos( (string) get_option( Engine::REPORT )['text'], '-> ' . $home . '/en/other/ (404)' ), 'the report says where the redirect leads' );
+		}
+	}
+}
+
+/**
+ * A "coming soon" or login plugin that sends every page to one address: nothing was checked.
+ */
+function test_verify_sample_fails_when_every_url_goes_to_one_page() {
+	$home = untrailingslashit( (string) get_option( 'home' ) );
+	list( $v, $text ) = devorba_impf_sampled(
+		static function ( string $url ) use ( $home ) {
+			// Only ro is closed; en works.
+			if ( false !== strpos( $url, '/coming-soon/' ) || 0 === strpos( $url, $home . '/en/' ) ) {
+				return 200;
+			}
+			return array( 302, '', array( 'location' => $home . '/coming-soon/?from=' . rawurlencode( $url ) ) );
+		}
+	);
+	devorba_assert_eq( array( $v['urls']['ro']['failed'], $v['urls']['en']['failed'] ), array( array(), array() ), 'no URL is a problem on its own' );
+	devorba_assert( ! $v['ok'], 'every ro URL sent to the same page: the verification fails' );
+	devorba_assert( false !== strpos( $text, 'nothing was checked: ' . $home . '/coming-soon/' ), 'the report names the page' );
+}
+
+/**
+ * The page everything is sent to, and the home page, may be in the sample and answer 200.
+ */
+function test_verify_sample_fails_when_only_the_target_and_home_answer() {
+	$home  = untrailingslashit( (string) get_option( 'home' ) );
+	$login = '';
+	$open  = array();
+	devorba_impf_steps();
+	$ids = devorba_impf_site();
+	$login = get_permalink( $ids['page']['ro'] );
+	$front = (int) wp_insert_post( array( 'post_type' => 'page', 'post_title' => 'Impf front', 'post_status' => 'publish' ) );
+	Seed::group( 'post_page', array( 'ro' => $front ) );
+	update_option( 'show_on_front', 'page' );
+	update_option( 'page_on_front', $front );
+	$open  = array( get_permalink( $front ) );
+	$run   = static function ( bool $reset ) use ( &$open, &$login, $home ): array {
+		$seen = array();
+		$http = devorba_impf_http(
+			$seen,
+			static function ( string $url ) use ( &$open, &$login, $home ) {
+				if ( 0 === strpos( $url, $home . '/en/' ) || 0 === strpos( $url, $login ) || in_array( $url, $open, true ) ) {
+					return 200;
+				}
+				return array( 302, '', array( 'location' => $login . '?from=' . rawurlencode( $url ) ) );
+			}
+		);
+		try {
+			$engine = new Engine();
+			if ( $reset ) {
+				$engine->reset( true );
+			}
+			$engine->start( array( 'batch' => 1000 ) );
+			return devorba_impf_finish( $engine )['report']['verify'];
+		} finally {
+			remove_filter( 'pre_http_request', $http, 10 );
+		}
+	};
+	$v = $run( false );
+	devorba_assert_eq( array( $v['urls']['ro']['ok'], $v['urls']['ro']['failed'] ), array( 2, array() ), 'the login page and the home page are sampled and answer 200' );
+	devorba_assert( ! $v['ok'], 'but nothing else was checked: the verification fails' );
+	$open[] = get_permalink( $ids['post']['ro'] );
+	$v    = $run( true );
+	devorba_assert_eq( $v['urls']['ro']['ok'], 3, 'another page answers 200 too' );
+	devorba_assert( $v['ok'], 'then one common target is fine (a site with one course)' );
+}
+
+/**
+ * A slow redirect whose target no longer fits the batch: the next batch asks only the target.
+ */
+function test_verify_sample_redirect_split_between_batches() {
+	devorba_impf_steps();
+	devorba_impf_site();
+	$home   = untrailingslashit( (string) get_option( 'home' ) );
+	$slow   = '';
+	$budget = static function () {
+		return 1;
+	};
+	$seen = array();
+	$http = devorba_impf_http(
+		$seen,
+		static function ( string $url ) use ( $home, &$slow ) {
+			if ( false !== strpos( $url, '/course/' ) ) {
+				return 200;
+			}
+			if ( '' !== $slow ) {
+				return 200;
+			}
+			// The first URL of a batch: its answer leaves less than MIN_REQUEST seconds.
+			$slow = $url;
+			usleep( 700000 );
+			return array( 302, '', array( 'location' => $home . ( 0 === strpos( $url, $home . '/en/' ) ? '/en' : '' ) . '/course/' ) );
+		}
+	);
+	add_filter( 'devorba/import/verify_budget', $budget );
+	try {
+		$engine = new Engine();
+		$engine->start( array( 'batch' => 1000 ) );
+		$v = devorba_impf_finish( $engine )['report']['verify'];
+	} finally {
+		remove_filter( 'pre_http_request', $http, 10 );
+		remove_filter( 'devorba/import/verify_budget', $budget );
+	}
+	$asked = array_count_values( array_column( $seen, 0 ) );
+	devorba_assert_eq( $asked[ $slow ], 1, 'the slow URL is requested once' );
+	devorba_assert_eq( $v['urls']['ro']['redirected'] + $v['urls']['en']['redirected'], 1, 'and counted as redirected' );
+	devorba_assert_eq( array( $v['urls']['ro']['failed'], $v['urls']['en']['failed'] ), array( array(), array() ), 'not as a problem' );
+	devorba_assert_eq( $v['urls']['ro']['checked'] + $v['urls']['en']['checked'], 6, 'every URL is counted once' );
+	devorba_assert( ! isset( $v['hop'] ) && $v['ok'], 'nothing is left over, the verification passes' );
+}

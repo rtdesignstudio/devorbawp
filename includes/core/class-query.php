@@ -17,6 +17,8 @@
  * current language for that query ('all' disables filtering). On a query that shows every
  * language, `devorba_lang_not` (array of codes) leaves those languages out.
  *
+ * The previous/next post (get_adjacent_post(), which runs its own SQL) is in the current language.
+ *
  * Comments (WP_Comment_Query, so get_comments() and the Recent Comments widget) are filtered on the
  * front end by the language of their post, unless the query names its post (post_id, post__in).
  *
@@ -76,6 +78,9 @@ class Query {
 		add_filter( 'the_posts', array( __CLASS__, 'prime_listed_posts' ), 10, 1 );
 		// Core sitemaps list every language (spec §8); each element carries its own localized URL.
 		add_filter( 'getarchives_where', array( __CLASS__, 'filter_archives_where' ), 10, 2 );
+		foreach ( array( 'previous', 'next' ) as $adjacent ) {
+			add_filter( "get_{$adjacent}_post_where", array( __CLASS__, 'filter_adjacent_where' ), 10, 5 );
+		}
 		add_action( 'pre_get_comments', array( __CLASS__, 'mark_comment_query' ) );
 		add_filter( 'comments_clauses', array( __CLASS__, 'filter_comments_clauses' ), 10, 2 );
 		add_filter( 'wp_sitemaps_posts_query_args', array( __CLASS__, 'all_languages' ) );
@@ -133,6 +138,40 @@ class Query {
 		}
 		// phpcs:enable
 		return $where . ' AND (' . $sql . ')';
+	}
+
+	/**
+	 * get_previous_post_where / get_next_post_where: the neighbour of a post of a translatable type
+	 * is in the current language, as with WPML (the_post_navigation(), previous_post_link(), the
+	 * navigation link block). A subquery on the unique (element_type, element_id) index and no join,
+	 * so the clause stands on its own; core caches the result by the SQL text, language included.
+	 *
+	 * @param mixed  $where
+	 * @param mixed  $in_same_term
+	 * @param mixed  $excluded_terms
+	 * @param mixed  $taxonomy
+	 * @param mixed  $post           The post whose neighbour is looked for.
+	 * @return mixed
+	 */
+	public static function filter_adjacent_where( $where, $in_same_term = false, $excluded_terms = '', $taxonomy = 'category', $post = null ) {
+		global $wpdb;
+		$post = $post instanceof \WP_Post ? $post : get_post();
+		if ( ! is_string( $where ) || ! $post instanceof \WP_Post || array() === self::translatable_post_types( $post->post_type ) ) {
+			return $where;
+		}
+		$lang = self::target_language( null );
+		if ( null === $lang ) {
+			return $where;
+		}
+		$table = Installer::table();
+		$type  = 'post_' . $post->post_type;
+		// phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- the table name is ours.
+		if ( devorba_default_language() === $lang ) {
+			// Untagged posts belong to the default language: leave out only those of another one.
+			return $where . $wpdb->prepare( " AND NOT EXISTS (SELECT 1 FROM {$table} devorba_a WHERE devorba_a.element_type = %s AND devorba_a.element_id = p.ID AND devorba_a.lang <> %s)", $type, $lang );
+		}
+		return $where . $wpdb->prepare( " AND EXISTS (SELECT 1 FROM {$table} devorba_a WHERE devorba_a.element_type = %s AND devorba_a.element_id = p.ID AND devorba_a.lang = %s)", $type, $lang );
+		// phpcs:enable
 	}
 
 	/**

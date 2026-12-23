@@ -412,7 +412,11 @@ găsit probleme.` (în engleză: `Verification: passed.` / `Verification: proble
   importul (o fac la fiecare cerere) apar ca texte în plus (informativ, nu pică verificarea).
 - **URL-urile care răspund cu 200:** până la 50 de elemente publicate alese aleatoriu pe fiecare
   limbă (articole, pagini, termeni) sunt cerute pe acest site. Fiecare trebuie să răspundă el
-  însuși cu 200; un URL canonic care redirecționează apare în listă cu codul lui. O limbă care
+  însuși cu 200; un URL canonic care redirecționează apare în listă cu codul lui. Un URL care
+  trimite vizitatorii printr-o redirecționare temporară (302, 303, 307) la o pagină în aceeași
+  limbă care răspunde cu 200, cum fac pluginurile de cursuri și de abonamente, e numărat separat
+  și nu e o problemă, în afară de cazul în care toate duc la o singură pagină și nicio alta nu
+  răspunde cu 200 (una „în curând” sau de autentificare: nu s-a verificat nimic). O limbă care
   are elemente publicate, dar din care nu iese niciun URL de verificat, e marcată ca neverificată
   și pică verificarea. O limbă ascunsă nu e cerută (vizitatorii ei sunt redirecționați la limba
   implicită): rândul ei spune că e o limbă ascunsă, necerută.
@@ -448,7 +452,7 @@ găsit probleme.` (în engleză: `Verification: passed.` / `Verification: proble
 
 Verificarea trece când numerele legăturilor și ale textelor se potrivesc, nicio interogare a
 bazei de date n-a eșuat, fiecare limbă cu elemente publicate are un eșantion și fiecare URL din
-eșantion răspunde cu 200, iar lista de URL-uri (când e dată) a fost comparată toată, fără URL-uri
+eșantion răspunde cu 200 (sau e redirecționat cum e descris mai sus), iar lista de URL-uri (când e dată) a fost comparată toată, fără URL-uri
 lipsă sau cu alt cod. Limbile ascunse sunt lăsate pe dinafară la ambele controale.
 
 **Apoi testează site-ul ca utilizator autentificat.** Verificarea cere paginile ca vizitator

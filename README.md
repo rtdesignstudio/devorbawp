@@ -323,6 +323,8 @@ Read the full guide before migrating a live site: [English](docs/migration-guide
 - **Cancelling an import started again** (`--reset`) puts the earlier migration back, instead of leaving the site without translations.
 - **The language switcher keeps the searched words** on a search results page.
 - **Deleting the WPML data** also removes the term hierarchies WPML stored per language (`{taxonomy}_children_{language}`).
+- **Previous and next post links stay in the current language** (`the_post_navigation()`, `previous_post_link()`, `get_adjacent_post()`, the navigation link block), as with WPML. Before, they could show the neighbour in another language, with its title in that language, or link to the page itself.
+- **Import verification: no false problems on course and membership sites.** Sampled URLs that a plugin sends to another page of the same language with a temporary redirect (a lesson to its course) are counted apart. Permanent redirects, and a language where everything leads to one page (a "coming soon" page), are still problems.
 - **Import messages:** how long to wait after an import stopped by force, what to do when `--compare-urls` comes too late, and in the report the number of posts marked "needs update" in WPML.
 - **Translations that leave out a value** of the original (a missing `%s`) are now listed in the WPML dry run and the import report, with their domain and language, not only counted.
 - **Strings screen:** the status filters wrap in a narrow window, so **Not shown** can be reached at a width of 1024 px.
