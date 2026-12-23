@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: DeVorbaWP\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/RTranslate\n"
-"POT-Creation-Date: 2026-12-23T08:48:35+00:00\n"
+"POT-Creation-Date: 2026-12-23T11:24:16+00:00\n"
 "PO-Revision-Date: 2026-12-09 08:04+0000\n"
 "Last-Translator: RT.md\n"
 "Language-Team: ru_RU\n"
@@ -521,7 +521,7 @@ msgstr "Язык не активен."
 msgid "The translation could not be created."
 msgstr "Не удалось создать перевод."
 
-#: includes/admin/class-app.php:71 includes/cli/class-import-command.php:787
+#: includes/admin/class-app.php:71 includes/cli/class-import-command.php:803
 #: includes/import/class-progress.php:29 src/admin/screens/overview.js:122
 #: src/admin/screens/strings.js:1001 src/admin/screens/strings.js:1136
 #: src/admin/settings/advanced.js:392
@@ -775,7 +775,7 @@ msgid "This is everything that will be deleted. Read it, then confirm below."
 msgstr "Это всё, что будет удалено. Прочитайте список, затем подтвердите ниже."
 
 #: includes/admin/class-import-page.php:271
-#: includes/cli/class-import-command.php:562
+#: includes/cli/class-import-command.php:578
 #: includes/import/class-cleanup.php:328
 msgid "There is no WPML data left to delete."
 msgstr "Данных WPML для удаления не осталось."
@@ -1185,7 +1185,7 @@ msgid "Show all items"
 msgstr "Показать все элементы"
 
 #: includes/admin/class-list-screens.php:347
-#: includes/cli/class-import-command.php:745
+#: includes/cli/class-import-command.php:761
 #: includes/core/class-switcher-menu.php:72
 #: includes/import/class-switcher-menus.php:269
 #: includes/import/class-switcher-menus.php:314
@@ -1865,13 +1865,13 @@ msgstr ""
 "папку установленного плагина. Установленный плагин не тронут. Попробуйте "
 "снова."
 
-#: includes/cli/capture-urls.php:29
+#: includes/cli/capture-urls.php:34
 msgid ""
 "Give the file to write: wp eval-file <plugin folder>/includes/cli/capture-"
-"urls.php <file> [<site URL>|from-db] [<most URLs>]"
+"urls.php <file> [<site URL>|from-db] [<most URLs>] [status]"
 msgstr ""
 "Укажите файл для записи: wp eval-file <папка плагина>/includes/cli/capture-"
-"urls.php <файл> [<URL сайта>|from-db] [<максимум URL>]"
+"urls.php <файл> [<URL сайта>|from-db] [<максимум URL>] [status]"
 
 #. translators: %s: version number of the update
 #: includes/cli/class-check-updates-command.php:143
@@ -1909,7 +1909,7 @@ msgstr ""
 
 #. translators: %s: database error.
 #: includes/cli/class-collation-command.php:92
-#: includes/cli/class-import-command.php:645
+#: includes/cli/class-import-command.php:661
 #, php-format
 msgid "The language joins fail: %s"
 msgstr "Языковые запросы не выполняются: %s"
@@ -1984,7 +1984,7 @@ msgid ""
 "above."
 msgstr "Импорт завершён, но проверка обнаружила проблемы: см. отчёт выше."
 
-#: includes/cli/class-import-command.php:356
+#: includes/cli/class-import-command.php:361
 msgid ""
 "The sitemap could not be read completely (a limit was reached or a sitemap "
 "failed): the list may be partial."
@@ -1992,12 +1992,12 @@ msgstr ""
 "Не удалось полностью прочитать карту сайта (достигнут лимит или одна из карт "
 "не загрузилась): список может быть неполным."
 
-#: includes/cli/class-import-command.php:375
+#: includes/cli/class-import-command.php:380
 msgid "Give the file to write with --file=<file>."
 msgstr "Укажите файл для записи: --file=<файл>."
 
 #. translators: %s: site URL.
-#: includes/cli/class-import-command.php:392
+#: includes/cli/class-import-command.php:397
 #, php-format
 msgid ""
 "No sitemap found at %s (tried wp-sitemap.xml, sitemap_index.xml and "
@@ -2007,7 +2007,7 @@ msgstr ""
 "sitemap_index.xml и sitemap.xml)."
 
 #. translators: %s: sitemap URL.
-#: includes/cli/class-import-command.php:398
+#: includes/cli/class-import-command.php:403
 #, php-format
 msgid ""
 "The sitemap at %s gave no URL: every sitemap answered a sitemap index (the "
@@ -2017,26 +2017,26 @@ msgstr ""
 "карт (возможно, плагин карты сайта неисправен). Ничего не записано."
 
 #. translators: %s: sitemap URL.
-#: includes/cli/class-import-command.php:400
+#: includes/cli/class-import-command.php:405
 #, php-format
 msgid "The sitemap at %s gave no URL. Nothing was written."
 msgstr "Карта сайта %s не дала ни одного URL. Ничего не записано."
 
 #. translators: %s: file path.
-#: includes/cli/class-import-command.php:409
-#: includes/cli/class-import-command.php:469
+#: includes/cli/class-import-command.php:415
+#: includes/cli/class-import-command.php:477
 #, php-format
 msgid "Cannot write %s."
 msgstr "Не удаётся записать %s."
 
 #. translators: 1: number of URLs, 2: sitemap URL, 3: file path.
-#: includes/cli/class-import-command.php:416
+#: includes/cli/class-import-command.php:422
 #, php-format
 msgid "Wrote %1$d URLs from %2$s to %3$s."
 msgstr "Записано URL: %1$d из %2$s в %3$s."
 
 #. translators: %s: the command to run.
-#: includes/cli/class-import-command.php:439
+#: includes/cli/class-import-command.php:445
 #, php-format
 msgid ""
 "--from-db needs WPML running, which DeVorbaWP never runs next to. On the "
@@ -2045,7 +2045,7 @@ msgstr ""
 "Для --from-db нужен работающий WPML, а DeVorbaWP никогда не работает рядом с "
 "ним. На копии, где WPML активен, выполните: %s"
 
-#: includes/cli/class-import-command.php:446
+#: includes/cli/class-import-command.php:452
 msgid ""
 "On the copy where WPML still runs, build the list from the database instead: "
 "wp eval-file wp-content/plugins/devorbawp/includes/cli/capture-urls.php "
@@ -2055,7 +2055,7 @@ msgstr ""
 "wp eval-file wp-content/plugins/devorbawp/includes/cli/capture-urls.php "
 "<файл> from-db"
 
-#: includes/cli/class-import-command.php:457
+#: includes/cli/class-import-command.php:464
 msgid ""
 "from-db reads the URLs with WPML's own functions, and WPML is not running on "
 "this site: run the same command on the copy where WPML is active."
@@ -2063,7 +2063,7 @@ msgstr ""
 "from-db получает URL с помощью функций самого WPML, а на этом сайте WPML не "
 "работает: выполните ту же команду на копии, где WPML активен."
 
-#: includes/cli/class-import-command.php:462
+#: includes/cli/class-import-command.php:469
 msgid ""
 "The database gave no URL (no WPML language or no published content). Nothing "
 "was written."
@@ -2072,12 +2072,18 @@ msgstr ""
 "содержимого). Ничего не записано."
 
 #. translators: 1: number of URLs, 2: file path.
-#: includes/cli/class-import-command.php:476
+#: includes/cli/class-import-command.php:484
 #, php-format
 msgid "Wrote %1$d URLs from the database to %2$s."
 msgstr "Записано URL из базы данных: %1$d в %2$s."
 
-#: includes/cli/class-import-command.php:518
+#. translators: %d: number of URLs.
+#: includes/cli/class-import-command.php:493
+#, php-format
+msgid "URLs that already answer an error (400 or more): %d."
+msgstr "URL, которые уже отвечают ошибкой (400 и выше): %d."
+
+#: includes/cli/class-import-command.php:534
 msgid ""
 "Did you make a full backup of the database and the files? Deleting the WPML "
 "data cannot be undone."
@@ -2086,17 +2092,17 @@ msgstr ""
 "нельзя отменить."
 
 #. translators: %s: the confirmation word (ȘTERGE).
-#: includes/cli/class-import-command.php:520
+#: includes/cli/class-import-command.php:536
 #, php-format
 msgid "Type %s to delete the WPML data:"
 msgstr "Введите %s, чтобы удалить данные WPML:"
 
-#: includes/cli/class-import-command.php:567
+#: includes/cli/class-import-command.php:583
 msgid "Dry run: nothing was deleted."
 msgstr "Пробный запуск: ничего не удалено."
 
 #. translators: 1: tables, 2: options, 3: meta rows.
-#: includes/cli/class-import-command.php:589
+#: includes/cli/class-import-command.php:605
 #, php-format
 msgid ""
 "The WPML data was deleted: %1$d tables, %2$d options, %3$d meta rows (post, "
@@ -2105,16 +2111,16 @@ msgstr ""
 "Данные WPML удалены: таблиц — %1$d, опций — %2$d, строк метаданных (записей, "
 "терминов и пользователей) — %3$d."
 
-#: includes/cli/class-import-command.php:604
+#: includes/cli/class-import-command.php:620
 msgid "Deleting the WPML data removes exactly:"
 msgstr "Удаление данных WPML убирает ровно следующее:"
 
-#: includes/cli/class-import-command.php:609
+#: includes/cli/class-import-command.php:625
 msgid "WPML data to delete"
 msgstr "Данные WPML для удаления"
 
 #. translators: %s: database error.
-#: includes/cli/class-import-command.php:643
+#: includes/cli/class-import-command.php:659
 #, php-format
 msgid ""
 "The DeVorbaWP tables could not be converted to the collation of the "
@@ -2123,57 +2129,57 @@ msgstr ""
 "Не удалось преобразовать таблицы DeVorbaWP в сравнение таблиц WordPress: %s"
 
 #. translators: %s: messages of the failed checks.
-#: includes/cli/class-import-command.php:657
+#: includes/cli/class-import-command.php:673
 #, php-format
 msgid "Blocking checks failed: fix them before importing. %s"
 msgstr ""
 "Блокирующие проверки не пройдены: исправьте проблемы перед импортом. %s"
 
-#: includes/cli/class-import-command.php:667
+#: includes/cli/class-import-command.php:683
 msgid "Analysis"
 msgstr "Анализ"
 
-#: includes/cli/class-import-command.php:670
+#: includes/cli/class-import-command.php:686
 msgid "Blocking checks failed: fix them before importing."
 msgstr "Блокирующие проверки не пройдены: исправьте проблемы перед импортом."
 
-#: includes/cli/class-import-command.php:673
+#: includes/cli/class-import-command.php:689
 msgid "No blocking checks failed. Nothing was written."
 msgstr "Ни одна блокирующая проверка не провалена. Ничего не записано."
 
-#: includes/cli/class-import-command.php:688
+#: includes/cli/class-import-command.php:704
 msgid "Checks"
 msgstr "Проверки"
 
-#: includes/cli/class-import-command.php:719
+#: includes/cli/class-import-command.php:735
 msgid "OK"
 msgstr "OK"
 
-#: includes/cli/class-import-command.php:721
+#: includes/cli/class-import-command.php:737
 msgid "WARNING"
 msgstr "ПРЕДУПРЕЖДЕНИЕ"
 
-#: includes/cli/class-import-command.php:721
+#: includes/cli/class-import-command.php:737
 msgid "FAIL"
 msgstr "ОШИБКА"
 
-#: includes/cli/class-import-command.php:745
+#: includes/cli/class-import-command.php:761
 msgid "hidden (stay hidden for visitors)"
 msgstr "скрытые (останутся скрытыми для посетителей)"
 
-#: includes/cli/class-import-command.php:747
+#: includes/cli/class-import-command.php:763
 msgid "Settings the import sets"
 msgstr "Настройки, которые устанавливает импорт"
 
-#: includes/cli/class-import-command.php:751
+#: includes/cli/class-import-command.php:767
 msgid "Adjust IDs"
 msgstr "Подстройка ID"
 
-#: includes/cli/class-import-command.php:753
+#: includes/cli/class-import-command.php:769
 msgid "off, as with WPML"
 msgstr "выключена, как в WPML"
 
-#: includes/cli/class-import-command.php:754
+#: includes/cli/class-import-command.php:770
 msgid ""
 "on, as with WPML: links, query arguments, terms and ACF relationship values "
 "of another language give their translation"
@@ -2181,19 +2187,19 @@ msgstr ""
 "включена, как в WPML: ссылки, аргументы запросов, термины и значения связей "
 "ACF на другом языке дают их перевод"
 
-#: includes/cli/class-import-command.php:758 src/admin/settings/advanced.js:300
+#: includes/cli/class-import-command.php:774 src/admin/settings/advanced.js:300
 msgid "Content that is not translated"
 msgstr "Непереведённое содержимое"
 
-#: includes/cli/class-import-command.php:758
+#: includes/cli/class-import-command.php:774
 msgid "redirect (301) to the default language, as with WPML"
 msgstr "перенаправление (301) на язык по умолчанию, как в WPML"
 
-#: includes/cli/class-import-command.php:761
+#: includes/cli/class-import-command.php:777
 msgid "ACF options fallback"
 msgstr "Заполнение настроек ACF из языка по умолчанию"
 
-#: includes/cli/class-import-command.php:761
+#: includes/cli/class-import-command.php:777
 msgid ""
 "only text fields set to Translate that were never saved in a language show "
 "the default language's value, as with WPML (ACFML); turn it on to fill every "
@@ -2203,7 +2209,7 @@ msgstr ""
 "на каком-либо языке, показывают значение языка по умолчанию, как в WPML "
 "(ACFML); включите настройку, чтобы заполнять все поля"
 
-#: includes/cli/class-import-command.php:761
+#: includes/cli/class-import-command.php:777
 msgid ""
 "off (ACFML): languages without their own values stay empty, as with WPML; "
 "turn it on to show the default language's values"
@@ -2212,11 +2218,11 @@ msgstr ""
 "WPML; включите, чтобы показывать значения языка по умолчанию"
 
 #
-#: includes/cli/class-import-command.php:764
+#: includes/cli/class-import-command.php:780
 msgid "ACF options pages"
 msgstr "Страницы настроек ACF"
 
-#: includes/cli/class-import-command.php:764
+#: includes/cli/class-import-command.php:780
 msgid ""
 "per language (ACFML): every language has its own values, also for fields set "
 "to Copy, as with WPML"
@@ -2224,12 +2230,12 @@ msgstr ""
 "по языкам (ACFML): у каждого языка свои значения, в том числе у полей с "
 "режимом «Копировать», как в WPML"
 
-#: includes/cli/class-import-command.php:769
+#: includes/cli/class-import-command.php:785
 msgid "Site language (WPLANG)"
 msgstr "Язык сайта (WPLANG)"
 
 #. translators: %s: locale, e.g. ro_RO.
-#: includes/cli/class-import-command.php:772
+#: includes/cli/class-import-command.php:788
 #, php-format
 msgid ""
 "%s (its language pack is not installed: WordPress shows English until it is)"
@@ -2237,27 +2243,27 @@ msgstr ""
 "%s (языковой пакет не установлен: пока он не установлен, WordPress "
 "показывает английский)"
 
-#: includes/cli/class-import-command.php:778
+#: includes/cli/class-import-command.php:794
 msgid "Links"
 msgstr "Связи"
 
-#: includes/cli/class-import-command.php:781
-#: includes/cli/class-import-command.php:783
+#: includes/cli/class-import-command.php:797
+#: includes/cli/class-import-command.php:799
 msgid "Orphan links (skipped)"
 msgstr "Связи-сироты (пропущены)"
 
-#: includes/cli/class-import-command.php:781
-#: includes/cli/class-import-command.php:785
-#: includes/cli/class-import-command.php:798
-#: includes/cli/class-import-command.php:805
+#: includes/cli/class-import-command.php:797
+#: includes/cli/class-import-command.php:801
+#: includes/cli/class-import-command.php:814
+#: includes/cli/class-import-command.php:821
 msgid "total"
 msgstr "всего"
 
-#: includes/cli/class-import-command.php:785
+#: includes/cli/class-import-command.php:801
 msgid "Groups to normalise"
 msgstr "Группы для нормализации"
 
-#: includes/cli/class-import-command.php:790
+#: includes/cli/class-import-command.php:806
 msgid ""
 "Strings of text domains that match no installed plugin or theme (imported: --"
 "all-string-domains)"
@@ -2265,7 +2271,7 @@ msgstr ""
 "Строки текстовых доменов, не соответствующих ни одному установленному "
 "плагину или теме (будут импортированы: --all-string-domains)"
 
-#: includes/cli/class-import-command.php:791
+#: includes/cli/class-import-command.php:807
 msgid ""
 "Strings skipped (text domain matches no installed plugin or theme: check the "
 "list)"
@@ -2273,7 +2279,7 @@ msgstr ""
 "Пропущенные строки (домен не соответствует ни одному установленному плагину "
 "или теме: проверьте список)"
 
-#: includes/cli/class-import-command.php:797
+#: includes/cli/class-import-command.php:813
 msgid ""
 "Translations imported but not shown: they ask for more values than the "
 "original gives, or have an invalid placeholder, and would stop the page with "
@@ -2283,42 +2289,42 @@ msgstr ""
 "даёт оригинал, или содержат неверную подстановку, и остановили бы страницу с "
 "ошибкой"
 
-#: includes/cli/class-import-command.php:804
+#: includes/cli/class-import-command.php:820
 msgid "Translations that leave out a value of the original (shown; check them)"
 msgstr ""
 "Переводы, в которых пропущено значение из оригинала (показываются; проверьте "
 "их)"
 
-#: includes/cli/class-import-command.php:810
-#: includes/cli/class-import-command.php:811
+#: includes/cli/class-import-command.php:826
+#: includes/cli/class-import-command.php:827
 msgid "Translated slugs"
 msgstr "Переведённые слаги"
 
-#: includes/cli/class-import-command.php:810
+#: includes/cli/class-import-command.php:826
 msgid "post types"
 msgstr "типы записей"
 
-#: includes/cli/class-import-command.php:811
+#: includes/cli/class-import-command.php:827
 msgid "taxonomies"
 msgstr "таксономии"
 
 #. translators: %s: field mode (copy, translate...).
-#: includes/cli/class-import-command.php:814
-#: includes/cli/class-import-command.php:818
-#: includes/cli/class-import-command.php:821
-#: includes/cli/class-import-command.php:823
-#: includes/cli/class-import-command.php:824
-#: includes/cli/class-import-command.php:825 src/admin/settings/advanced.js:329
+#: includes/cli/class-import-command.php:830
+#: includes/cli/class-import-command.php:834
+#: includes/cli/class-import-command.php:837
+#: includes/cli/class-import-command.php:839
+#: includes/cli/class-import-command.php:840
+#: includes/cli/class-import-command.php:841 src/admin/settings/advanced.js:329
 msgid "Custom fields"
 msgstr "Произвольные поля"
 
 #. translators: %s: field mode (copy, translate...).
-#: includes/cli/class-import-command.php:814
+#: includes/cli/class-import-command.php:830
 #, php-format
 msgid "not ACF: %s"
 msgstr "не ACF: %s"
 
-#: includes/cli/class-import-command.php:818
+#: includes/cli/class-import-command.php:834
 msgid ""
 "ACF names in WPML's custom field settings (their mode comes from the ACF "
 "fields below)"
@@ -2326,37 +2332,37 @@ msgstr ""
 "Имена ACF в настройках произвольных полей WPML (их режим берётся из полей "
 "ACF ниже)"
 
-#: includes/cli/class-import-command.php:821
+#: includes/cli/class-import-command.php:837
 msgid "ACF fields"
 msgstr "Поля ACF"
 
-#: includes/cli/class-import-command.php:821
+#: includes/cli/class-import-command.php:837
 msgid "ACF is not active: field translation modes will not be imported"
 msgstr "ACF не активен: режимы перевода полей не будут импортированы"
 
-#: includes/cli/class-import-command.php:823
+#: includes/cli/class-import-command.php:839
 msgid "ACF fields: updated with their WPML mode"
 msgstr "Поля ACF: обновлены режимом из WPML"
 
-#: includes/cli/class-import-command.php:824
+#: includes/cli/class-import-command.php:840
 msgid "ACF fields: keep their own mode"
 msgstr "Поля ACF: сохраняют собственный режим"
 
-#: includes/cli/class-import-command.php:825
+#: includes/cli/class-import-command.php:841
 msgid "ACF fields, local (JSON or PHP): left on the compatibility fallback"
 msgstr ""
 "Поля ACF, локальные (JSON или PHP): оставлены на резервном варианте "
 "совместимости"
 
-#: includes/cli/class-import-command.php:827
+#: includes/cli/class-import-command.php:843
 msgid "Widgets"
 msgstr "Виджеты"
 
-#: includes/cli/class-import-command.php:827
+#: includes/cli/class-import-command.php:843
 msgid "with a language"
 msgstr "с языком"
 
-#: includes/cli/class-import-command.php:829
+#: includes/cli/class-import-command.php:845
 msgid ""
 "Admin texts of WPML String Translation (declared for translation: option, "
 "strings)"
@@ -2364,36 +2370,36 @@ msgstr ""
 "Тексты админки из String Translation (WPML), объявленные для перевода: "
 "опция, строки"
 
-#: includes/cli/class-import-command.php:831
+#: includes/cli/class-import-command.php:847
 #: includes/core/class-switcher-menu.php:64 blocks/switcher/editor.js:51
 #: src/admin/settings/switcher.js:525
 msgid "Language switcher"
 msgstr "Переключатель языков"
 
-#: includes/cli/class-import-command.php:831
+#: includes/cli/class-import-command.php:847
 msgid "template"
 msgstr "шаблон"
 
-#: includes/cli/class-import-command.php:832
-#: includes/cli/class-import-command.php:833
-#: includes/cli/class-import-command.php:834
-#: includes/cli/class-import-command.php:835
+#: includes/cli/class-import-command.php:848
+#: includes/cli/class-import-command.php:849
+#: includes/cli/class-import-command.php:850
+#: includes/cli/class-import-command.php:851
 msgid "Not imported"
 msgstr "Не импортируется"
 
-#: includes/cli/class-import-command.php:832
+#: includes/cli/class-import-command.php:848
 msgid "string packages (Gutenberg, page builders)"
 msgstr "пакеты строк (Gutenberg, конструкторы страниц)"
 
-#: includes/cli/class-import-command.php:833
+#: includes/cli/class-import-command.php:849
 msgid "translation jobs"
 msgstr "задания на перевод"
 
-#: includes/cli/class-import-command.php:834
+#: includes/cli/class-import-command.php:850
 msgid "untranslated strings"
 msgstr "непереведённые строки"
 
-#: includes/cli/class-import-command.php:835
+#: includes/cli/class-import-command.php:851
 msgid "links that are not posts or terms (comments, packages)"
 msgstr ""
 "связи, которые не являются записями или терминами (комментарии, пакеты)"
@@ -3476,7 +3482,7 @@ msgstr ""
 "перехватил другой процесс): он остановлен без сохранения."
 
 #. translators: 1: option name, 2: database error.
-#: includes/import/class-engine.php:796 includes/import/class-verify.php:223
+#: includes/import/class-engine.php:796 includes/import/class-verify.php:269
 #, php-format
 msgid "The import could not save %1$s: %2$s"
 msgstr "Импорт не смог сохранить %1$s: %2$s"
@@ -3805,7 +3811,7 @@ msgid "No SEO plugin with a WPML integration is active."
 msgstr "Ни один SEO-плагин с интеграцией WPML не активен."
 
 #. translators: 1: folder of this site, such as /site/, 2: the line to add, such as "# home: https://www.example.com".
-#: includes/import/class-verify.php:269
+#: includes/import/class-verify.php:315
 #, php-format
 msgid ""
 "The URL list has no \"# home:\" line and none of its URLs is under the "
@@ -3820,47 +3826,47 @@ msgstr ""
 "которая пишет эту строку, или добавьте первую строку вида %2$s с адресом "
 "сайта, с которого взят список."
 
-#: includes/import/class-verify.php:431
+#: includes/import/class-verify.php:478
 msgid "Verification passed."
 msgstr "Проверка пройдена."
 
-#: includes/import/class-verify.php:432
+#: includes/import/class-verify.php:479
 msgid "Verification found problems: see the report."
 msgstr "Проверка обнаружила проблемы: см. отчёт."
 
-#: includes/import/class-verify.php:1439
+#: includes/import/class-verify.php:1506
 msgid "DeVorbaWP import report"
 msgstr "Отчёт об импорте DeVorbaWP"
 
 #. translators: 1: start time, 2: end time (UTC).
-#: includes/import/class-verify.php:1441
+#: includes/import/class-verify.php:1508
 #, php-format
 msgid "Started %1$s, finished %2$s (UTC)."
 msgstr "Начат %1$s, завершён %2$s (UTC)."
 
-#: includes/import/class-verify.php:1442
+#: includes/import/class-verify.php:1509
 msgid "Verification: passed."
 msgstr "Проверка: пройдена."
 
-#: includes/import/class-verify.php:1442
+#: includes/import/class-verify.php:1509
 msgid "Verification: problems found."
 msgstr "Проверка: обнаружены проблемы."
 
 #. translators: %s: comma-separated type names.
-#: includes/import/class-verify.php:1448
+#: includes/import/class-verify.php:1515
 #, php-format
 msgid "Types not registered on this site (skipped): %s"
 msgstr "Типы, не зарегистрированные на этом сайте (пропущены): %s"
 
 #. translators: 1: imported links, 2: normalised sources.
-#: includes/import/class-verify.php:1454
+#: includes/import/class-verify.php:1521
 #, php-format
 msgid "Translation links: %1$d imported, %2$d sources normalised."
 msgstr ""
 "Связи переводов: импортировано — %1$d, нормализовано источников — %2$d."
 
 #. translators: 1: updated fields, 2: fields kept, 3: local fields.
-#: includes/import/class-verify.php:1462
+#: includes/import/class-verify.php:1529
 #, php-format
 msgid ""
 "ACF fields: %1$d updated with their WPML mode, %2$d kept their own mode, "
@@ -3871,13 +3877,13 @@ msgstr ""
 "— %3$d."
 
 #. translators: 1: strings, 2: translations.
-#: includes/import/class-verify.php:1467
+#: includes/import/class-verify.php:1534
 #, php-format
 msgid "Strings: %1$d strings, %2$d translations."
 msgstr "Строки: строк — %1$d, переводов — %2$d."
 
 #. translators: %d: number of string translations.
-#: includes/import/class-verify.php:1470
+#: includes/import/class-verify.php:1537
 #, php-format
 msgid ""
 "Translations marked \"needs update\" in WPML, imported as translated (WPML "
@@ -3887,27 +3893,27 @@ msgstr ""
 "переведённые (WPML их показывает): %d"
 
 #. translators: %d: number of strings.
-#: includes/import/class-verify.php:1474
+#: includes/import/class-verify.php:1541
 #, php-format
 msgid "ACF field group texts (labels, choices, instructions): %d"
 msgstr "Тексты групп полей ACF (подписи, варианты, инструкции): %d"
 
 #. translators: %d: number of strings.
-#: includes/import/class-verify.php:1478
+#: includes/import/class-verify.php:1545
 #, php-format
 msgid "Texts of the WordPress context (default text domain): %d"
 msgstr "Тексты контекста WordPress (текстовый домен по умолчанию): %d"
 
-#: includes/import/class-verify.php:1489
+#: includes/import/class-verify.php:1556
 msgid "Links (expected / imported):"
 msgstr "Связи (ожидалось / импортировано):"
 
-#: includes/import/class-verify.php:1492
+#: includes/import/class-verify.php:1559
 msgid "mismatch"
 msgstr "несовпадение"
 
 #. translators: %d: number of translation links.
-#: includes/import/class-verify.php:1497
+#: includes/import/class-verify.php:1564
 #, php-format
 msgid ""
 "Translation links created on this site during the import (not from WPML, "
@@ -3917,13 +3923,13 @@ msgstr ""
 "сведения): %d"
 
 #. translators: 1: expected strings, 2: imported strings.
-#: includes/import/class-verify.php:1500
+#: includes/import/class-verify.php:1567
 #, php-format
 msgid "Strings (expected / imported): %1$d / %2$d"
 msgstr "Строки (ожидалось / импортировано): %1$d / %2$d"
 
 #. translators: %d: number of strings.
-#: includes/import/class-verify.php:1503
+#: includes/import/class-verify.php:1570
 #, php-format
 msgid ""
 "Strings registered on this site during the import (not from WPML, "
@@ -3933,17 +3939,17 @@ msgstr ""
 "сведения): %d"
 
 #. translators: 1: WPML translated slugs, 2: imported slug types.
-#: includes/import/class-verify.php:1506
+#: includes/import/class-verify.php:1573
 #, php-format
 msgid "Translated slugs (WPML / imported): %1$d / %2$d"
 msgstr "Переведённые слаги (WPML / импортировано): %1$d / %2$d"
 
-#: includes/import/class-verify.php:1508
+#: includes/import/class-verify.php:1575
 msgid "URLs answering 200 (random sample per language):"
 msgstr "URL, отвечающие 200 (случайная выборка по языкам):"
 
 #. translators: %s: language code.
-#: includes/import/class-verify.php:1512
+#: includes/import/class-verify.php:1579
 #, php-format
 msgid ""
 "%s: hidden language, not requested (visitors are redirected to the default "
@@ -3953,14 +3959,14 @@ msgstr ""
 "умолчанию)"
 
 #. translators: 1: language code, 2: URLs answering 200, 3: URLs checked, 4: URLs redirected.
-#: includes/import/class-verify.php:1520
+#: includes/import/class-verify.php:1587
 #, php-format
 msgid "%1$s: %2$d / %3$d, and %4$d redirected to a page that answers 200"
 msgstr ""
 "%1$s: %2$d / %3$d, а %4$d перенаправлены на страницу, которая отвечает 200"
 
 #. translators: %d: number of published items.
-#: includes/import/class-verify.php:1524
+#: includes/import/class-verify.php:1591
 #, php-format
 msgid ""
 "No URL was sampled, but this language has %d published items: nothing was "
@@ -3970,7 +3976,7 @@ msgstr ""
 "элементов: ничего не проверено."
 
 #. translators: %s: URL.
-#: includes/import/class-verify.php:1530
+#: includes/import/class-verify.php:1597
 #, php-format
 msgid ""
 "The redirects all lead to the same page and no other page answers 200, so "
@@ -3979,7 +3985,7 @@ msgstr ""
 "Все перенаправления ведут на одну и ту же страницу, и ни одна другая "
 "страница не отвечает 200, поэтому ничего не проверено: %s"
 
-#: includes/import/class-verify.php:1532
+#: includes/import/class-verify.php:1599
 msgid ""
 "Temporary redirects to another page of the site, as course and membership "
 "plugins make (not a problem):"
@@ -3988,13 +3994,13 @@ msgstr ""
 "курсов и подписок (это не проблема):"
 
 #. translators: %d: number of errors.
-#: includes/import/class-verify.php:1546
+#: includes/import/class-verify.php:1613
 #, php-format
 msgid "Database errors during the verification (it cannot pass): %d"
 msgstr "Ошибки базы данных во время проверки (она не может пройти): %d"
 
 #. translators: %d: number of errors.
-#: includes/import/class-verify.php:1554
+#: includes/import/class-verify.php:1621
 #, php-format
 msgid ""
 "Database errors of other code during the verification (maybe another plugin; "
@@ -4004,7 +4010,7 @@ msgstr ""
 "плагин; на результат проверки не влияют): %d"
 
 #. translators: %d: number of URLs.
-#: includes/import/class-verify.php:1562
+#: includes/import/class-verify.php:1629
 #, php-format
 msgid ""
 "A list of %d URLs captured before the migration was given, but it was not "
@@ -4013,7 +4019,7 @@ msgstr ""
 "Был передан список из %d URL, сохранённых до миграции, но он не был сверен."
 
 #. translators: 1: URLs answering 200, 2: URLs in the list.
-#: includes/import/class-verify.php:1569
+#: includes/import/class-verify.php:1636
 #, php-format
 msgid ""
 "URLs captured before the migration: %1$d of %2$d answer 200 without a "
@@ -4022,7 +4028,7 @@ msgstr ""
 "URL, сохранённые до миграции: %1$d из %2$d отвечают 200 без перенаправления."
 
 #. translators: 1: URLs answering 200, 2: URLs in the list, 3: URLs redirected to the default language.
-#: includes/import/class-verify.php:1572
+#: includes/import/class-verify.php:1639
 #, php-format
 msgid ""
 "URLs captured before the migration: %1$d of %2$d answer 200 without a "
@@ -4032,13 +4038,13 @@ msgstr ""
 "%3$d перенаправляются на язык по умолчанию (не переведены)."
 
 #. translators: 1: URLs checked, 2: URLs given.
-#: includes/import/class-verify.php:1576
+#: includes/import/class-verify.php:1643
 #, php-format
 msgid "Only %1$d of the %2$d URLs given were checked."
 msgstr "Проверено только %1$d из %2$d переданных URL."
 
 #. translators: %d: number of URLs.
-#: includes/import/class-verify.php:1580
+#: includes/import/class-verify.php:1647
 #, php-format
 msgid ""
 "Skipped, their language is hidden (visitors are redirected to the default "
@@ -4048,60 +4054,67 @@ msgstr ""
 "%d"
 
 #. translators: %d: number of URLs.
-#: includes/import/class-verify.php:1586
+#: includes/import/class-verify.php:1653
 #, php-format
 msgid "Missing (404/410): %d"
 msgstr "Отсутствуют (404/410): %d"
 
 #. translators: %d: number of URLs.
-#: includes/import/class-verify.php:1591
+#: includes/import/class-verify.php:1658
 #, php-format
 msgid "Other status codes: %d"
 msgstr "Другие коды ответа: %d"
 
 #. translators: %d: number of URLs.
-#: includes/import/class-verify.php:1599
+#: includes/import/class-verify.php:1664
+#, php-format
+msgid ""
+"The same error as before the migration (not a problem of the migration): %d"
+msgstr "Та же ошибка, что и до миграции (миграция ни при чём): %d"
+
+#. translators: %d: number of URLs.
+#: includes/import/class-verify.php:1673
 #, php-format
 msgid "Redirect to the default language (not translated, as with WPML): %d"
 msgstr "Перенаправляются на язык по умолчанию (не переведены, как в WPML): %d"
 
 #. translators: %d: number of URLs.
-#: includes/import/class-verify.php:1603
+#: includes/import/class-verify.php:1677
 #, php-format
 msgid "Redirects to the default language (untranslated): %d"
 msgstr "Перенаправляются на язык по умолчанию (не переведены): %d"
 
-#: includes/import/class-verify.php:1608
+#: includes/import/class-verify.php:1682
 msgid "(as with WPML)"
 msgstr "(как в WPML)"
 
 #. translators: %d: number of URLs.
-#: includes/import/class-verify.php:1614
+#: includes/import/class-verify.php:1688
 #, php-format
 msgid "Redirected on this site (final URL answers 200): %d"
 msgstr "Перенаправлены на этом сайте (конечный URL отвечает 200): %d"
 
 #. translators: %d: number of URLs.
-#: includes/import/class-verify.php:1619
+#: includes/import/class-verify.php:1693
 #, php-format
 msgid "In the sitemap now but not in the list: %d"
 msgstr "Есть в карте сайта сейчас, но нет в списке: %d"
 
 #. translators: %d: number of attempts.
-#: includes/import/class-verify.php:1625
+#: includes/import/class-verify.php:1699
 #, php-format
 msgid ""
 "The sitemap of this site was not read: the attempt did not finish %d times."
 msgstr ""
 "Карта сайта этого сайта не прочитана: попытка не завершилась %d раза подряд."
 
-#: includes/import/class-verify.php:1627
+#: includes/import/class-verify.php:1701
 msgid ""
 "The sitemap could not be read completely: the list above may be partial."
 msgstr ""
 "Не удалось полностью прочитать карту сайта: список выше может быть неполным."
 
-#: includes/import/class-verify.php:1633
+#: includes/import/class-verify.php:1707
 msgid "Log:"
 msgstr "Журнал:"
 

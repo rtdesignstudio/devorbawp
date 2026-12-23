@@ -36,7 +36,9 @@
  * ("https://www.example.com/en/category/news/ 301", as in a crawler's export). A listed URL of
  * another language that now redirects to the default language (untranslated) is reported "as
  * with WPML" only when its line says WPML redirected it too (3xx): capture-urls lists hold no
- * status, and a URL WPML put in its sitemap was answered with its own page.
+ * status unless asked to (--status), and a URL WPML put in its sitemap was answered with its own page.
+ * One whose line says WPML answered it with the error it gives now (a members' page that is a 404
+ * for visitors, an archive the theme breaks) is listed apart and is not a problem (0.9.5).
  *
  * Maintenance is off while this step runs (the engine turns it off when the step starts), so
  * loopbacks need no bypass. Every request is made with redirection 0, redirects are followed
@@ -75,6 +77,12 @@ class Verify {
 	 * key => true. Not autoloaded, kept with the compare list.
 	 */
 	const COMPARE_REDIRECTS = 'devorba_import_compare_redirects';
+
+	/**
+	 * The listed URLs whose line says WPML answered an error (a status of 400 or more): key => code.
+	 * Not autoloaded, kept with the compare list.
+	 */
+	const COMPARE_ERRORS = 'devorba_import_compare_errors';
 
 	/**
 	 * Option counting the runs of the "extra" phase (sitemap read): bounded by MAX_EXTRA_RUNS, so
@@ -158,6 +166,7 @@ class Verify {
 		$base   = '' !== $source ? self::home_path( $source ) : self::home_path( (string) get_option( 'home' ) );
 		$list      = array();
 		$redirects = array();
+		$errors    = array();
 		foreach ( $lines as $line ) {
 			if ( ! is_string( $line ) ) {
 				continue;
@@ -174,6 +183,8 @@ class Verify {
 			$list[ $key ] = $path;
 			if ( $status >= 300 && $status < 400 ) {
 				$redirects[ $key ] = true;
+			} elseif ( $status >= 400 ) {
+				$errors[ $key ] = $status;
 			}
 			if ( count( $list ) >= self::MAX_COMPARE ) {
 				break;
@@ -188,6 +199,11 @@ class Verify {
 			delete_option( self::COMPARE_REDIRECTS );
 		} else {
 			self::store( self::COMPARE_REDIRECTS, $redirects );
+		}
+		if ( array() === $errors ) {
+			delete_option( self::COMPARE_ERRORS );
+		} else {
+			self::store( self::COMPARE_ERRORS, $errors );
 		}
 		return count( $list );
 	}
@@ -205,6 +221,36 @@ class Verify {
 			return array( $m[1], (int) $m[2] );
 		}
 		return array( $line, 0 );
+	}
+
+	/**
+	 * The URLs with the HTTP status each answers now after it, as line_status() reads them back
+	 * (capture-urls --status). A redirect is not followed. A URL that did not answer, or whose line
+	 * would be read as another URL, stays without a status.
+	 *
+	 * @param string[] $urls
+	 * @return array{0:string[],1:int} The lines, and how many URLs answered an error (400 or more).
+	 */
+	public static function with_status( array $urls ): array {
+		$own    = self::host_key( (string) get_option( 'home' ) );
+		$errors = 0;
+		$lines  = array();
+		foreach ( $urls as $url ) {
+			$local = self::host_key( $url ) === $own;
+			$args  = array(
+				'timeout'             => self::TIMEOUT,
+				'redirection'         => 0,
+				'sslverify'           => $local ? apply_filters( 'https_local_ssl_verify', false ) : true,
+				'limit_response_size' => 1024,
+			);
+			// The filter may add credentials: for this site's own URLs only.
+			$response = wp_remote_get( $url, $local ? self::request_args( $args, $url ) : $args );
+			$code     = is_wp_error( $response ) ? 0 : (int) wp_remote_retrieve_response_code( $response );
+			$line     = $url . ' ' . $code;
+			$lines[]  = array( $url, $code ) === self::line_status( $line ) ? $line : $url;
+			$errors  += $code >= 400 ? 1 : 0;
+		}
+		return array( $lines, $errors );
 	}
 
 	/**
@@ -350,6 +396,7 @@ class Verify {
 		delete_option( self::QUEUE );
 		delete_option( self::COMPARE );
 		delete_option( self::COMPARE_REDIRECTS );
+		delete_option( self::COMPARE_ERRORS );
 		delete_option( self::EXTRA_RUNS );
 	}
 
@@ -549,6 +596,9 @@ class Verify {
 				// Of those, the ones the list says WPML redirected too (keys, at most MAX_LISTED).
 				'untranslated_wpml'       => array(),
 				'untranslated_wpml_count' => 0,
+				// Listed URLs that answer the error the list says they answered under WPML.
+				'same_error'       => array(),
+				'same_error_count' => 0,
 				'extra'          => array(),
 				'extra_count'    => 0,
 				'extra_complete' => false,
@@ -916,6 +966,11 @@ class Verify {
 			if ( count( $report['compare']['redirected'] ) < self::MAX_LISTED ) {
 				$report['compare']['redirected'][] = array( (string) $item['p'], $result['url'] );
 			}
+		} elseif ( self::same_error( (string) $item['p'], $code ) ) {
+			$report['compare']['same_error_count'] = (int) ( $report['compare']['same_error_count'] ?? 0 ) + 1;
+			if ( count( (array) ( $report['compare']['same_error'] ?? array() ) ) < self::MAX_LISTED ) {
+				$report['compare']['same_error'][] = array( (string) $item['p'], $code );
+			}
 		} elseif ( 404 === $code || 410 === $code ) {
 			$report['compare']['missing_count']++;
 			if ( count( $report['compare']['missing'] ) < self::MAX_LISTED ) {
@@ -928,6 +983,18 @@ class Verify {
 			}
 		}
 		return $report;
+	}
+
+	/**
+	 * Whether the list says a URL answered this error under WPML too (404 and 410 count as one).
+	 */
+	private static function same_error( string $key, int $code ): bool {
+		$errors = $code >= 400 ? get_option( self::COMPARE_ERRORS, array() ) : array();
+		if ( ! is_array( $errors ) || ! isset( $errors[ $key ] ) ) {
+			return false;
+		}
+		$gone = array( 404, 410 );
+		return $code === (int) $errors[ $key ] || ( in_array( $code, $gone, true ) && in_array( (int) $errors[ $key ], $gone, true ) );
 	}
 
 	/**
@@ -1591,6 +1658,13 @@ class Verify {
 				$lines[] = sprintf( __( 'Other status codes: %d', 'devorba' ), $c['non_200_count'] );
 				foreach ( $c['non_200'] as $pair ) {
 					$lines[] = sprintf( '  %d %s', $pair[1], self::display_path( (string) $pair[0] ) );
+				}
+				if ( ! empty( $c['same_error_count'] ) ) {
+					/* translators: %d: number of URLs. */
+					$lines[] = sprintf( __( 'The same error as before the migration (not a problem of the migration): %d', 'devorba' ), (int) $c['same_error_count'] );
+					foreach ( (array) $c['same_error'] as $pair ) {
+						$lines[] = sprintf( '  %d %s', $pair[1], self::display_path( (string) $pair[0] ) );
+					}
 				}
 				if ( ! empty( $c['untranslated_count'] ) ) {
 					$wpml = (array) ( $c['untranslated_wpml'] ?? array() );

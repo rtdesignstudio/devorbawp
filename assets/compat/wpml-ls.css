@@ -4,7 +4,10 @@
  * the element resets of a theme (Bootstrap's ul { padding-left } or a { text-decoration }), and lose
  * to any theme rule that names a class, whatever the stylesheet order (this file may be printed
  * after the theme's). That includes the open/close rules of the dropdown: a theme that restyles
- * .wpml-ls-sub-menu visibility or opacity owns that behaviour. What WPML's own styles did not set
+ * .wpml-ls-sub-menu visibility or opacity owns that behaviour. One exception, the items of the
+ * switcher: WPML styled them with two classes, so a theme rule with one (.wpml-ls-item { display: none },
+ * meant for menu items) never reached them; that rule names a class here too, and still loses to any
+ * theme rule with two. What WPML's own styles did not set
  * (the weight of the current language, the edge of the flags) is all in :where() and loses to any rule.
  */
 html body div:where(.wpml-ls) ul {
@@ -12,8 +15,18 @@ html body div:where(.wpml-ls) ul {
 	padding: 0;
 	list-style: none;
 }
+html body div:where(.wpml-ls) li.wpml-ls-item {
+	margin: 0;
+	padding: 0;
+}
 html body div:where(.wpml-ls) a {
 	text-decoration: none;
+}
+html body div:where(.wpml-ls) a span {
+	vertical-align: middle;
+}
+html body div:where(.wpml-ls) a span:where(.wpml-ls-bracket) {
+	vertical-align: baseline;
 }
 
 /* List, horizontal (WPML's own spacing). */
@@ -22,10 +35,8 @@ html body div:where(.wpml-ls-legacy-list-horizontal) {
 	border: 1px solid transparent;
 	padding: 7px;
 }
-html body div:where(.wpml-ls-legacy-list-horizontal) > ul > li {
+html body div:where(.wpml-ls-legacy-list-horizontal) > ul > li.wpml-ls-item {
 	display: inline-block;
-	margin: 0;
-	padding: 0;
 }
 html body div:where(.wpml-ls-legacy-list-horizontal) a {
 	display: block;
@@ -42,11 +53,6 @@ html body div:where(.wpml-ls-legacy-list-vertical) {
 	max-width: 100%;
 	border: 1px solid transparent;
 	border-bottom: 0;
-}
-html body div:where(.wpml-ls-legacy-list-vertical) > ul > li {
-	margin: 0;
-	padding: 0;
-	list-style: none;
 }
 html body div:where(.wpml-ls-legacy-list-vertical) a {
 	display: block;
@@ -75,7 +81,6 @@ html body div:where(.wpml-ls-legacy-dropdown) {
 }
 html body div:where(.wpml-ls-legacy-dropdown) > ul > li {
 	position: relative;
-	margin: 0;
 }
 html body div:where(.wpml-ls-legacy-dropdown) a {
 	display: block;
@@ -104,10 +109,14 @@ html body div:where(.wpml-ls-legacy-dropdown) ul:where(.wpml-ls-sub-menu) {
 	min-width: 100%;
 	visibility: hidden;
 	opacity: 0;
-	background: #fff;
-	border: 1px solid #ddd;
-	border-top: 0;
+	border-top: 1px solid #cdcdcd;
 	transition: opacity .15s ease, visibility .15s ease;
+}
+/* The links carry the background and the edges, as in WPML: a theme that spaces them out shows the page between them. */
+html body div:where(.wpml-ls-legacy-dropdown) ul:where(.wpml-ls-sub-menu) a {
+	background-color: #fff;
+	border: 1px solid #cdcdcd;
+	border-top-width: 0;
 }
 html body div:where(.wpml-ls-legacy-dropdown) li:where(.wpml-ls-current-language:hover) > ul:where(.wpml-ls-sub-menu),
 html body div:where(.wpml-ls-legacy-dropdown) li:where(.wpml-ls-current-language:focus-within) > ul:where(.wpml-ls-sub-menu),

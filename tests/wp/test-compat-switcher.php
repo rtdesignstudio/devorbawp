@@ -138,7 +138,8 @@ function test_css_printed_inline_after_head() {
 
 /**
  * Classes add no specificity (any theme rule with a class wins), elements do (the element resets
- * of a theme lose): "html body div:where(.wpml-ls) ul".
+ * of a theme lose): "html body div:where(.wpml-ls) ul". One exception: the items name their class, so
+ * a theme's ".wpml-ls-item { display: none }" (for menu items) does not hide the list, as with WPML.
  */
 function test_css_beats_element_resets_and_no_class_rule() {
 	$css = (string) file_get_contents( DEVORBA_PATH . 'assets/compat/wpml-ls.css' );
@@ -155,6 +156,9 @@ function test_css_beats_element_resets_and_no_class_rule() {
 			}
 			devorba_assert( 0 === strpos( $selector, 'html body ' ), 'wins over element resets: ' . $selector );
 			$outside = (string) preg_replace( '#:where\([^()]*\)#', '', $selector );
+			if ( ' li.wpml-ls-item' === substr( $outside, -16 ) ) {
+				$outside = substr( $outside, 0, -13 );
+			}
 			devorba_assert( false === strpbrk( str_replace( '::after', '', $outside ), '.#[:' ), 'no class, id, attribute or state outside :where(): ' . $selector );
 		}
 	}

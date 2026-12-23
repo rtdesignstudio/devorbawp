@@ -325,6 +325,11 @@ class ImportCommand {
 	 * default: 10000
 	 * ---
 	 *
+	 * [--status]
+	 * : Also request every URL, one by one, and write the HTTP status it answers
+	 * after it. An address that answers an error under WPML too is then not
+	 * reported as a problem of the migration. Slower: one request per URL.
+	 *
 	 * ## EXAMPLES
 	 *
 	 *     wp devorba capture-urls --file=urls-before.txt
@@ -361,7 +366,7 @@ class ImportCommand {
 	/**
 	 * capture-urls without output: exit (0/1), message, count, complete.
 	 *
-	 * @param array $a file, from, max.
+	 * @param array $a file, from, max, status.
 	 */
 	public function run_capture( array $a ): array {
 		$out  = array(
@@ -377,7 +382,7 @@ class ImportCommand {
 		}
 		$max = isset( $a['max'] ) ? max( 1, (int) $a['max'] ) : Verify::MAX_CAPTURE;
 		if ( ! empty( $a['from-db'] ) ) {
-			return self::capture_from_db( $file, $max, $out );
+			return self::capture_from_db( $file, $max, $out, ! empty( $a['status'] ) );
 		}
 		$from = isset( $a['from'] ) && '' !== (string) $a['from'] ? esc_url_raw( (string) $a['from'] ) : (string) get_option( 'home' );
 		$r    = Verify::capture(
@@ -401,10 +406,11 @@ class ImportCommand {
 			$out['message'] .= ' ' . self::from_db_hint();
 			return $out;
 		}
+		list( $lines, $errors ) = empty( $a['status'] ) ? array( $r['urls'], 0 ) : Verify::with_status( $r['urls'] );
 		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents
 		// The first line names the home of the captured site: the import maps its folder to this
 		// site's (a copy in another folder, or at the root).
-		if ( false === file_put_contents( $file, Verify::HOME_HEADER . untrailingslashit( $from ) . "\n" . ( $r['urls'] ? implode( "\n", $r['urls'] ) . "\n" : '' ) ) ) {
+		if ( false === file_put_contents( $file, Verify::HOME_HEADER . untrailingslashit( $from ) . "\n" . implode( "\n", $lines ) . "\n" ) ) {
 			/* translators: %s: file path. */
 			$out['message'] = sprintf( __( 'Cannot write %s.', 'devorba' ), $file );
 			return $out;
@@ -413,7 +419,7 @@ class ImportCommand {
 		$out['count']    = count( $r['urls'] );
 		$out['complete'] = $r['complete'];
 		/* translators: 1: number of URLs, 2: sitemap URL, 3: file path. */
-		$out['message'] = sprintf( __( 'Wrote %1$d URLs from %2$s to %3$s.', 'devorba' ), $out['count'], $r['sitemap'], $file );
+		$out['message'] = sprintf( __( 'Wrote %1$d URLs from %2$s to %3$s.', 'devorba' ), $out['count'], $r['sitemap'], $file ) . self::errors_note( $errors );
 		return $out;
 	}
 
@@ -450,9 +456,10 @@ class ImportCommand {
 	 * capture-urls --from-db: the URLs of the WPML site read from its database (DbUrls), while
 	 * WPML is active (its own functions give the URLs).
 	 *
-	 * @param array $out The result being built (exit 1, empty message).
+	 * @param array $out    The result being built (exit 1, empty message).
+	 * @param bool  $status Write the HTTP status of each URL after it.
 	 */
-	private static function capture_from_db( string $file, int $max, array $out ): array {
+	private static function capture_from_db( string $file, int $max, array $out, bool $status = false ): array {
 		if ( ! DbUrls::source_running() ) {
 			$out['message'] = __( 'from-db reads the URLs with WPML\'s own functions, and WPML is not running on this site: run the same command on the copy where WPML is active.', 'devorba' );
 			return $out;
@@ -462,9 +469,10 @@ class ImportCommand {
 			$out['message'] = __( 'The database gave no URL (no WPML language or no published content). Nothing was written.', 'devorba' );
 			return $out;
 		}
+		list( $lines, $errors ) = $status ? Verify::with_status( $urls ) : array( $urls, 0 );
 		$home = untrailingslashit( (string) get_option( 'home' ) );
 		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents
-		if ( false === file_put_contents( $file, Verify::HOME_HEADER . $home . "\n" . implode( "\n", $urls ) . "\n" ) ) {
+		if ( false === file_put_contents( $file, Verify::HOME_HEADER . $home . "\n" . implode( "\n", $lines ) . "\n" ) ) {
 			/* translators: %s: file path. */
 			$out['message'] = sprintf( __( 'Cannot write %s.', 'devorba' ), $file );
 			return $out;
@@ -473,8 +481,16 @@ class ImportCommand {
 		$out['count']    = count( $urls );
 		$out['complete'] = count( $urls ) < $max;
 		/* translators: 1: number of URLs, 2: file path. */
-		$out['message'] = sprintf( __( 'Wrote %1$d URLs from the database to %2$s.', 'devorba' ), $out['count'], $file );
+		$out['message'] = sprintf( __( 'Wrote %1$d URLs from the database to %2$s.', 'devorba' ), $out['count'], $file ) . self::errors_note( $errors );
 		return $out;
+	}
+
+	/**
+	 * How many captured URLs already answer an error, to add to the message ('' when none).
+	 */
+	private static function errors_note( int $errors ): string {
+		/* translators: %d: number of URLs. */
+		return $errors > 0 ? ' ' . sprintf( __( 'URLs that already answer an error (400 or more): %d.', 'devorba' ), $errors ) : '';
 	}
 
 	/**

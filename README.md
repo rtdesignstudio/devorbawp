@@ -319,8 +319,9 @@ Read the full guide before migrating a live site: [English](docs/migration-guide
 ### 0.9.5 (2026-12-23, findings of the first live migration)
 
 - **Yoast SEO: canonical addresses of translated pages.** Yoast stores the address of every page; for a translation it may hold the original's address, or one that answers 404, which the add-on WPML SEO corrected when the page was shown. After a migration it reached the canonical tag. DeVorbaWP now gives Yoast the current address of the page in its own language (canonical, `og:url`, schema, breadcrumbs), also for author and post type archives, and the home of the language as the site in the schema. Pages of sites already migrated are right without a reindex.
-- **The WPML-compatible language switcher keeps its look on Bootstrap themes.** Element resets of a theme (`ul`, `a`) no longer override its base styles; any theme rule that names a class still does. The lists use the spacing WPML gave them: on a site already migrated, look at the switcher after the update, and remove CSS added to correct it.
+- **The WPML-compatible language switcher keeps its look on Bootstrap themes.** Element resets of a theme (`ul`, `a`) no longer override its base styles; any theme rule that names a class still does. The lists use the spacing WPML gave them: on a site already migrated, look at the switcher after the update, and remove CSS added to correct it. A theme rule with one class (`.wpml-ls-item { display: none }`, meant for menu items) no longer hides the languages of a list, as with WPML, and the open dropdown has no white box behind its links.
 - **Import report:** normal temporary redirects are on the line of the language ("ro: 0 / 50, and 50 redirected to a page that answers 200").
+- **Import verification: an error the site already had is not a problem.** `capture-urls --status` (or the word `status` at the end of the `capture-urls.php` command) writes the HTTP status of each address after it. An address that answers the same error after the import (a members' page that is a 404 for visitors) is listed apart and does not fail the verification.
 
 ### 0.9.4 (2026-12-22, findings of two migration pilots)
 

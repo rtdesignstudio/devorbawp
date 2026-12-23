@@ -116,6 +116,10 @@ wp devorba capture-urls --from=https://www.example.com --file=urls-before.txt
 - `--from=<url>`: site-ul citit. Îndreaptă-l spre **site-ul live, care rulează încă WPML**. Fără
   el, comanda citește site-ul pe care rulează.
 - `--max=<url-uri>`: se oprește după atâtea URL-uri (implicit 10000).
+- `--status`: cere și fiecare URL, pe rând, și scrie după el codul de stare HTTP
+  (`https://www.example.com/cont/ 404`). Folosește-l când site-ul are pagini care le răspund
+  vizitatorilor cu o eroare și sub WPML (o pagină pentru membri, de exemplu): verificarea le
+  listează atunci separat, în loc să pice. Durează cât îi ia site-ului să răspundă o dată la fiecare URL.
 
 URL-urile vin din sitemap-ul site-ului: `wp-sitemap.xml` (WordPress), `sitemap_index.xml` (Yoast
 SEO, Rank Math) sau `sitemap.xml`; indexurile de sitemap sunt urmate doar pe același host. Sub
@@ -142,11 +146,11 @@ dinainte de trecere, citită prin propria ei adresă), rulează aceeași captur�
 DeVorbaWP; pluginul trebuie doar urcat:
 
 ```
-wp eval-file wp-content/plugins/devorbawp/includes/cli/capture-urls.php urls-before.txt [<URL-ul site-ului>] [<cele mai multe URL-uri>]
+wp eval-file wp-content/plugins/devorbawp/includes/cli/capture-urls.php urls-before.txt [<URL-ul site-ului>] [<cele mai multe URL-uri>] [status]
 ```
 
 Scrie același fișier ca `capture-urls` (cu linia `# home:`). Fără URL-ul site-ului, citește
-site-ul pe care rulează.
+site-ul pe care rulează. Cuvântul `status`, pus ultimul, face ce face `--status`.
 
 **Când sitemap-ul nu dă niciun URL.** O captură care nu găsește niciun URL se oprește cu un
 avertisment și codul de ieșire 1 și nu scrie fișierul: nu există sitemap, e gol, sau pluginul de
@@ -155,7 +159,7 @@ făcea asta; captura raporta „0 URL-uri” ca reușită). Atunci fă lista din
 unde WPML încă rulează:
 
 ```
-wp eval-file wp-content/plugins/devorbawp/includes/cli/capture-urls.php urls-before.txt from-db [<cele mai multe URL-uri>]
+wp eval-file wp-content/plugins/devorbawp/includes/cli/capture-urls.php urls-before.txt from-db [<cele mai multe URL-uri>] [status]
 ```
 
 Listează, pentru fiecare limbă activă în WPML, pagina ei principală (cum o leagă WPML, și
@@ -432,12 +436,16 @@ găsit probleme.` (în engleză: `Verification: passed.` / `Verification: proble
   - **Lipsă (404/410):** URL-uri ale site-ului vechi care nu mai există. Asta costă SEO: rezolvă-le
     pe fiecare (un slug, o legătură de traducere lipsă, o redirecționare);
   - **Alte coduri de stare**, de exemplu 500 sau o redirecționare spre alt host;
+  - **Aceeași eroare ca înainte de migrare:** URL-uri care răspund cu eroarea pe care rândul lor
+    din listă spune că o dădeau și cu WPML (404 și 410 contează ca una). Nu pică verificarea.
+    Lista are codurile când a fost capturată cu `--status`; poți adăuga și de mână unul, după un
+    spațiu, la sfârșitul rândului;
   - **Redirecționează spre limba implicită (netraduse):** URL-uri ale altei limbi care acum
     redirecționează spre limba implicită, pentru că acel conținut nu e tradus în ea (de exemplu
     `/ru/`, când pagina principală nu are traducere în rusă). Apar separat, cu destinația lor, și
     nu pică verificarea. WPML poate să fi răspuns la unele cu o pagină (arhiva unei categorii
-    netraduse sub `/en/`, cu articole din limba implicită): o listă de la `capture-urls` nu spune
-    asta. Când un rând al listei se termină cu codul de stare primit cu WPML
+    netraduse sub `/en/`, cu articole din limba implicită): o listă de la `capture-urls` spune
+    asta doar cu `--status`. Când un rând al listei se termină cu codul de stare primit cu WPML
     (`https://www.example.com/ru/ 301`, ca în exportul unui crawler), URL-urile pe care și WPML le
     redirecționa sunt marcate „(ca la WPML)”, iar când toate sunt așa, titlul e
     „Redirecționează spre limba implicită (netraduse, ca la WPML)”;
@@ -453,7 +461,7 @@ găsit probleme.` (în engleză: `Verification: passed.` / `Verification: proble
 Verificarea trece când numerele legăturilor și ale textelor se potrivesc, nicio interogare a
 bazei de date n-a eșuat, fiecare limbă cu elemente publicate are un eșantion și fiecare URL din
 eșantion răspunde cu 200 (sau e redirecționat cum e descris mai sus), iar lista de URL-uri (când e dată) a fost comparată toată, fără URL-uri
-lipsă sau cu alt cod. Limbile ascunse sunt lăsate pe dinafară la ambele controale.
+lipsă sau cu alt cod (în afară de cele care dădeau aceeași eroare și cu WPML). Limbile ascunse sunt lăsate pe dinafară la ambele controale.
 
 **Apoi testează site-ul ca utilizator autentificat.** Verificarea cere paginile ca vizitator
 anonim: o pagină care cere autentificare (cursuri, teste, contul, finalizarea comenzii) îi răspunde

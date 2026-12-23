@@ -26,6 +26,9 @@ function devorba_impf_http( array &$seen, ?callable $handler = null ): callable 
 	$filter = static function ( $pre, $args, $url ) use ( &$seen, $handler ) {
 		$seen[] = array( $url, $args );
 		$answer = null === $handler ? 200 : $handler( $url, $args );
+		if ( is_wp_error( $answer ) ) {
+			return $answer;
+		}
 		$answer = is_array( $answer ) ? $answer : array( $answer, '' );
 		return array(
 			'headers'  => isset( $answer[2] ) ? $answer[2] : array(),
@@ -904,6 +907,9 @@ function test_capture_urls_script_runs_without_the_plugin_active() {
 	$out = array();
 	exec( $wp . ' eval-file ' . escapeshellarg( $script ) . ' ' . escapeshellarg( $file ) . ' https://src.example 2>&1; echo "EXIT=$?"', $out );
 	$lines = file( $file, FILE_IGNORE_NEW_LINES );
+	$status = array();
+	exec( $wp . ' eval-file ' . escapeshellarg( $script ) . ' ' . escapeshellarg( $file ) . ' https://src.example 1 status 2>&1; echo "EXIT=$?"', $status );
+	$with_status = file( $file, FILE_IGNORE_NEW_LINES );
 	$none  = array();
 	exec( $wp . ' eval-file ' . escapeshellarg( $script ) . ' 2>&1; echo "EXIT=$?"', $none );
 	$db = array();
@@ -914,6 +920,7 @@ function test_capture_urls_script_runs_without_the_plugin_active() {
 	$none = implode( "\n", $none );
 	devorba_assert( false !== strpos( $out, 'EXIT=0' ) && false !== strpos( $out, 'Wrote 2 URLs' ), 'the script captures without the plugin: ' . $out );
 	devorba_assert_eq( $lines, array( '# home: https://src.example', 'https://src.example/a/', 'https://src.example/en/b/' ), 'the same file as capture-urls' );
+	devorba_assert_eq( $with_status, array( '# home: https://src.example', 'https://src.example/a/ 404' ), 'with "status": the status after each URL, the other arguments kept: ' . implode( "\n", $status ) );
 	devorba_assert( false !== strpos( $none, 'EXIT=1' ) && false !== strpos( $none, 'capture-urls.php <file>' ), 'without a file: the usage, exit 1: ' . $none );
 	$db = implode( "\n", $db );
 	devorba_assert( false !== strpos( $db, 'EXIT=1' ) && false !== strpos( $db, 'WPML is active' ), 'from-db is passed on (here WPML is not active: refused, exit 1): ' . $db );
@@ -2014,6 +2021,110 @@ function test_verify_says_as_with_wpml_only_when_the_list_shows_wpml_redirected(
 	$text = Verify::build_report( $state )['text'];
 	devorba_assert( false !== strpos( $text, 'Redirect to the default language (not translated, as with WPML): 2' ), 'all redirected by WPML too: "as with WPML": ' . $text );
 	devorba_assert_eq( Verify::url_lines( array( 'https://www.example.com/en/x/ 301', 'https://www.example.com/a b/' ) ), array( 'https://www.example.com/en/x/ 301', 'https://www.example.com/a b/' ), 'lines with a status are URL lines' );
+}
+
+/**
+ * 0.9.5 pilots: an address that answered the same error under WPML (a members' page: 404 for visitors;
+ * an author archive the theme breaks: 500) is not a problem of the migration, when its line says so.
+ */
+function test_verify_does_not_fail_on_errors_wpml_answered_too() {
+	devorba_impf_steps();
+	devorba_impf_site();
+	$codes = array(
+		'/impf-account' => 404,
+		'/impf-gone'    => 410,
+		'/impf-author'  => 500,
+		'/impf-lost'    => 404,
+		'/impf-worse'   => 500,
+	);
+	$run   = static function ( array $lines ) use ( $codes ): array {
+		$seen   = array();
+		$http   = devorba_impf_http(
+			$seen,
+			static function ( string $url ) use ( $codes ) {
+				foreach ( $codes as $path => $code ) {
+					if ( false !== strpos( $url, $path ) ) {
+						return $code;
+					}
+				}
+				return false !== strpos( $url, '/wp-sitemap.xml' ) ? array( 200, '<urlset></urlset>' ) : 200;
+			}
+		);
+		$engine = new Engine();
+		try {
+			$engine->start( array( 'batch' => 1000, 'compare_urls' => $lines ) );
+			return devorba_impf_finish( $engine );
+		} finally {
+			remove_filter( 'pre_http_request', $http, 10 );
+		}
+	};
+	$same  = array( '/impf-account/ 404', '/impf-gone/ 404', '/impf-author/ 500', '/fine/ 200' );
+
+	$state = $run( $same );
+	$v     = $state['report']['verify'];
+	$c     = $v['compare'];
+	devorba_assert_eq( array( $c['total'], $c['checked'], $c['ok'], $c['missing_count'], $c['non_200_count'] ), array( 4, 4, 1, 0, 0 ), 'none counts as missing or as another code' );
+	devorba_assert_eq( $c['same_error'], array( array( '/impf-account', 404 ), array( '/impf-gone', 410 ), array( '/impf-author', 500 ) ), 'listed apart (404 and 410 count as one)' );
+	devorba_assert( $v['ok'], 'the verification passes' );
+	$text = Verify::build_report( $state )['text'];
+	devorba_assert( false !== strpos( $text, "The same error as before the migration (not a problem of the migration): 3\n  404 /impf-account\n" ), 'said in the report: ' . $text );
+	devorba_assert_eq( get_option( Verify::COMPARE_ERRORS ), false, 'the statuses are removed at the end' );
+
+	// No status, a 200, or another error under WPML: still problems.
+	( new Engine() )->reset( true );
+	$state = $run( array_merge( $same, array( '/impf-lost/ 200', '/impf-worse/ 404', '/impf-lost/?a=1' ) ) );
+	$c     = $state['report']['verify']['compare'];
+	devorba_assert_eq( $c['missing'], array( '/impf-lost', '/impf-lost?a=1' ), 'a page WPML answered, or whose status is unknown, is missing' );
+	devorba_assert_eq( $c['non_200'], array( array( '/impf-worse', 500 ) ), 'a 404 that became a 500 is reported' );
+	devorba_assert( ! $state['report']['verify']['ok'], 'the verification fails' );
+}
+
+/**
+ * capture-urls --status: each URL is asked once and its status written after it.
+ */
+function test_capture_urls_writes_the_status_of_each_url() {
+	$seen = array();
+	$http = devorba_impf_http(
+		$seen,
+		static function ( string $url ) {
+			switch ( $url ) {
+				case 'https://src.example/wp-sitemap.xml':
+					return array( 200, '<urlset><url><loc>https://src.example/a/</loc></url><url><loc>https://src.example/account/</loc></url><url><loc>https://src.example/moved/</loc></url><url><loc>https://src.example/down/</loc></url><url><loc>https://src.example/end,</loc></url></urlset>' );
+				case 'https://src.example/a/':
+					return 200;
+				case 'https://src.example/moved/':
+					return array( 301, '', array( 'location' => '/a/' ) );
+				case 'https://src.example/down/':
+					return new WP_Error( 'http_request_failed', 'timeout' );
+			}
+			return 404;
+		}
+	);
+	$args = static function ( $args ) {
+		$args['headers']['Authorization'] = 'Basic c2VjcmV0';
+		return $args;
+	};
+	add_filter( Verify::ARGS_FILTER, $args );
+	$file = wp_tempnam( 'devorba-capture' );
+	try {
+		$cli = ( new ImportCommand() )->run_capture( array( 'file' => $file, 'from' => 'https://src.example', 'status' => true ) );
+	} finally {
+		remove_filter( 'pre_http_request', $http, 10 );
+		remove_filter( Verify::ARGS_FILTER, $args );
+	}
+	$lines = file( $file, FILE_IGNORE_NEW_LINES );
+	unlink( $file );
+	devorba_assert_eq(
+		$lines,
+		array( '# home: https://src.example', 'https://src.example/a/ 200', 'https://src.example/account/ 404', 'https://src.example/moved/ 301', 'https://src.example/down/', 'https://src.example/end,' ),
+		'the status after each URL; none when it did not answer or the line could not be read back'
+	);
+	devorba_assert( 0 === $cli['exit'] && false !== strpos( $cli['message'], 'Wrote 5 URLs' ), 'written: ' . $cli['message'] );
+	$asked = array_count_values( array_column( $seen, 0 ) );
+	devorba_assert_eq( $asked['https://src.example/a/'], 1, 'a redirect is not followed' );
+	foreach ( $seen as $req ) {
+		devorba_assert( ! isset( $req[1]['headers']['Authorization'] ), 'the credentials of this site are not sent to another one: ' . $req[0] );
+	}
 }
 
 /**

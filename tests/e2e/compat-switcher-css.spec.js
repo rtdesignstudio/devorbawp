@@ -87,3 +87,62 @@ test( 'compat switcher: a theme rule with a class wins, even printed before ours
 	expect( a.padding ).toBe( '33px' );
 	expect( a.line ).toBe( 'underline' );
 } );
+
+// Second pilot round of 0.9.5: a theme hides .wpml-ls-item (its menu items); WPML's own two-class
+// rule kept the items of the list visible, and so must ours.
+for ( const themeLast of [ false, true ] ) {
+	test( `compat switcher: a one-class theme rule does not hide the list items (theme ${
+		themeLast ? 'last' : 'first'
+	})`, async ( { page } ) => {
+		await page.setContent(
+			html(
+				'list-horizontal',
+				'.wpml-ls-item{display:none;padding-left:15px}',
+				themeLast
+			)
+		);
+		await expect( page.locator( '.wpml-ls-item' ).first() ).toBeVisible();
+		expect( ( await styles( page, '.wpml-ls-item' ) ).padding ).toBe(
+			'0px'
+		);
+	} );
+}
+
+test( 'compat switcher: a two-class theme rule still hides a list item, even printed before ours', async ( {
+	page,
+} ) => {
+	await page.setContent(
+		html( 'list-horizontal', '.top .wpml-ls-item-en{display:none}', false )
+	);
+	await expect( page.locator( '.wpml-ls-item-en' ) ).toBeHidden();
+	await expect( page.locator( '.wpml-ls-item-ro' ) ).toBeVisible();
+} );
+
+test( 'compat switcher: the open list is transparent, its links carry the background', async ( {
+	page,
+} ) => {
+	const background = ( selector ) =>
+		page
+			.locator( selector )
+			.first()
+			.evaluate(
+				( el ) => window.getComputedStyle( el ).backgroundColor
+			);
+	await page.setContent( html( 'dropdown', RESET, false ) );
+	expect( await background( '.wpml-ls-sub-menu' ) ).toBe(
+		'rgba(0, 0, 0, 0)'
+	);
+	expect( await background( '.wpml-ls-sub-menu a' ) ).toBe(
+		'rgb(255, 255, 255)'
+	);
+	await page.setContent(
+		html(
+			'dropdown',
+			'.wpml-ls-legacy-dropdown .wpml-ls-sub-menu a{background-color:#394ad9}',
+			false
+		)
+	);
+	expect( await background( '.wpml-ls-sub-menu a' ) ).toBe(
+		'rgb(57, 74, 217)'
+	);
+} );

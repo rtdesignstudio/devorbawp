@@ -114,6 +114,10 @@ wp devorba capture-urls --from=https://www.example.com --file=urls-before.txt
 - `--from=<url>`: the site to read. Point it at the **live site, still running WPML**. Without
   it, the command reads the site it runs on.
 - `--max=<urls>`: stop after this many URLs (default 10000).
+- `--status`: also request every URL, one by one, and write the HTTP status after it
+  (`https://www.example.com/account/ 404`). Use it when the site has pages that answer an error to
+  visitors under WPML too (a members' page, for example): the verification then lists them apart
+  instead of failing. It takes as long as the site needs to answer every URL once.
 
 The URLs come from the site's sitemap: `wp-sitemap.xml` (WordPress), `sitemap_index.xml` (Yoast
 SEO, Rank Math) or `sitemap.xml`, following sitemap indexes on the same host only. Under WPML,
@@ -140,11 +144,11 @@ switch, read through its own address), run the same capture without activating D
 plugin only has to be uploaded:
 
 ```
-wp eval-file wp-content/plugins/devorbawp/includes/cli/capture-urls.php urls-before.txt [<site URL>] [<most URLs>]
+wp eval-file wp-content/plugins/devorbawp/includes/cli/capture-urls.php urls-before.txt [<site URL>] [<most URLs>] [status]
 ```
 
 It writes the same file as `capture-urls` (with the `# home:` line). Without a site URL it reads
-the site it runs on.
+the site it runs on. The word `status`, last, does what `--status` does.
 
 **When the sitemap gives no URL.** A capture that finds no URL stops with a warning and exit code 1,
 and writes no file: no sitemap, an empty one, or a sitemap plugin that answers its sitemap index
@@ -152,7 +156,7 @@ for every one of its sitemaps (a pilot site's plugin did; the capture used to re
 success). Build the list from the database instead, on the copy where WPML still runs:
 
 ```
-wp eval-file wp-content/plugins/devorbawp/includes/cli/capture-urls.php urls-before.txt from-db [<most URLs>]
+wp eval-file wp-content/plugins/devorbawp/includes/cli/capture-urls.php urls-before.txt from-db [<most URLs>] [status]
 ```
 
 It lists, for every active WPML language, its home (as WPML links it, and `/{lang}/`, which WPML may
@@ -415,12 +419,16 @@ The report starts with `Verification: passed.` or `Verification: problems found.
   - **Missing (404/410):** URLs of the old site that are gone. This is what costs SEO: fix each
     one (a slug, a missing translation link, a redirect);
   - **Other status codes**, for example 500 or a redirect to another host;
+  - **The same error as before the migration:** URLs that answer the error their line of the list
+    says they answered under WPML (404 and 410 count as one). They do not fail the verification.
+    The list holds the statuses when it was captured with `--status`; you can also add one by hand,
+    after a space at the end of the line;
   - **Redirects to the default language (untranslated):** URLs of another language that now
     redirect to the default language, because their content is not translated into it (for
     example `/ru/` when the front page has no Russian translation). Listed apart, with their
     target; they do not fail the verification. WPML may have answered some of them with a page
     (an untranslated category archive under `/en/` showing default-language posts): a list from
-    `capture-urls` does not say. When a line of the list ends with the status the site answered
+    `capture-urls` says it only with `--status`. When a line of the list ends with the status the site answered
     under WPML (`https://www.example.com/ru/ 301`, as in a crawler's export), the URLs WPML
     redirected too are marked "(as with WPML)", and when all of them were, the heading reads
     "Redirect to the default language (not translated, as with WPML)";
@@ -436,7 +444,7 @@ The report starts with `Verification: passed.` or `Verification: problems found.
 The verification passes when the link and string counts match, no database query failed, every
 language with published items has a sample and every sampled URL answers 200 (or is
 redirected as described above), and the URL list
-(when given) was compared in full, with no URL missing or answering with another code. Hidden
+(when given) was compared in full, with no URL missing or answering with another code (unless it answered the same error under WPML). Hidden
 languages are left out of both checks.
 
 **Then test the site as a logged-in user.** The verification requests pages as an anonymous
