@@ -96,7 +96,8 @@ function test_only_complete_translations_active_languages() {
 			'ru' => 'Odin',
 			'fr' => array( 'Un', 10 ),
 			'de' => array( 'Eins', 2 ),
-		)
+		),
+		array( 'language' => 'it' )
 	);
 	Seed::string( 'd', 'n2', 'Two', array( 'ro' => array( 'Doi', 1 ), 'en' => array( '', 10 ) ) );
 	$state = devorba_imps_run();
@@ -149,7 +150,7 @@ function test_strings_resume_no_duplicates() {
 	global $wpdb;
 	devorba_imps_site();
 	for ( $i = 1; $i <= 7; $i++ ) {
-		Seed::string( 'd', 'n' . $i, 'V' . $i, array( 'en' => 'E' . $i, 'ro' => 'R' . $i ) );
+		Seed::string( 'd', 'n' . $i, 'V' . $i, array( 'en' => 'E' . $i, 'ru' => 'R' . $i ) );
 	}
 	// Batch of 3, interrupted after the first batch and resumed from the saved state.
 	$state = StringsStep::run( Engine::defaults(), 3 );
@@ -732,6 +733,32 @@ function test_needs_update_translations_imported() {
 	devorba_assert( false !== strpos( Verify::build_report( $state )['text'], 'imported as translated (WPML shows them): 2' ), 'the report text says so' );
 	$analysis = Analysis::run();
 	devorba_assert_eq( $analysis['strings']['d'] ?? 0, 1, 'the analysis counts them as importable' );
+}
+
+/**
+ * 0.9.6: WPML ignores a translation into the string's own language (its queries ask for
+ * `s.language != st.language`); imported, it replaced the original text on the site.
+ */
+function test_translations_into_the_own_language_skipped() {
+	devorba_imps_site( array( 'ro', 'en' ) );
+	Seed::string( 'my-theme', md5( 'Cont bancar' ), 'Cont bancar', array( 'ro' => 'Bank account', 'en' => 'Bank account' ), array( 'gettext_context' => null ) );
+	Seed::string( 'd', 'only-own', 'Oferta', array( 'ro' => 'The offer' ) );
+	Seed::string( 'd', 'other-source', 'Category', array( 'ro' => 'Categorie', 'en' => array( 'Wrong', 3 ) ), array( 'language' => 'en' ) );
+	Seed::string( 'd', 'pct', '%s zile', array( 'ro' => '%d %d days', 'en' => '%s days' ) );
+	$formats = \DeVorba\Import\FormatReport::from_wpml( new \DeVorba\Import\Source() );
+	devorba_assert_eq( $formats['total'], 0, 'the dry run does not check a translation that is not imported' );
+	$state = devorba_imps_run();
+	$rows  = devorba_imps_rows();
+	$one   = $rows[ 'my-theme||' . md5( 'Cont bancar' ) ];
+	devorba_assert_eq( array( $one['ro'] ?? null, $one['en'] ), array( null, 'Bank account' ), 'only the translation into another language is imported' );
+	devorba_assert( ! isset( $rows['d||only-own'] ), 'a string with nothing else is not imported' );
+	devorba_assert_eq( array( $rows['d||other-source']['ro'], $rows['d||other-source']['en'] ?? null ), array( 'Categorie', null ), 'the own language is that of the string, not the default one' );
+	devorba_assert_eq( array( $state['report']['strings']['translations'], $state['report']['strings']['needs_update'] ), array( 3, 0 ), 'the skipped ones are not counted as imported' );
+	devorba_assert_eq( $state['report']['strings']['skipped']['own_language'] ?? 0, 4, 'the report counts them' );
+	$verify = devorba_imps_counts( $state );
+	devorba_assert_eq( array( $verify['strings']['expected'], $verify['strings']['imported'] ), array( 3, 3 ), 'the verification does not expect them' );
+	$analysis = Analysis::run();
+	devorba_assert_eq( $analysis['strings']['d'] ?? 0, 2, 'nor does the analysis' );
 }
 
 /**

@@ -2,18 +2,28 @@
     "format": 1,
     "slug": "devorbawp",
     "channel": "stable",
-    "version": "0.9.4",
-    "package": "https://github.com/rtdesignstudio/devorbawp/releases/download/v0.9.4/devorbawp.zip",
-    "sha256": "d14fbd523034ac0c365246211e875552fe50d80e2ca20c378472fab7c631c572",
-    "signature": "EGKXFW4pFHQHDXV2YSdhaUfOWFFrG3A3O4PBn2iECpZ7P8Vj9ECVj6obbfAVGG63pr+JHnU/I8vxwxw0+1oDCA==",
+    "version": "0.9.5",
+    "package": "https://github.com/rtdesignstudio/devorbawp/releases/download/v0.9.5/devorbawp.zip",
+    "sha256": "b72e30981452bd112fcf75df574f2da4ef893d2ebad5719b93b668449cbeea46",
+    "signature": "VIyUJVFcwASZC/I7V7gA270T1DKiuFC4jWaGBO5AxB2en9+y11BQmLuusYo+WFlspidZy81wvXdr2Ni0yyevCg==",
     "requires_wp": "6.5",
     "requires_php": "7.4",
     "tested_wp": "7.2",
-    "released": "2026-12-23T07:28:15Z",
-    "issued": "2026-12-23T08:10:41Z",
-    "expires": "2027-02-21T08:10:41Z",
+    "released": "2026-12-23T12:39:55Z",
+    "issued": "2026-12-23T14:58:19Z",
+    "expires": "2027-02-21T14:58:19Z",
     "revoked": [],
     "notes": [
+        {
+            "version": "0.9.5",
+            "date": "2026-12-23",
+            "items": [
+                "Yoast SEO: canonical addresses of translated pages. Yoast stores the address of every page; for a translation it may hold the original's address, or one that answers 404, which the add-on WPML SEO corrected when the page was shown. After a migration it reached the canonical tag. DeVorbaWP now gives Yoast the current address of the page in its own language (canonical, og:url, schema, breadcrumbs), also for author and post type archives, and the home of the language as the site in the schema. Pages of sites already migrated are right without a reindex.",
+                "The WPML-compatible language switcher keeps its look on Bootstrap themes. Element resets of a theme (ul, a) no longer override its base styles; any theme rule that names a class still does. The lists use the spacing WPML gave them: on a site already migrated, look at the switcher after the update, and remove CSS added to correct it. A theme rule with one class (.wpml-ls-item { display: none }, meant for menu items) no longer hides the languages of a list, as with WPML, and the open dropdown has no white box behind its links.",
+                "Import report: normal temporary redirects are on the line of the language (\"ro: 0 / 50, and 50 redirected to a page that answers 200\").",
+                "Import verification: an error the site already had is not a problem. capture-urls --status (or the word status at the end of the capture-urls.php command) writes the HTTP status of each address after it. An address that answers the same error after the import (a members' page that is a 404 for visitors) is listed apart and does not fail the verification."
+            ]
+        },
         {
             "version": "0.9.4",
             "date": "2026-12-22",
@@ -70,23 +80,6 @@
                 "ACF counts of the dry run. The dry run counted the ACF names of WPML's custom field settings, the import the ACF field settings, so the two disagreed (\"32 in the database\" before, \"0 updated, 81 local\" after, for fields also defined in acf-json). The dry run now counts what the import does (fields updated with their WPML mode, fields that keep their own mode, local fields left on the compatibility fallback), with the same labels; the ACF names of WPML's settings are listed on their own line.",
                 "Screenshots tab. The plugin's details window (Plugins → View details) has a Screenshots tab with the screenshots from the plugin's site; their images are loaded from devorba.rt.md when the window is opened (the only request the details window makes off the site).",
                 "Migration guide: the untranslated content setting and the import default, ACF options with ACFML, the site language, capture-urls from the database, and themes that test ICL_SITEPRESS_VERSION."
-            ]
-        },
-        {
-            "version": "0.9.0",
-            "date": "2026-12-16",
-            "items": [
-                "Hidden languages. A language can stay active but hidden from visitors, as WPML's hidden languages: a switch on its row in Settings → Languages, hidden_languages in the REST settings, and wp devorba language list|hide|show. Visitors are sent (302) to the default language; the language is out of the switcher, hreflang and the WordPress sitemap; editors still see it, with noindex (also as an X-Robots-Tag header and through the robots filters of All in One SEO, Yoast SEO and Rank Math, so an SEO plugin that replaces the robots meta does not drop it) and an admin bar label. The WPML import keeps WPML's hidden languages, and its verification does not request their URLs (sample and URL list): the report says they were skipped because the language is hidden. Nothing runs while no language is hidden.",
-                "Menus asked by name show their translation. wp_nav_menu() with menu (ID, slug, name or object) shows the menu's translation in the current language, as under WPML.",
-                "Term slugs in theme code (migrated sites). With the WPML compatibility on, queries and get_terms()/get_term_by() that ask for a term by its default-language slug in another language get the current language's term, as under WPML; the main query is left alone. On migrated sites only, or with the devorba/compat/term_slugs filter (hook it from a plugin or an mu-plugin: it is read when the plugins load).",
-                "WPML menu switchers are converted. The WPML language switcher slots of menus become DeVorbaWP switcher items in the menu and its translations; the other places WPML showed a switcher are listed in the report to redo by hand. A cancelled import removes the items it created. With the WPML compatibility on, on a migrated site the switcher's menu items keep WPML's menu switcher classes (wpml-ls-item, wpml-ls-menu-item, wpml-ls-item-{code}, wpml-ls-current-language, wpml-ls-first-item, wpml-ls-last-item), so theme CSS written for them keeps working; other sites' markup is unchanged.",
-                "Strings of missing plugins and themes are skipped. WPML strings whose text domain matches no installed plugin or theme are not imported and are listed with their count in the dry run and the report (reason missing_domain); custom contexts of the WPML string API are always kept; a domain the active theme's or plugins' code passes to the WordPress translation functions counts as installed (themes often use a domain unlike their folder). wp devorba import-wpml --all-string-domains imports them all. wp devorba cleanup-wpml warns with the count before it deletes the WPML data.",
-                "SEO plugins. A warning before and after the import names the active SEO plugins with a WPML integration (Yoast SEO, Rank Math, All in One SEO, SEOPress), whose sitemaps may lose part of the other languages without WPML (and may still list hidden-language URLs).",
-                "Capturing URLs while WPML is active. DeVorbaWP cannot be activated next to WPML, so wp devorba capture-urls was not available on a copy that still runs WPML: wp eval-file wp-content/plugins/devorbawp/includes/cli/capture-urls.php <file> [<site URL>] [<most URLs>] does the same without activating the plugin.",
-                "Compare lists without a # home: line. When a list has no # home: line and none of its URLs is under this site's folder, the import warns before comparing (WP-CLI before its confirmation, and in the import log and report), instead of reporting every URL missing with no explanation.",
-                "Child categories in every language. WordPress stores the parent → children map of each hierarchical taxonomy ({taxonomy}_children); its query was language-filtered, so the map held the parents of whichever language rebuilt it last, and in the other languages get_categories( 'child_of' => … ) returned nothing and category archives (category_name, cat) lost the posts that are only in child categories. The map is now built from every language. The plugin update, the activation and the end of an import delete the stored maps of the translatable hierarchical taxonomies once; WordPress rebuilds them on demand.",
-                "The cancel of an import whose batch holds the lock now says \"try the cancel again in a few minutes (the lock expires after 5 minutes)\".",
-                "Migration guide: hidden languages, menus, the switcher conversion and the list to redo, term slugs, the SEO warning and --all-string-domains."
             ]
         }
     ]

@@ -77,7 +77,7 @@ class FormatReport {
 		$rows = $wpdb->get_results(
 			$wpdb->prepare(
 				'SELECT s.context, s.name, s.value, t.language, t.value AS translation FROM ' . $source->table( 'strings' ) . ' s JOIN ' . $source->table( 'string_translations' ) . ' t ON t.string_id = s.id'
-				. ' WHERE LOCATE( %s, s.value ) > 0 AND ' . Source::importable_sql() . ' AND ' . Source::usable_status_sql( 't' ) . " AND t.value IS NOT NULL AND t.value <> '' ORDER BY s.id, t.id",
+				. ' WHERE LOCATE( %s, s.value ) > 0 AND ' . Source::importable_sql() . ' AND ' . Source::usable_status_sql( 't' ) . " AND t.value IS NOT NULL AND t.value <> '' AND " . Source::other_language_sql( 's', 't' ) . ' ORDER BY s.id, t.id',
 				'%'
 			),
 			ARRAY_A

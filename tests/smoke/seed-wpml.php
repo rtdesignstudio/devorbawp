@@ -132,7 +132,7 @@ Seed::group( 'post_page', array( 'ro' => 999999 ) );
 
 // Strings: a theme gettext string and the site title (new en values), the translated CPT slug
 // (the same as before, so the captured URLs still answer) and an untranslated string.
-Seed::string( 'smoke-theme', md5( 'Hello from theme' ), 'Hello from theme', array( 'en' => 'Hello EN from WPML' ), array( 'language' => 'en' ) );
+Seed::string( 'smoke-theme', md5( 'Hello from theme' ), 'Hello from theme', array( 'en' => 'Hello EN from WPML' ), array( 'language' => 'ro' ) );
 Seed::string( 'WP', 'Blog Title', (string) get_option( 'blogname' ), array( 'en' => 'WPML Title EN' ) );
 Seed::string( 'WordPress', 'URL slug: proiect', 'proiect', array( 'en' => 'project' ) );
 Seed::string( 'smoke-theme', md5( 'Not translated' ), 'Not translated', array(), array( 'language' => 'en' ) );

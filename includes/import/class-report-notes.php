@@ -27,6 +27,7 @@ class ReportNotes {
 			self::imported_behaviour( $steps ),
 			self::admin_texts( $steps ),
 			self::switchers( $steps ),
+			self::hreflang( $steps ),
 			self::seo_plugins()
 		);
 	}
@@ -262,6 +263,18 @@ class ReportNotes {
 		}
 		$lines[] = __( 'Theme code that calls the WPML switcher keeps working through the WPML compatibility layer.', 'devorba' );
 		return $lines;
+	}
+
+	/**
+	 * The hreflang links that were in the sitemap of the SEO plugin, now in the pages (settings step).
+	 *
+	 * @return string[]
+	 */
+	private static function hreflang( array $steps ): array {
+		if ( empty( $steps['settings']['hreflang_from_sitemap'] ) ) {
+			return array();
+		}
+		return array( __( 'hreflang links: under WPML they were in the sitemap of the SEO plugin, which has none without WPML. DeVorbaWP adds them to the pages instead (Settings, Advanced, hreflang); search engines read both the same way.', 'devorba' ) );
 	}
 
 	/**

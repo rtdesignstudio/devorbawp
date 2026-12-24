@@ -2,14 +2,14 @@
 # This file is distributed under the GPL-2.0-or-later.
 msgid ""
 msgstr ""
-"Project-Id-Version: DeVorbaWP 0.9.5\n"
+"Project-Id-Version: DeVorbaWP 0.9.6\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/RTranslate\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-23T11:24:34+00:00\n"
+"POT-Creation-Date: 2026-12-24T07:29:11+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: devorba\n"
@@ -2966,97 +2966,101 @@ msgid "Reading the sitemap."
 msgstr ""
 
 #. translators: %d: number of strings.
-#: includes/import/class-report-notes.php:51
+#: includes/import/class-report-notes.php:52
 #, php-format
 msgid "Strings skipped, their text domain matches no installed plugin or theme: %d. Check the list: if a domain is still used on this site, run the whole import again with: wp devorba import-wpml --reset --all-string-domains (it replaces the DeVorbaWP translation links and strings with the WPML data again)."
 msgstr ""
 
 #. translators: 1: number of translations, 2: a WP-CLI command.
-#: includes/import/class-report-notes.php:70
+#: includes/import/class-report-notes.php:71
 #, php-format
 msgid "Translations imported but not shown: %1$d. They ask for more values (placeholders) than the original gives, or have an invalid one, and would stop the page with an error; the original text is shown instead. Correct them in Strings (filter \"Not shown\"); list them all with: %2$s"
 msgstr ""
 
 #. translators: 1: number of translations, 2: a WP-CLI command.
-#: includes/import/class-report-notes.php:79
+#: includes/import/class-report-notes.php:80
 #, php-format
 msgid "Translations that leave out a value (placeholder) of the original: %1$d. They are shown; check that nothing is missing: %2$s"
 msgstr ""
 
 #. translators: %d: number of translations.
-#: includes/import/class-report-notes.php:103
+#: includes/import/class-report-notes.php:104
 #, php-format
 msgid "… and %d more"
 msgstr ""
 
 #. translators: %s: comma-separated language codes.
-#: includes/import/class-report-notes.php:119
+#: includes/import/class-report-notes.php:120
 #, php-format
 msgid "Hidden languages (visitors are redirected, editors see them): %s"
 msgstr ""
 
 #. translators: %d: number of translated posts and pages.
-#: includes/import/class-report-notes.php:149
+#: includes/import/class-report-notes.php:150
 #, php-format
 msgid "Translated posts and pages marked \"needs update\" in WPML: %d. They are shown as they are, as with WPML; the mark itself is not kept, so note them in WPML first if you plan to update them."
 msgstr ""
 
 #. translators: 1: number of options, 2: option name.
-#: includes/import/class-report-notes.php:168
+#: includes/import/class-report-notes.php:169
 #, php-format
 msgid "Admin texts registered in WPML String Translation are translated, as with WPML: %1$d option (its translations are the imported strings, Strings, WordPress, Site settings). They are kept in the option %2$s; to stop translating them, delete it (wp option delete %2$s)."
 msgid_plural "Admin texts registered in WPML String Translation are translated, as with WPML: %1$d options (their translations are the imported strings, Strings, WordPress, Site settings). They are kept in the option %2$s; to stop translating them, delete it (wp option delete %2$s)."
 msgstr[0] ""
 msgstr[1] ""
 
-#: includes/import/class-report-notes.php:189
+#: includes/import/class-report-notes.php:190
 msgid "Adjust IDs: on, as with WPML (\"Adjust IDs for multilingual functionality\"). On the site, links, query arguments, terms and ACF relationship, post object, page link and taxonomy values that name an element of another language give its translation in the current language (Settings, Advanced)."
 msgstr ""
 
-#: includes/import/class-report-notes.php:190
+#: includes/import/class-report-notes.php:191
 msgid "Adjust IDs: off, as with WPML (\"Adjust IDs for multilingual functionality\" was off). IDs and links in theme code keep the element they name (Settings, Advanced)."
 msgstr ""
 
-#: includes/import/class-report-notes.php:197
+#: includes/import/class-report-notes.php:198
 msgid "Content that is not translated: an address in another language whose content is not translated into it is redirected (301) to the default language, as with WPML (Settings, Advanced, \"Content that is not translated\")."
 msgstr ""
 
-#: includes/import/class-report-notes.php:205
+#: includes/import/class-report-notes.php:206
 msgid "ACF options: a text field set to Translate that was never saved in a language shows the default language's value; the other fields without their own value stay empty, as with WPML (ACFML). Turn on \"ACF options fallback\" (Settings, Advanced, \"Fill empty option fields from the default language\") to fill every field."
 msgstr ""
 
-#: includes/import/class-report-notes.php:207
+#: includes/import/class-report-notes.php:208
 msgid "ACF options: languages without their own values stay empty, as with WPML (ACFML). Turn on \"ACF options fallback\" (Settings, Advanced, \"Fill empty option fields from the default language\") to show the default language's values."
 msgstr ""
 
-#: includes/import/class-report-notes.php:214
+#: includes/import/class-report-notes.php:215
 msgid "ACF options pages: every language has its own values, as with ACFML, also for fields set to Copy (ACFML only copies them when an options page is saved). Settings, Advanced, \"ACF options pages: every language has its own values (as ACFML)\"."
 msgstr ""
 
 #. translators: %s: locale, e.g. ro_RO.
-#: includes/import/class-report-notes.php:222
+#: includes/import/class-report-notes.php:223
 #, php-format
 msgid "Site language set to %s (the locale of the default language, used on the login screen and in the admin, as with WPML)."
 msgstr ""
 
 #. translators: %s: locale, e.g. ro_RO.
-#: includes/import/class-report-notes.php:225
+#: includes/import/class-report-notes.php:226
 #, php-format
 msgid "Its WordPress language pack is not installed: WordPress shows English until it is, and the next save of Settings, General empties the site language again. Install it (Dashboard, Updates, or: wp language core install %s)."
 msgstr ""
 
 #. translators: 1: number of menus, 2: comma-separated menu names, 3: number of menu items.
-#: includes/import/class-report-notes.php:249
+#: includes/import/class-report-notes.php:250
 #, php-format
 msgid "Language switchers converted in menus: %1$d (menus: %2$s); WPML switcher items shown as DeVorbaWP switchers: %3$d."
 msgstr ""
 
-#: includes/import/class-report-notes.php:256
+#: includes/import/class-report-notes.php:257
 msgid "To redo by hand (WPML switchers that cannot be converted):"
 msgstr ""
 
-#: includes/import/class-report-notes.php:263
+#: includes/import/class-report-notes.php:264
 msgid "Theme code that calls the WPML switcher keeps working through the WPML compatibility layer."
+msgstr ""
+
+#: includes/import/class-report-notes.php:277
+msgid "hreflang links: under WPML they were in the sitemap of the SEO plugin, which has none without WPML. DeVorbaWP adds them to the pages instead (Settings, Advanced, hreflang); search engines read both the same way."
 msgstr ""
 
 #. translators: %s: SEO plugin name, or comma-separated SEO plugin names.
@@ -3067,7 +3071,7 @@ msgid_plural "%s may have relied on WPML for the site's languages. Without WPML 
 msgstr[0] ""
 msgstr[1] ""
 
-#: includes/import/class-seo-plugins.php:75
+#: includes/import/class-seo-plugins.php:99
 msgid "No SEO plugin with a WPML integration is active."
 msgstr ""
 
@@ -3322,21 +3326,21 @@ msgid "ACF field modes imported: %1$d fields updated, %2$d kept their own mode, 
 msgstr ""
 
 #. translators: 1: languages, 2: post types, 3: taxonomies, 4: custom fields, 5: slugs, 6: widgets, 7: unknown types.
-#: includes/import/steps/class-settings-step.php:309
+#: includes/import/steps/class-settings-step.php:314
 #, php-format
 msgid "Settings imported: %1$d languages, %2$d post types, %3$d taxonomies, %4$d custom fields, %5$d slugs, %6$d widget instances; %7$d unknown types skipped."
 msgstr ""
 
-#: includes/import/steps/class-settings-step.php:320
+#: includes/import/steps/class-settings-step.php:325
 msgid "WPML settings (icl_sitepress_settings) were read only after repairing their string lengths (the database copy was changed in another character set). Check the imported settings (Settings) against WPML's."
 msgstr ""
 
-#: includes/import/steps/class-settings-step.php:323
+#: includes/import/steps/class-settings-step.php:328
 msgid "WPML settings (icl_sitepress_settings) could not be read: the languages come from WPML's tables, but its other settings (adjust IDs, synchronization, field modes, slugs) were not imported. Check the database copy (its character set) and run the import again."
 msgstr ""
 
 #. translators: 1: imported strings, 2: imported translations, 3: skipped strings and translations.
-#: includes/import/steps/class-strings-step.php:145
+#: includes/import/steps/class-strings-step.php:150
 #, php-format
 msgid "Strings imported: %1$d strings, %2$d translations, %3$d skipped."
 msgstr ""

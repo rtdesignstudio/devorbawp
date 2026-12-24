@@ -17,7 +17,8 @@
  * the taxonomy labels. The report counts them as core_gettext. The ACF field group strings keep their context as the domain
  * (acf-field-group-{id}) and their name (report: acf_labels); Integrations\Acf\Labels shows them.
  *
- * Skipped and reported: gutenberg-* contexts, strings of other packages (never read), strings of
+ * Skipped and reported: translations into the string's own language (own_language, 0.9.6: WPML
+ * never shows them), gutenberg-* contexts, strings of other packages (never read), strings of
  * a plugin or theme that is not installed here (missing_domain, see StringDomains; the report
  * lists them per domain in missing_domains; opts.all_string_domains imports them), and strings
  * whose domain, context or name is longer than Store::MAX_KEY_LENGTH (never truncated).
@@ -99,6 +100,10 @@ class StringsStep {
 			$packages                   = $source->package_strings_count();
 			if ( $packages > 0 ) {
 				$report['skipped']['package'] = $packages;
+			}
+			$own = $source->own_language_count();
+			if ( $own > 0 ) {
+				$report['skipped']['own_language'] = $own;
 			}
 		}
 		$rows = $source->strings_batch( $cursor, $batch );

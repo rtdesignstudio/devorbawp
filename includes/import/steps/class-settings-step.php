@@ -13,6 +13,7 @@ use DeVorba\Config\Reader;
 use DeVorba\Core\Languages;
 use DeVorba\Core\Settings;
 use DeVorba\Import\Engine;
+use DeVorba\Import\SeoPlugins;
 use DeVorba\Import\Source;
 use DeVorba\Import\SwitcherMenus;
 
@@ -228,6 +229,10 @@ class SettingsStep {
 
 		if ( isset( $wpml['seo']['head_langs'] ) ) {
 			$in['hreflang'] = empty( $wpml['seo']['head_langs'] ) ? 0 : 1;
+			if ( 0 === $in['hreflang'] && SeoPlugins::hreflang_in_sitemap() ) {
+				$in['hreflang']                  = 1;
+				$report['hreflang_from_sitemap'] = 1;
+			}
 		}
 		$adjust = $source->auto_adjust_ids();
 		if ( null !== $adjust ) {
@@ -394,7 +399,7 @@ class SettingsStep {
 		}
 		$ids   = array_map( 'intval', array_column( $rows, 'id' ) );
 		$trans = $wpdb->get_results(
-			'SELECT string_id, language, value FROM ' . $source->table( 'string_translations' ) . ' WHERE string_id IN (' . implode( ',', $ids ) . ') AND ' . Source::usable_status_sql() . " AND value IS NOT NULL AND value <> '' ORDER BY id",
+			'SELECT st.string_id, st.language, st.value FROM ' . $source->table( 'string_translations' ) . ' st JOIN ' . $source->table( 'strings' ) . ' s ON s.id = st.string_id WHERE st.string_id IN (' . implode( ',', $ids ) . ') AND ' . Source::usable_status_sql( 'st' ) . " AND st.value IS NOT NULL AND st.value <> '' AND " . Source::other_language_sql( 's', 'st' ) . ' ORDER BY st.id',
 			ARRAY_A
 		);
 		$by_id = array();

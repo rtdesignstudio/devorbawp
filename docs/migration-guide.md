@@ -619,6 +619,10 @@ Three kinds of WPML strings are imported since 0.9.2; the report counts each on 
 - **Translations that need an update.** When the original of a string changes, WPML marks its
   translations "needs update" and keeps showing them (a theme's footer text, say). They are imported
   as translated: check them in **DeVorbaWP → Strings** when the original changed.
+- **Translations into the text's own language** (since 0.9.6) are not imported: WPML never shows them,
+  but its tables may hold one (a Romanian text with a "Romanian" translation in English). The report
+  counts them as `own_language`. Earlier versions imported them, and the site showed them instead of
+  the original: on a site migrated before, empty such a translation in **DeVorbaWP → Strings**.
 
 ### Translations that are not shown
 
@@ -692,6 +696,11 @@ What you can do:
 - to list every public language, turn off the SEO plugin's sitemap and submit the WordPress
   sitemap to search engines: DeVorbaWP fills it with every language that is not hidden;
 - check the titles and descriptions of a few translated pages.
+
+**hreflang links.** With Yoast SEO or Rank Math, the add-on WPML SEO moves the hreflang links from the
+pages to the sitemap, and without WPML the sitemap has none. Since 0.9.6 the import turns on DeVorbaWP's
+hreflang links, in the pages, in that case, and the report says so. On a site migrated with an earlier
+version, check **Settings → Advanced**, "Tell search engines about translations (hreflang)".
 
 With Yoast SEO, the canonical address, `og:url`, schema and breadcrumbs of a translated page are
 those of the page itself, even when Yoast's own table stores another address: DeVorbaWP corrects

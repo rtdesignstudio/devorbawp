@@ -641,6 +641,10 @@ Din 0.9.2 se importă trei feluri de texte WPML; raportul le numără pe fiecare
 - **Traducerile care trebuie actualizate.** Când originalul unui text se schimbă, WPML îi marchează
   traducerile „needs update” și le arată în continuare (textul din subsolul unei teme, de exemplu).
   Ele se importă ca traduse: verifică-le în **DeVorbaWP → Texte** când originalul s-a schimbat.
+- **Traducerile în chiar limba textului** (din 0.9.6) nu se importă: WPML nu le afișează niciodată, dar
+  tabelele lui pot ține așa ceva (un text românesc cu o traducere „în română” scrisă în engleză).
+  Raportul le numără la `own_language`. Versiunile mai vechi le importau, iar site-ul le arăta în locul
+  originalului: pe un site migrat înainte, golește o astfel de traducere în **DeVorbaWP → Texte**.
 
 ### Traduceri care nu sunt afișate
 
@@ -716,6 +720,11 @@ Ce poți face:
 - ca să listezi toate limbile publice, oprește sitemap-ul pluginului SEO și trimite motoarelor de
   căutare sitemap-ul WordPress: DeVorbaWP îl umple cu toate limbile care nu sunt ascunse;
 - verifică titlurile și descrierile câtorva pagini traduse.
+
+**Linkurile hreflang.** Cu Yoast SEO sau Rank Math, add-on-ul WPML SEO mută linkurile hreflang din pagini
+în sitemap, iar fără WPML sitemap-ul nu le mai are. Din 0.9.6, importul pornește în acest caz linkurile
+hreflang ale DeVorbaWP, în pagini, și raportul o spune. Pe un site migrat cu o versiune mai veche,
+verifică **Setări → Avansat**, „Anunță motoarele de căutare despre traduceri (hreflang)”.
 
 Cu Yoast SEO, adresa canonică, `og:url`, datele structurate și breadcrumbs-urile unei pagini traduse
 sunt ale paginii înseși, chiar dacă tabelul Yoast ține altă adresă: DeVorbaWP le corectează la

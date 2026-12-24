@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: DeVorbaWP\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/RTranslate\n"
-"POT-Creation-Date: 2026-12-23T11:24:16+00:00\n"
+"POT-Creation-Date: 2026-12-24T07:28:51+00:00\n"
 "PO-Revision-Date: 2026-12-09 08:04+0000\n"
 "Last-Translator: RT.md\n"
 "Language-Team: ru_RU\n"
@@ -3554,7 +3554,7 @@ msgid "Reading the sitemap."
 msgstr "Читается карта сайта."
 
 #. translators: %d: number of strings.
-#: includes/import/class-report-notes.php:51
+#: includes/import/class-report-notes.php:52
 #, php-format
 msgid ""
 "Strings skipped, their text domain matches no installed plugin or theme: %d. "
@@ -3569,7 +3569,7 @@ msgstr ""
 "данными WPML)."
 
 #. translators: 1: number of translations, 2: a WP-CLI command.
-#: includes/import/class-report-notes.php:70
+#: includes/import/class-report-notes.php:71
 #, php-format
 msgid ""
 "Translations imported but not shown: %1$d. They ask for more values "
@@ -3584,7 +3584,7 @@ msgstr ""
 "%2$s"
 
 #. translators: 1: number of translations, 2: a WP-CLI command.
-#: includes/import/class-report-notes.php:79
+#: includes/import/class-report-notes.php:80
 #, php-format
 msgid ""
 "Translations that leave out a value (placeholder) of the original: %1$d. "
@@ -3594,19 +3594,19 @@ msgstr ""
 "показываются; проверьте, что ничего не потеряно: %2$s"
 
 #. translators: %d: number of translations.
-#: includes/import/class-report-notes.php:103
+#: includes/import/class-report-notes.php:104
 #, php-format
 msgid "… and %d more"
 msgstr "… и ещё %d"
 
 #. translators: %s: comma-separated language codes.
-#: includes/import/class-report-notes.php:119
+#: includes/import/class-report-notes.php:120
 #, php-format
 msgid "Hidden languages (visitors are redirected, editors see them): %s"
 msgstr "Скрытые языки (посетители перенаправляются, редакторы их видят): %s"
 
 #. translators: %d: number of translated posts and pages.
-#: includes/import/class-report-notes.php:149
+#: includes/import/class-report-notes.php:150
 #, php-format
 msgid ""
 "Translated posts and pages marked \"needs update\" in WPML: %d. They are "
@@ -3618,7 +3618,7 @@ msgstr ""
 "сначала выпишите их из WPML, если планируете обновить."
 
 #. translators: 1: number of options, 2: option name.
-#: includes/import/class-report-notes.php:168
+#: includes/import/class-report-notes.php:169
 #, php-format
 msgid ""
 "Admin texts registered in WPML String Translation are translated, as with "
@@ -3646,7 +3646,7 @@ msgstr[2] ""
 "WordPress, Настройки сайта). Они хранятся в опции %2$s; чтобы больше их не "
 "переводить, удалите её (wp option delete %2$s)."
 
-#: includes/import/class-report-notes.php:189
+#: includes/import/class-report-notes.php:190
 msgid ""
 "Adjust IDs: on, as with WPML (\"Adjust IDs for multilingual "
 "functionality\"). On the site, links, query arguments, terms and ACF "
@@ -3659,7 +3659,7 @@ msgstr ""
 "relationship, post object, page link и taxonomy, указывающие на элемент "
 "другого языка, дают его перевод на текущем языке (Настройки, Дополнительно)."
 
-#: includes/import/class-report-notes.php:190
+#: includes/import/class-report-notes.php:191
 msgid ""
 "Adjust IDs: off, as with WPML (\"Adjust IDs for multilingual functionality\" "
 "was off). IDs and links in theme code keep the element they name (Settings, "
@@ -3669,7 +3669,7 @@ msgstr ""
 "functionality» была выключена). ID и ссылки в коде темы указывают на тот же "
 "элемент, что и раньше (Настройки, Дополнительно)."
 
-#: includes/import/class-report-notes.php:197
+#: includes/import/class-report-notes.php:198
 msgid ""
 "Content that is not translated: an address in another language whose content "
 "is not translated into it is redirected (301) to the default language, as "
@@ -3679,7 +3679,7 @@ msgstr ""
 "этот язык не переведено, перенаправляется (301) на язык по умолчанию, как в "
 "WPML (Настройки, Дополнительно, «Непереведённое содержимое»)."
 
-#: includes/import/class-report-notes.php:205
+#: includes/import/class-report-notes.php:206
 msgid ""
 "ACF options: a text field set to Translate that was never saved in a "
 "language shows the default language's value; the other fields without their "
@@ -3694,7 +3694,7 @@ msgstr ""
 "«Заполнять пустые поля настроек из языка по умолчанию»), чтобы заполнять все "
 "поля."
 
-#: includes/import/class-report-notes.php:207
+#: includes/import/class-report-notes.php:208
 msgid ""
 "ACF options: languages without their own values stay empty, as with WPML "
 "(ACFML). Turn on \"ACF options fallback\" (Settings, Advanced, \"Fill empty "
@@ -3706,7 +3706,7 @@ msgstr ""
 "«Заполнять пустые поля настроек из языка по умолчанию»), чтобы показывать "
 "значения языка по умолчанию."
 
-#: includes/import/class-report-notes.php:214
+#: includes/import/class-report-notes.php:215
 msgid ""
 "ACF options pages: every language has its own values, as with ACFML, also "
 "for fields set to Copy (ACFML only copies them when an options page is "
@@ -3719,7 +3719,7 @@ msgstr ""
 "ACF: у каждого языка свои значения (как в ACFML)»."
 
 #. translators: %s: locale, e.g. ro_RO.
-#: includes/import/class-report-notes.php:222
+#: includes/import/class-report-notes.php:223
 #, php-format
 msgid ""
 "Site language set to %s (the locale of the default language, used on the "
@@ -3729,7 +3729,7 @@ msgstr ""
 "странице входа и в админке, как в WPML)."
 
 #. translators: %s: locale, e.g. ro_RO.
-#: includes/import/class-report-notes.php:225
+#: includes/import/class-report-notes.php:226
 #, php-format
 msgid ""
 "Its WordPress language pack is not installed: WordPress shows English until "
@@ -3742,7 +3742,7 @@ msgstr ""
 "language core install %s)."
 
 #. translators: 1: number of menus, 2: comma-separated menu names, 3: number of menu items.
-#: includes/import/class-report-notes.php:249
+#: includes/import/class-report-notes.php:250
 #, php-format
 msgid ""
 "Language switchers converted in menus: %1$d (menus: %2$s); WPML switcher "
@@ -3751,18 +3751,28 @@ msgstr ""
 "Переключателей языков преобразовано в меню: %1$d (меню: %2$s); элементов "
 "переключателя WPML, показанных как переключатели DeVorbaWP: %3$d."
 
-#: includes/import/class-report-notes.php:256
+#: includes/import/class-report-notes.php:257
 msgid "To redo by hand (WPML switchers that cannot be converted):"
 msgstr ""
 "Переделайте вручную (переключатели WPML, которые нельзя преобразовать):"
 
-#: includes/import/class-report-notes.php:263
+#: includes/import/class-report-notes.php:264
 msgid ""
 "Theme code that calls the WPML switcher keeps working through the WPML "
 "compatibility layer."
 msgstr ""
 "Код темы, который вызывает переключатель WPML, продолжает работать через "
 "слой совместимости с WPML."
+
+#: includes/import/class-report-notes.php:277
+msgid ""
+"hreflang links: under WPML they were in the sitemap of the SEO plugin, which "
+"has none without WPML. DeVorbaWP adds them to the pages instead (Settings, "
+"Advanced, hreflang); search engines read both the same way."
+msgstr ""
+"Ссылки hreflang: при WPML они были в карте сайта SEO-плагина, а без WPML их "
+"там нет. DeVorbaWP вместо этого добавляет их на страницы (Настройки, "
+"Дополнительно, hreflang); поисковые системы читают оба варианта одинаково."
 
 #. translators: %s: SEO plugin name, or comma-separated SEO plugin names.
 #: includes/import/class-seo-plugins.php:55
@@ -3806,7 +3816,7 @@ msgstr[2] ""
 "карту сайта WordPress (/wp-sitemap.xml), которую DeVorbaWP заполняет каждым "
 "языком, не скрытым от посетителей."
 
-#: includes/import/class-seo-plugins.php:75
+#: includes/import/class-seo-plugins.php:99
 msgid "No SEO plugin with a WPML integration is active."
 msgstr "Ни один SEO-плагин с интеграцией WPML не активен."
 
@@ -4134,7 +4144,7 @@ msgstr ""
 "совместимости — %3$d."
 
 #. translators: 1: languages, 2: post types, 3: taxonomies, 4: custom fields, 5: slugs, 6: widgets, 7: unknown types.
-#: includes/import/steps/class-settings-step.php:309
+#: includes/import/steps/class-settings-step.php:314
 #, php-format
 msgid ""
 "Settings imported: %1$d languages, %2$d post types, %3$d taxonomies, %4$d "
@@ -4144,7 +4154,7 @@ msgstr ""
 "%3$d, произвольных полей — %4$d, слагов — %5$d, экземпляров виджетов — %6$d; "
 "пропущено неизвестных типов — %7$d."
 
-#: includes/import/steps/class-settings-step.php:320
+#: includes/import/steps/class-settings-step.php:325
 msgid ""
 "WPML settings (icl_sitepress_settings) were read only after repairing their "
 "string lengths (the database copy was changed in another character set). "
@@ -4154,7 +4164,7 @@ msgstr ""
 "исправления длин их строк (копия базы данных была изменена в другой "
 "кодировке). Сверьте импортированные настройки (Настройки) с настройками WPML."
 
-#: includes/import/steps/class-settings-step.php:323
+#: includes/import/steps/class-settings-step.php:328
 msgid ""
 "WPML settings (icl_sitepress_settings) could not be read: the languages come "
 "from WPML's tables, but its other settings (adjust IDs, synchronization, "
@@ -4167,7 +4177,7 @@ msgstr ""
 "запустите импорт снова."
 
 #. translators: 1: imported strings, 2: imported translations, 3: skipped strings and translations.
-#: includes/import/steps/class-strings-step.php:145
+#: includes/import/steps/class-strings-step.php:150
 #, php-format
 msgid "Strings imported: %1$d strings, %2$d translations, %3$d skipped."
 msgstr ""

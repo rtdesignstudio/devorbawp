@@ -547,10 +547,19 @@ class Source {
 
 	/**
 	 * SQL condition: string $alias has at least one usable (complete or needing an update),
-	 * non-empty translation.
+	 * non-empty translation into another language than its own.
 	 */
 	public function translated_sql( string $alias = 's' ): string {
-		return 'EXISTS ( SELECT 1 FROM ' . $this->table( 'string_translations' ) . " st WHERE st.string_id = {$alias}.id AND " . self::usable_status_sql( 'st' ) . " AND st.value IS NOT NULL AND st.value <> '' )";
+		return 'EXISTS ( SELECT 1 FROM ' . $this->table( 'string_translations' ) . " st WHERE st.string_id = {$alias}.id AND " . self::usable_status_sql( 'st' ) . " AND st.value IS NOT NULL AND st.value <> '' AND " . self::other_language_sql( $alias, 'st' ) . ' )';
+	}
+
+	/**
+	 * SQL condition: the translation $translation is into another language than the one of its
+	 * string $alias. WPML never shows a translation into the string's own language, for texts,
+	 * admin texts and URL slugs alike, but its tables may hold one, with any text.
+	 */
+	public static function other_language_sql( string $alias, string $translation ): string {
+		return "{$translation}.language <> {$alias}.language";
 	}
 
 	/**
@@ -603,6 +612,18 @@ class Source {
 	}
 
 	/**
+	 * Usable, non-empty translations into the string's own language, which are not imported
+	 * (other_language_sql()), of the strings the importer reads.
+	 */
+	public function own_language_count(): int {
+		global $wpdb;
+		if ( ! $this->table_exists( 'strings' ) || ! $this->table_exists( 'string_translations' ) ) {
+			return 0;
+		}
+		return (int) $wpdb->get_var( 'SELECT COUNT(*) FROM ' . $this->table( 'strings' ) . ' s JOIN ' . $this->table( 'string_translations' ) . ' st ON st.string_id = s.id WHERE ' . self::importable_sql() . ' AND ' . self::usable_status_sql( 'st' ) . " AND st.value IS NOT NULL AND st.value <> '' AND NOT ( " . self::other_language_sql( 's', 'st' ) . ' )' );
+	}
+
+	/**
 	 * Next strings after $after_id that the importer reads (importable_sql()) and have at least one
 	 * usable, non-empty translation, each with 'translations' => [ lang => value ] (usable ones only)
 	 * and 'needs_update' => [ lang => true ] (those whose status is "needs update").
@@ -626,8 +647,8 @@ class Source {
 		}
 		$ids   = array_map( 'intval', array_column( $rows, 'id' ) );
 		$trans = $wpdb->get_results(
-			'SELECT string_id, language, value, status FROM ' . $this->table( 'string_translations' )
-			. ' WHERE string_id IN (' . implode( ',', $ids ) . ') AND ' . self::usable_status_sql() . " AND value IS NOT NULL AND value <> '' ORDER BY id",
+			'SELECT st.string_id, st.language, st.value, st.status FROM ' . $this->table( 'string_translations' ) . ' st JOIN ' . $this->table( 'strings' ) . ' s ON s.id = st.string_id'
+			. ' WHERE st.string_id IN (' . implode( ',', $ids ) . ') AND ' . self::usable_status_sql( 'st' ) . " AND st.value IS NOT NULL AND st.value <> '' AND " . self::other_language_sql( 's', 'st' ) . ' ORDER BY st.id',
 			ARRAY_A
 		);
 		$by_id = array();

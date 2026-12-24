@@ -316,6 +316,11 @@ Read the full guide before migrating a live site: [English](docs/migration-guide
 
 ## Changelog
 
+### 0.9.6 (2026-12-24, findings of a migration rehearsal)
+
+- **WPML import: translations into the text's own language are left out.** WPML's tables may hold a "Romanian" translation of a text that already is Romanian, with any text in it; WPML never shows it. Imported, it replaced the original on the site. The report counts them (`own_language`). A site already migrated keeps them: look for such texts in Strings, in the language they were written in, and empty the translation.
+- **WPML import: hreflang links stay on the site.** With Yoast SEO or Rank Math, the add-on WPML SEO moves the hreflang links from the pages to the sitemap, which has none without WPML. The import now turns on the hreflang links of DeVorbaWP in that case, and the report says so. On a site already migrated with an earlier version, check Settings, Advanced, "Tell search engines about translations (hreflang)".
+
 ### 0.9.5 (2026-12-23, findings of the first live migration)
 
 - **Yoast SEO: canonical addresses of translated pages.** Yoast stores the address of every page; for a translation it may hold the original's address, or one that answers 404, which the add-on WPML SEO corrected when the page was shown. After a migration it reached the canonical tag. DeVorbaWP now gives Yoast the current address of the page in its own language (canonical, `og:url`, schema, breadcrumbs), also for author and post type archives, and the home of the language as the site in the schema. Pages of sites already migrated are right without a reindex.

@@ -85,6 +85,37 @@ function test_settings_imported_from_wpml_options() {
 	) ), 'WPML options are not modified' );
 }
 
+/**
+ * 0.9.6: WPML SEO turns WPML's hreflang tags in the page off and lists them in the sitemap of Yoast
+ * SEO or Rank Math instead. That sitemap has none without WPML: the tags go back to the page.
+ */
+function test_hreflang_of_the_seo_sitemap_goes_to_the_page() {
+	$run = static function ( array $options, int $head = 0 ): array {
+		Seed::site( array( 'ro', 'en' ), array( 'seo' => array( 'head_langs' => $head ) ) );
+		foreach ( $options as $name => $value ) {
+			update_option( $name, $value );
+		}
+		$state = devorba_run_settings_step();
+		foreach ( array_keys( $options ) as $name ) {
+			delete_option( $name );
+		}
+		return array( Settings::get()['hreflang'], $state['report']['settings']['hreflang_from_sitemap'] ?? 0, false !== strpos( \DeVorba\Import\Verify::build_report( $state )['text'], 'hreflang' ) );
+	};
+	$moved  = array( 'WPML(wpml-seo)' => array( 'command_disable_head_langs_complete' => true ) );
+	$yoast  = array( 'active_plugins' => array( 'wordpress-seo/wp-seo.php' ) );
+	$before = get_option( 'active_plugins', array() );
+	try {
+		devorba_assert_eq( $run( $moved + $yoast + array( 'wpseo' => array( 'enable_xml_sitemap' => true ) ) ), array( 1, 1, true ), 'Yoast sitemap: on, and the report says so' );
+		devorba_assert_eq( $run( $moved + array( 'active_plugins' => array( 'seo-by-rank-math/rank-math.php' ), 'rank_math_modules' => array( 'sitemap' ) ) ), array( 1, 1, true ), 'Rank Math sitemap: on' );
+		devorba_assert_eq( $run( $moved + $yoast + array( 'wpseo' => array( 'enable_xml_sitemap' => false ) ) ), array( 0, 0, false ), 'sitemap off: the site had no hreflang, it stays off' );
+		devorba_assert_eq( $run( $yoast + array( 'wpseo' => array( 'enable_xml_sitemap' => true ) ) ), array( 0, 0, false ), 'without WPML SEO the choice made in WPML is kept' );
+		devorba_assert_eq( $run( $moved + array( 'active_plugins' => array() ) ), array( 0, 0, false ), 'no SEO plugin: off' );
+		devorba_assert_eq( $run( $moved + $yoast, 1 ), array( 1, 0, false ), 'on in WPML: on, nothing to report' );
+	} finally {
+		update_option( 'active_plugins', $before );
+	}
+}
+
 function test_acf_keys_not_in_fields_v2() {
 	Seed::site(
 		array( 'ro', 'en' ),

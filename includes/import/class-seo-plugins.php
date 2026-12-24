@@ -63,6 +63,30 @@ class SeoPlugins {
 	}
 
 	/**
+	 * Whether the site's hreflang links were in the sitemap of its SEO plugin: the add-on WPML SEO
+	 * puts them in the sitemap of Yoast SEO and Rank Math, and once turned WPML's own tags in the
+	 * page off (its upgrade command leaves a mark). Read from the options: the add-on is already
+	 * inactive during an import.
+	 */
+	public static function hreflang_in_sitemap(): bool {
+		$mark  = 'command_disable_head_langs_complete';
+		$group = get_option( 'WPML(wpml-seo)' );
+		$one   = get_option( 'WPML(wpml-seo/' . $mark . ')' );
+		if ( empty( is_array( $group ) ? ( $group[ $mark ] ?? null ) : null ) && empty( is_array( $one ) ? ( $one['v'] ?? null ) : null ) ) {
+			return false;
+		}
+		$names = self::active();
+		if ( array() !== array_intersect( array( 'Yoast SEO', 'Yoast SEO Premium' ), $names ) ) {
+			$yoast = get_option( 'wpseo' );
+			// On unless turned off, as in Yoast SEO.
+			if ( ! is_array( $yoast ) || ! isset( $yoast['enable_xml_sitemap'] ) || ! empty( $yoast['enable_xml_sitemap'] ) ) {
+				return true;
+			}
+		}
+		return in_array( 'Rank Math', $names, true ) && in_array( 'sitemap', (array) get_option( 'rank_math_modules', array() ), true );
+	}
+
+	/**
 	 * Preflight check (never blocking).
 	 */
 	public static function check(): array {
