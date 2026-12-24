@@ -284,7 +284,7 @@ class ReportNotes {
 	 * @return string[]
 	 */
 	private static function seo_plugins(): array {
-		$names = SeoPlugins::active();
+		$names = SeoPlugins::to_check();
 		return array() === $names ? array() : array( SeoPlugins::message( $names ) );
 	}
 }

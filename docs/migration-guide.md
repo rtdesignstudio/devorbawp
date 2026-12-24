@@ -476,8 +476,8 @@ Limits:
 - a page cache filled before the language was hidden keeps serving its pages: purge it after you
   hide a language;
 - REST and AJAX requests are not blocked: the content stays readable there;
-- the sitemaps of SEO plugins (Yoast SEO, Rank Math...) may still list hidden-language URLs; only
-  the WordPress sitemap leaves them out;
+- the sitemaps of All in One SEO and SEOPress may still list hidden-language URLs; those of WordPress,
+  Yoast SEO and Rank Math leave them out;
 - the redirect does not keep the query string of the URL.
 
 ### Content that is not translated
@@ -681,7 +681,11 @@ number of skipped strings before they delete the WPML data.
 
 ### SEO plugins
 
-Yoast SEO, Rank Math, All in One SEO and SEOPress have a WPML integration: under WPML, they may
+**Yoast SEO and Rank Math** are supported (since 0.9.7): their sitemap at the root lists every language
+that is not hidden, and their titles, descriptions and breadcrumb labels are translated in
+**DeVorbaWP → Strings**.
+
+All in One SEO and SEOPress have a WPML integration: under WPML, they may
 have relied on it for the languages of the site (per-language sitemaps, titles and descriptions,
 the language of their own data). Without WPML that integration stays off (DeVorbaWP does not
 pretend to be WPML, see section 6), so their sitemap may list only part of the other languages'
@@ -707,6 +711,20 @@ those of the page itself, even when Yoast's own table stores another address: De
 them when the page is shown (since 0.9.5), as the add-on WPML SEO did. Yoast's own lookups
 by address (its `get_head` REST route) still read the table: to correct it too, run
 `wp yoast index --reindex`.
+
+### Cyrillic addresses
+
+The import keeps every address as it is, Cyrillic ones included. New Russian content gets Latin letters
+(`/ru/prodaja-doma/`; **Settings → Advanced**). To convert the addresses that exist, once the migration is
+checked, make a backup and run:
+
+```bash
+wp devorba latin-slugs --dry-run
+wp devorba latin-slugs
+```
+
+The old addresses redirect (301) to the new ones. Search engines take some weeks to replace them: do it
+once. Empty the page cache after it.
 
 ### Troubleshooting: translated pages answer 404 (database collation)
 

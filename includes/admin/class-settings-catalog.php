@@ -53,7 +53,7 @@ class SettingsCatalog {
 			// Shown only when WooCommerce is active (App::config()); the key is saved either way.
 			'integrations' => array( 'integrations.woocommerce' ),
 			'switcher'  => array( 'switcher_layout', 'switcher_dropdown_open', 'switcher_flags', 'switcher_names', 'switcher_current', 'switcher_skip_missing', 'compat_switcher_template', 'compat_switcher_current', 'compat_switcher_names', 'compat_switcher_flags', 'compat_skip_missing' ),
-			'advanced'  => array( 'hreflang', 'untranslated', 'adjust_ids', 'compat_wpml', 'acf_options_fallback', 'acf_options_per_language', 'sync.delete', 'strings_autoregister', 'strings_autoregister_domains' ),
+			'advanced'  => array( 'hreflang', 'latin_slugs', 'untranslated', 'adjust_ids', 'compat_wpml', 'acf_options_fallback', 'acf_options_per_language', 'sync.delete', 'strings_autoregister', 'strings_autoregister_domains' ),
 		);
 	}
 
@@ -249,6 +249,9 @@ class SettingsCatalog {
 		if ( isset( $in['sync'] ) && is_array( $in['sync'] ) && array_key_exists( 'delete', $in['sync'] ) ) {
 			$settings['sync']['delete'] = self::flag( $in['sync']['delete'] );
 		}
+		if ( array_key_exists( 'latin_slugs', $in ) ) {
+			$settings['latin_slugs'] = self::flag( $in['latin_slugs'] );
+		}
 		if ( array_key_exists( 'strings_autoregister', $in ) ) {
 			$settings['strings_autoregister'] = self::flag( $in['strings_autoregister'] );
 		}
@@ -442,7 +445,7 @@ class SettingsCatalog {
 				foreach ( $langs as $lang ) {
 					$raw    = isset( $by_lang[ $lang ] ) && is_scalar( $by_lang[ $lang ] ) ? (string) $by_lang[ $lang ] : '';
 					$stored = isset( $settings['slugs'][ $kind ][ $name ][ $lang ] ) ? (string) $settings['slugs'][ $kind ][ $name ][ $lang ] : null;
-					$slug   = '' !== $raw && $raw === $stored ? $stored : sanitize_title( $raw );
+					$slug   = '' !== $raw && $raw === $stored ? $stored : \DeVorba\Core\LatinSlugs::from_title( $raw, (string) $lang );
 					if ( '' === $slug ) {
 						continue;
 					}

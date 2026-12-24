@@ -27,7 +27,7 @@ function test_loader_loads_acf_and_cf7_when_active() {
 function test_loader_detects_dev_plugins() {
 	devorba_assert( function_exists( 'acf_get_field' ), 'SCF/ACF is active in the dev environment' );
 	devorba_assert( defined( 'WPCF7_VERSION' ), 'CF7 is active in the dev environment' );
-	devorba_assert_eq( Loader::detect(), array( 'acf' => true, 'cf7' => true, 'yoast' => defined( 'WPSEO_VERSION' ), 'woocommerce' => true ), 'detector sees the plugins of the dev site' );
+	devorba_assert_eq( Loader::detect(), array( 'acf' => true, 'cf7' => true, 'yoast' => defined( 'WPSEO_VERSION' ), 'rankmath' => defined( 'RANK_MATH_VERSION' ), 'woocommerce' => true ), 'detector sees the plugins of the dev site' );
 	devorba_assert( false !== has_action( 'plugins_loaded', array( Loader::class, 'run' ) ), 'loader is hooked to plugins_loaded' );
 	devorba_assert_eq( has_action( 'plugins_loaded', array( Loader::class, 'run' ) ), 20, 'at priority 20' );
 }

@@ -128,6 +128,7 @@ export function settingsResponse( overrides = {} ) {
 			fields: { price: 'copy', 'zz_*': 'translate' },
 			media_duplicate: 1,
 			hreflang: 1,
+			latin_slugs: 1,
 			untranslated: '404',
 			adjust_ids: 0,
 			compat_wpml: 1,
@@ -187,6 +188,7 @@ export function settingsResponse( overrides = {} ) {
 			],
 			advanced: [
 				'hreflang',
+				'latin_slugs',
 				'untranslated',
 				'adjust_ids',
 				'compat_wpml',

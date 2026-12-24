@@ -93,6 +93,7 @@ describe( 'Advanced section', () => {
 		const request = await save( fireEvent );
 		expect( request.data ).toEqual( {
 			hreflang: 1,
+			latin_slugs: 1,
 			untranslated: '404',
 			adjust_ids: 1,
 			compat_wpml: 1,

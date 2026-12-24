@@ -2,18 +2,26 @@
     "format": 1,
     "slug": "devorbawp",
     "channel": "stable",
-    "version": "0.9.5",
-    "package": "https://github.com/rtdesignstudio/devorbawp/releases/download/v0.9.5/devorbawp.zip",
-    "sha256": "b72e30981452bd112fcf75df574f2da4ef893d2ebad5719b93b668449cbeea46",
-    "signature": "VIyUJVFcwASZC/I7V7gA270T1DKiuFC4jWaGBO5AxB2en9+y11BQmLuusYo+WFlspidZy81wvXdr2Ni0yyevCg==",
+    "version": "0.9.6",
+    "package": "https://github.com/rtdesignstudio/devorbawp/releases/download/v0.9.6/devorbawp.zip",
+    "sha256": "96e63d31ecbb4b73e829b66079e4ee78276c07f92e74de2a3fe7f5a71f81c87d",
+    "signature": "HY1hpx5gPMYpNPCGTun+UWecKMyq3oiygkEjdwmwzy28WW59Fz3hSI/RqqXtRu4eRksv6jf/02aaAUB2odTpDA==",
     "requires_wp": "6.5",
     "requires_php": "7.4",
     "tested_wp": "7.2",
-    "released": "2026-12-23T12:39:55Z",
-    "issued": "2026-12-23T14:58:19Z",
-    "expires": "2027-02-21T14:58:19Z",
+    "released": "2026-12-24T07:48:19Z",
+    "issued": "2026-12-24T07:49:38Z",
+    "expires": "2027-02-22T07:49:38Z",
     "revoked": [],
     "notes": [
+        {
+            "version": "0.9.6",
+            "date": "2026-12-24",
+            "items": [
+                "WPML import: translations into the text's own language are left out. WPML's tables may hold a \"Romanian\" translation of a text that already is Romanian, with any text in it; WPML never shows it. Imported, it replaced the original on the site. The report counts them (own_language). A site already migrated keeps them: look for such texts in Strings, in the language they were written in, and empty the translation.",
+                "WPML import: hreflang links stay on the site. With Yoast SEO or Rank Math, the add-on WPML SEO moves the hreflang links from the pages to the sitemap, which has none without WPML. The import now turns on the hreflang links of DeVorbaWP in that case, and the report says so. On a site already migrated with an earlier version, check Settings, Advanced, \"Tell search engines about translations (hreflang)\"."
+            ]
+        },
         {
             "version": "0.9.5",
             "date": "2026-12-23",
@@ -67,19 +75,6 @@
                 "wpml_permalink gives the URL of a post's or term's published translation in the requested language, as WPML does, instead of the same slug under the other language prefix (which then redirected). Only the element part of the URL is mapped: a page number, feed or comment page after it (/category/stiri/page/2/, /feed/, /comment-page-2/) is kept, and repeated calls for the same URL are answered from memory.",
                 "Admin texts registered in WPML String Translation. Texts a site registered by hand in WPML's String Translation (theme mods such as a footer text, plugin options), which no wpml-config.xml declares, kept the default language on every page: their translations were imported but nothing applied them. The import now reads WPML's list (_icl_admin_option_names, every level, any option) and keeps it as admin-text declarations of DeVorbaWP (option devorba_admin_texts_imported, merged under the wpml-config.xml declarations, kept across updates), so their imported translations are shown; the dry run and the report list them per option. To stop translating them, delete the option (wp option delete devorba_admin_texts_imported); a new import replaces it.",
                 "Migration guide: admin texts of String Translation, adjust IDs, dates on a language switch, ACF field group texts, the strings of the context WordPress and the ones that need an update, and capture-urls."
-            ]
-        },
-        {
-            "version": "0.9.1",
-            "date": "2026-12-16",
-            "items": [
-                "Content that is not translated (WPML parity). A new setting, Settings → Advanced → \"Content that is not translated\" (untranslated): \"Show “Not found”\" (404, the default, the behaviour of earlier versions) or \"Redirect to the default language\" (redirect, set by the WPML import). In redirect mode, a 404 under the prefix of another language whose path is a published item of the default language (a page path, a post or custom post type, a term archive) answers 301 to its translation in the requested language when it has one under another slug, else to the item itself, with the query string; the home of a language whose static front page has no published translation answers 301 to the main home. Hidden languages, feeds, the REST API and the admin are never redirected, and normal requests make no extra query (the lookup runs only on a 404 under a language prefix). In both modes the hreflang links and the switcher of the home leave out a language without a translation of the static front page (the switcher treats it as any untranslated page: skipped with \"skip missing\", else linked to that language's home; the language being read is always listed). A page path includes the posts page (page_for_posts).",
-                "The import sets three settings as WPML behaved, listed in the dry run (\"Settings the import sets\") and in the report: untranslated content is redirected; with ACFML (the plugin installed, an option of ACFML itself, or option values of another language stored as copies of default-language fields; a field merely named like en_title does not count) the ACF options fallback is turned off, so a language without its own value shows the field empty as with WPML, and ACF options pages read every language's own values (acf_options_per_language, new setting, off on other sites): ACFML stores and reads options per language whatever the field's Copy mode, so fields set to Copy no longer show the default language's values instead of their own options_{lang}_* values (an en contact email that differs from the default one is shown again, a language ACFML never saved stays empty); and an empty site language (WPLANG) becomes the default language's locale, so the login screen and the admin stay in that language (the report says when its language pack is not installed: until it is, the next save of Settings → General empties the site language again); a cancelled import puts the previous site language back.",
-                "The verification and untranslated content. A listed URL of another language that now redirects to the default language is reported apart (\"Redirects to the default language (untranslated)\"), not as a plain redirect and never as a failure. It says \"as with WPML\" only when the list shows WPML redirected that URL too: a line of the list may end with the status the site answered under WPML (https://www.example.com/en/category/news/ 301); lists from capture-urls hold no status.",
-                "capture-urls with a broken sitemap. A capture that finds no URL, or whose sitemaps all answer a sitemap index (a pilot's sitemap plugin answered its index for every sitemap), stops with a warning and exit code 1 instead of writing \"0 URLs\". from-db with the capture-urls.php script, on a copy where WPML runs, builds the list from the database with WPML's own permalinks: every language home (also as /{lang}/, which WPML may redirect: the verification expects that; a home with and without its trailing slash is listed once), the published posts of the viewable post types, the terms including empty ones (their archives answer too), and the published posts of the public post types WPML does not translate (a quiz plugin's, say) in the default language, read-only (wp devorba capture-urls --from-db only prints that command: WPML never runs next to DeVorbaWP).",
-                "ACF counts of the dry run. The dry run counted the ACF names of WPML's custom field settings, the import the ACF field settings, so the two disagreed (\"32 in the database\" before, \"0 updated, 81 local\" after, for fields also defined in acf-json). The dry run now counts what the import does (fields updated with their WPML mode, fields that keep their own mode, local fields left on the compatibility fallback), with the same labels; the ACF names of WPML's settings are listed on their own line.",
-                "Screenshots tab. The plugin's details window (Plugins → View details) has a Screenshots tab with the screenshots from the plugin's site; their images are loaded from devorba.rt.md when the window is opened (the only request the details window makes off the site).",
-                "Migration guide: the untranslated content setting and the import default, ACF options with ACFML, the site language, capture-urls from the database, and themes that test ICL_SITEPRESS_VERSION."
             ]
         }
     ]

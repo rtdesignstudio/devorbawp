@@ -2653,3 +2653,45 @@ function test_verify_sample_redirect_split_between_batches() {
 	devorba_assert_eq( $v['urls']['ro']['checked'] + $v['urls']['en']['checked'], 6, 'every URL is counted once' );
 	devorba_assert( ! isset( $v['hop'] ) && $v['ok'], 'nothing is left over, the verification passes' );
 }
+
+/**
+ * 0.9.7: a server that limits the requests at the same time leaves some without an answer. Such a URL
+ * is asked again once; one that never answers is reported as that, not as a status code.
+ */
+function test_verification_asks_again_when_there_is_no_answer() {
+	devorba_test_langs( array( 'ro', 'en' ) );
+	$request = new \ReflectionMethod( Verify::class, 'request' );
+	$request->setAccessible( true );
+	$count = array();
+	$seen  = array();
+	$http  = devorba_impf_http(
+		$seen,
+		static function ( $url ) use ( &$count ) {
+			$count[ $url ] = ( $count[ $url ] ?? 0 ) + 1;
+			if ( false !== strpos( $url, '/busy/' ) ) {
+				return 1 === $count[ $url ] ? new \WP_Error( 'http_request_failed', 'busy' ) : 200;
+			}
+			return false !== strpos( $url, '/dead' ) ? new \WP_Error( 'http_request_failed', 'dead' ) : 200;
+		}
+	);
+	$wait = static function () { return 0; };
+	add_filter( Verify::RETRY_WAIT_FILTER, $wait );
+	try {
+		devorba_assert_eq( $request->invoke( null, home_url_raw( '/busy/' ), 3 )['code'], 200, 'answered the second time' );
+		devorba_assert_eq( $count[ home_url_raw( '/busy/' ) ], 2, 'asked twice' );
+		devorba_assert_eq( $request->invoke( null, home_url_raw( '/ok/' ), 3 )['code'], 200, 'an answer' );
+		devorba_assert_eq( $count[ home_url_raw( '/ok/' ) ], 1, 'is not asked again' );
+		list( $lines, $errors ) = Verify::with_status( array( home_url_raw( '/busy/x/' ) ) );
+		devorba_assert_eq( array( $lines, $errors ), array( array( home_url_raw( '/busy/x/' ) . ' 200' ), 0 ), 'capture-urls --status too' );
+		for ( $i = 1; $i <= 8; $i++ ) {
+			devorba_assert_eq( $request->invoke( null, home_url_raw( "/dead{$i}/" ), 3 )['code'], 0, 'no answer' );
+		}
+		devorba_assert_eq( array( $count[ home_url_raw( '/dead5/' ) ], $count[ home_url_raw( '/dead6/' ) ] ), array( 2, 1 ), 'a site that never answers is not asked twice for every URL' );
+	} finally {
+		remove_filter( 'pre_http_request', $http, 10 );
+		remove_filter( Verify::RETRY_WAIT_FILTER, $wait );
+		$reset = new \ReflectionProperty( Verify::class, 'failed_retries' );
+		$reset->setAccessible( true );
+		$reset->setValue( null, 0 );
+	}
+}

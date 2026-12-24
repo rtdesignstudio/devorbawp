@@ -70,6 +70,41 @@ class Addresses {
 		if ( '' !== $url && $url !== $indexable->permalink ) {
 			$indexable->permalink = $url;
 		}
+		self::translate( $indexable );
+	}
+
+	/**
+	 * Texts Yoast copies from its settings into the one row of a page without content of its own
+	 * (post type archive, home with the latest posts, search, 404, date archive), in the language of
+	 * the request that made the row: read again from the settings, which are translated (Strings).
+	 *
+	 * @param object $indexable
+	 */
+	private static function translate( $indexable ): void {
+		if ( ! class_exists( '\WPSEO_Options' ) ) {
+			return;
+		}
+		$sub  = (string) $indexable->object_sub_type;
+		$keys = array(
+			'post-type-archive'         => array( 'title' => "title-ptarchive-{$sub}", 'description' => "metadesc-ptarchive-{$sub}", 'breadcrumb_title' => "bctitle-ptarchive-{$sub}" ),
+			'home-page'                 => array( 'title' => 'title-home-wpseo', 'description' => 'metadesc-home-wpseo', 'breadcrumb_title' => 'breadcrumbs-home', 'open_graph_title' => 'open_graph_frontpage_title', 'open_graph_description' => 'open_graph_frontpage_desc' ),
+			'date-archive'              => array( 'title' => 'title-archive-wpseo', 'description' => 'metadesc-archive-wpseo' ),
+			'system-page|search-result' => array( 'title' => 'title-search-wpseo' ),
+			'system-page|404'           => array( 'title' => 'title-404-wpseo', 'breadcrumb_title' => 'breadcrumbs-404crumb' ),
+		);
+		$type = (string) $indexable->object_type;
+		$type = 'system-page' === $type ? "system-page|{$sub}" : $type;
+		foreach ( $keys[ $type ] ?? array() as $property => $key ) {
+			$text = \WPSEO_Options::get( $key, '' );
+			if ( is_string( $text ) && '' !== $text ) {
+				$indexable->$property = $text;
+			} elseif ( 'breadcrumb_title' === $property && 'post-type-archive' === $type ) {
+				$object = get_post_type_object( $sub );
+				if ( $object && '' !== (string) $object->labels->name ) {
+					$indexable->breadcrumb_title = $object->labels->name;
+				}
+			}
+		}
 	}
 
 	/**

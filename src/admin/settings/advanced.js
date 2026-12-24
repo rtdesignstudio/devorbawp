@@ -38,6 +38,7 @@ function init( settings ) {
 	const domains = settings.strings_autoregister_domains;
 	return {
 		hreflang: settings.hreflang ? 1 : 0,
+		latin_slugs: settings.latin_slugs ? 1 : 0,
 		untranslated: 'redirect' === settings.untranslated ? 'redirect' : '404',
 		adjust_ids: settings.adjust_ids ? 1 : 0,
 		compat_wpml: settings.compat_wpml ? 1 : 0,
@@ -59,6 +60,7 @@ function init( settings ) {
 function payload( draft ) {
 	return {
 		hreflang: draft.hreflang,
+		latin_slugs: draft.latin_slugs,
 		untranslated: draft.untranslated,
 		adjust_ids: draft.adjust_ids,
 		compat_wpml: draft.compat_wpml,
@@ -289,6 +291,17 @@ function Edit( { draft, setDraft, settings, catalog } ) {
 					),
 					__(
 						'Each page lists the addresses of its translations in its head (hreflang alternate links), so search engines show visitors the page in their language.',
+						'devorba'
+					)
+				) }
+				{ toggle(
+					'latin_slugs',
+					__(
+						'Latin letters in the addresses of Cyrillic content',
+						'devorba'
+					),
+					__(
+						'New Russian, Ukrainian or Bulgarian content gets an address like /ru/prodaja-doma/. Addresses that exist do not change; to convert them, with redirects, run: wp devorba latin-slugs',
 						'devorba'
 					)
 				) }

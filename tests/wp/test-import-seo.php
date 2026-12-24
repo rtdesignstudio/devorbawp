@@ -71,21 +71,34 @@ function test_each_listed_plugin_detected() {
 	}
 	devorba_assert_eq( count( SeoPlugins::PLUGINS ), 6, 'six plugins listed' );
 	$two = devorba_seo_with_plugins(
-		array( 'wordpress-seo/wp-seo.php', 'seo-by-rank-math/rank-math.php' ),
+		array( 'all-in-one-seo-pack/all_in_one_seo_pack.php', 'wp-seopress/seopress.php', 'wordpress-seo/wp-seo.php' ),
 		static function () {
 			return SeoPlugins::check();
 		}
 	);
-	devorba_assert_eq( $two['details'], array( 'Yoast SEO', 'Rank Math' ), 'two plugins, both named' );
-	devorba_assert( false !== strpos( $two['message'], 'Yoast SEO, Rank Math' ), 'the message lists both' );
+	devorba_assert_eq( $two['details'], array( 'All in One SEO', 'SEOPress' ), 'two plugins, both named; Yoast SEO is supported' );
+	devorba_assert( false !== strpos( $two['message'], 'All in One SEO, SEOPress' ), 'the message lists both' );
 	devorba_assert( false !== strpos( $two['message'], 'check their sitemaps' ) && false === strpos( $two['message'], 'its sitemap' ), 'two plugins: their sitemaps' );
+}
+
+function test_supported_seo_plugins_need_no_check() {
+	foreach ( array( 'wordpress-seo/wp-seo.php', 'seo-by-rank-math/rank-math.php' ) as $file ) {
+		$check = devorba_seo_with_plugins(
+			array( $file ),
+			static function () {
+				return SeoPlugins::check();
+			}
+		);
+		devorba_assert( $check['ok'] && array() === $check['details'], 'no warning: ' . $file );
+		devorba_assert( false !== strpos( $check['message'], 'is supported' ), 'says why' );
+	}
 }
 
 function test_dry_run_includes_seo_check() {
 	Seed::site( array( 'ro', 'en' ) );
 	devorba_test_langs( array( 'ro', 'en' ) );
 	$dry = devorba_seo_with_plugins(
-		array( 'wordpress-seo/wp-seo.php' ),
+		array( 'wp-seopress/seopress.php' ),
 		static function () {
 			return ( new \DeVorba\Cli\ImportCommand() )->run_dry_run();
 		}
@@ -109,12 +122,12 @@ function test_report_mentions_seo_plugin() {
 		'log'      => array(),
 	);
 	$text   = devorba_seo_with_plugins(
-		array( 'seo-by-rank-math/rank-math.php' ),
+		array( 'wp-seopress/seopress.php' ),
 		static function () use ( $report ) {
 			return Verify::text( $report );
 		}
 	);
-	devorba_assert( false !== strpos( $text, 'Rank Math' ), 'the report names the plugin: ' . $text );
+	devorba_assert( false !== strpos( $text, 'SEOPress' ), 'the report names the plugin: ' . $text );
 	devorba_assert( false !== strpos( $text, '/wp-sitemap.xml' ), 'and the sitemap to use' );
 	$clean = devorba_seo_with_plugins(
 		array(),

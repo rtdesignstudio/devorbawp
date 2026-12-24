@@ -1,6 +1,6 @@
 <?php
 /**
- * Loads the integrations whose plugin is active (ACF/SCF, Contact Form 7, Yoast SEO, and WooCommerce
+ * Loads the integrations whose plugin is active (ACF/SCF, Contact Form 7, Yoast SEO, Rank Math, and WooCommerce
  * when its switch is on).
  *
  * @package DeVorba
@@ -39,6 +39,10 @@ class Loader {
 			Woocommerce\Module::register_config();
 			$registered[] = 'woocommerce';
 		}
+		if ( ! empty( $detected['yoast'] ) ) {
+			Yoast\Module::register_config();
+			$registered[] = 'yoast';
+		}
 		return $registered;
 	}
 
@@ -61,6 +65,7 @@ class Loader {
 			'acf'         => function_exists( 'acf_get_field' ),
 			'cf7'         => defined( 'WPCF7_VERSION' ),
 			'yoast'       => defined( 'WPSEO_VERSION' ),
+			'rankmath'    => defined( 'RANK_MATH_VERSION' ),
 			'woocommerce' => self::woocommerce_class_exists() && Woocommerce\Toggle::enabled(),
 		);
 	}
@@ -91,6 +96,10 @@ class Loader {
 		if ( ! empty( $detected['yoast'] ) ) {
 			Yoast\Module::init();
 			$loaded[] = 'yoast';
+		}
+		if ( ! empty( $detected['rankmath'] ) ) {
+			RankMath\Module::init();
+			$loaded[] = 'rankmath';
 		}
 		if ( ! empty( $detected['woocommerce'] ) ) {
 			Woocommerce\Module::init();

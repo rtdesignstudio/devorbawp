@@ -112,6 +112,11 @@ class Front {
 			$urls = self::element_urls( get_queried_object() );
 			if ( null === $urls ) {
 				$urls = (array) self::archive_urls();
+				// An archive with nothing in this language does not list itself: no alternates, which
+				// have to name the page they are on.
+				if ( ! isset( $urls[ Context::current() ] ) ) {
+					return array();
+				}
 			}
 		}
 		if ( array() === $urls ) {
@@ -220,6 +225,15 @@ class Front {
 		}
 		self::$archive_memo = array( $key, $out );
 		return $out;
+	}
+
+	/**
+	 * Active languages (settings order) with at least one published post of $type.
+	 *
+	 * @return string[]
+	 */
+	public static function languages_with( string $type ): array {
+		return self::archive_languages( new \WP_Query(), $type );
 	}
 
 	/**

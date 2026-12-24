@@ -244,13 +244,53 @@ class Verify {
 				'limit_response_size' => 1024,
 			);
 			// The filter may add credentials: for this site's own URLs only.
-			$response = wp_remote_get( $url, $local ? self::request_args( $args, $url ) : $args );
+			$args     = $local ? self::request_args( $args, $url ) : $args;
+			$response = wp_remote_get( $url, $args );
+			if ( is_wp_error( $response ) && self::may_retry() ) {
+				$response = wp_remote_get( $url, $args );
+				self::note_retry( is_wp_error( $response ) );
+			}
 			$code     = is_wp_error( $response ) ? 0 : (int) wp_remote_retrieve_response_code( $response );
 			$line     = $url . ' ' . $code;
 			$lines[]  = array( $url, $code ) === self::line_status( $line ) ? $line : $url;
 			$errors  += $code >= 400 ? 1 : 0;
 		}
 		return array( $lines, $errors );
+	}
+
+	/**
+	 * Retries in a row that got no answer either.
+	 *
+	 * @var int
+	 */
+	private static $failed_retries = 0;
+
+	/**
+	 * After this many, the site does not answer at all: no more second requests.
+	 */
+	const MAX_FAILED_RETRIES = 5;
+
+	/**
+	 * Filter: seconds to wait before a request that got no answer is made again.
+	 */
+	const RETRY_WAIT_FILTER = 'devorba/verify_retry_wait';
+
+	/**
+	 * A server that limits the requests of a site at the same time leaves some of them without an
+	 * answer (0.9.7: 29 of 422 on a live site, every one of which answered when asked again). Such a
+	 * URL is asked once more, after a pause.
+	 */
+	private static function may_retry(): bool {
+		if ( self::$failed_retries >= self::MAX_FAILED_RETRIES ) {
+			return false;
+		}
+		$wait = apply_filters( self::RETRY_WAIT_FILTER, 1.0 );
+		usleep( (int) ( 1000000 * max( 0.0, min( 5.0, is_numeric( $wait ) ? (float) $wait : 1.0 ) ) ) );
+		return true;
+	}
+
+	private static function note_retry( bool $failed ): void {
+		self::$failed_retries = $failed ? self::$failed_retries + 1 : 0;
 	}
 
 	/**
@@ -1094,7 +1134,8 @@ class Verify {
 	 * been shortened to meet the deadline (the result says nothing about the URL then).
 	 */
 	private static function request( string $url, int $hops, float $deadline = 0.0 ): array {
-		$host = self::host_key( $url );
+		$host    = self::host_key( $url );
+		$retried = false;
 		for ( $i = 0; ; $i++ ) {
 			$timeout = self::TIMEOUT;
 			if ( $deadline > 0 ) {
@@ -1121,6 +1162,15 @@ class Verify {
 					$url
 				)
 			);
+			if ( $retried ) {
+				self::note_retry( is_wp_error( $response ) );
+			}
+			if ( is_wp_error( $response ) && ! $retried && $timeout >= self::TIMEOUT && self::may_retry() ) {
+				$retried = true;
+				--$i;
+				continue; // The same URL again; the deadline is checked first.
+			}
+			$retried = false;
 			$code = is_wp_error( $response ) ? 0 : (int) wp_remote_retrieve_response_code( $response );
 			$next = $code >= 300 && $code < 400 ? self::redirect_target( $response, $url, $host ) : '';
 			if ( '' === $next || $i >= $hops ) {
@@ -1657,7 +1707,7 @@ class Verify {
 				/* translators: %d: number of URLs. */
 				$lines[] = sprintf( __( 'Other status codes: %d', 'devorba' ), $c['non_200_count'] );
 				foreach ( $c['non_200'] as $pair ) {
-					$lines[] = sprintf( '  %d %s', $pair[1], self::display_path( (string) $pair[0] ) );
+					$lines[] = sprintf( '  %s %s', 0 === (int) $pair[1] ? __( 'no answer, asked twice:', 'devorba' ) : (string) (int) $pair[1], self::display_path( (string) $pair[0] ) );
 				}
 				if ( ! empty( $c['same_error_count'] ) ) {
 					/* translators: %d: number of URLs. */

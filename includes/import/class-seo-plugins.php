@@ -26,6 +26,20 @@ class SeoPlugins {
 	);
 
 	/**
+	 * Plugins DeVorbaWP has an integration for (0.9.7): their sitemaps list every visible language.
+	 */
+	const COVERED = array( 'Yoast SEO', 'Yoast SEO Premium', 'Rank Math' );
+
+	/**
+	 * Names of the active SEO plugins whose sitemaps and texts have to be checked by hand.
+	 *
+	 * @return string[]
+	 */
+	public static function to_check(): array {
+		return array_values( array_diff( self::active(), self::COVERED ) );
+	}
+
+	/**
 	 * Names of the active SEO plugins (active_plugins, and the network-active ones on multisite).
 	 *
 	 * @return string[]
@@ -90,13 +104,13 @@ class SeoPlugins {
 	 * Preflight check (never blocking).
 	 */
 	public static function check(): array {
-		$names = self::active();
+		$names = self::to_check();
 		$ok    = array() === $names;
 		return array(
 			'id'       => 'seo_plugins',
 			'ok'       => $ok,
 			'blocking' => false,
-			'message'  => $ok ? __( 'No SEO plugin with a WPML integration is active.', 'devorba' ) : self::message( $names ),
+			'message'  => $ok ? ( array() === self::active() ? __( 'No SEO plugin with a WPML integration is active.', 'devorba' ) : __( 'The active SEO plugin is supported: its sitemap lists every language that is not hidden.', 'devorba' ) ) : self::message( $names ),
 			'details'  => $names,
 		);
 	}

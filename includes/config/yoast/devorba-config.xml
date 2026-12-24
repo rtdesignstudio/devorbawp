@@ -1,0 +1,19 @@
+<?xml version="1.0"?>
+<!--
+	Texts of Yoast SEO that its own wpml-config.xml does not declare: the titles, descriptions and
+	breadcrumb names of post type archives, the home page and its social texts. Registered by
+	DeVorba\Integrations\Yoast\Module (filter devorba/config_files) while Yoast SEO is active.
+-->
+<wpml-config>
+	<admin-texts>
+		<key name="wpseo_titles">
+			<key name="title-ptarchive-*" />
+			<key name="metadesc-ptarchive-*" />
+			<key name="bctitle-ptarchive-*" />
+			<key name="title-home-wpseo" />
+			<key name="metadesc-home-wpseo" />
+			<key name="open_graph_frontpage_title" />
+			<key name="open_graph_frontpage_desc" />
+		</key>
+	</admin-texts>
+</wpml-config>

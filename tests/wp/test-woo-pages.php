@@ -353,7 +353,10 @@ function test_woo_cyrillic_shop_slug_is_archive() {
 	devorba_test_woo_shop_archive();
 	try {
 		$ru_shop = (int) devorba_duplicate_post( $pages['shop']['ro'], 'ru' );
+		// A shop that has its Cyrillic address already (new ones get Latin letters).
+		devorba_test_settings( array( 'latin_slugs' => 0 ) );
 		wp_update_post( array( 'ID' => $ru_shop, 'post_status' => 'publish', 'post_name' => 'магазин' ) );
+		devorba_test_settings( array( 'latin_slugs' => 1 ) );
 		$ro = devorba_woo_simple( 'Cana', 'ro' );
 		list( , $en, $ru ) = devorba_woo_trio( $ro );
 		foreach ( array( '/ru/магазин/', '/ru/' . rawurlencode( 'магазин' ) . '/' ) as $path ) {

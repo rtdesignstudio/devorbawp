@@ -288,6 +288,7 @@ class Plugin {
 		Cli\CheckUpdatesCommand::register();
 		Cli\IntegrationCommand::register();
 		Cli\LanguageCommand::register();
+		Cli\LatinSlugsCommand::register();
 		Cli\ImportCommand::register();
 		Cli\CollationCommand::register();
 		Import\Steps\SettingsStep::register();
@@ -312,6 +313,8 @@ class Plugin {
 		Core\AdjustIds::init();
 		Core\Query::init();
 		Core\Slugs::init();
+		Core\LatinSlugs::init();
+		Core\SlugConverter::init();
 		Core\Front::init();
 		// Registers nothing unless a language is hidden.
 		Core\HiddenLanguages::init();

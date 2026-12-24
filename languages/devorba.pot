@@ -2,14 +2,14 @@
 # This file is distributed under the GPL-2.0-or-later.
 msgid ""
 msgstr ""
-"Project-Id-Version: DeVorbaWP 0.9.6\n"
+"Project-Id-Version: DeVorbaWP 0.9.7\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/RTranslate\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-24T07:29:11+00:00\n"
+"POT-Creation-Date: 2026-12-24T09:06:02+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: devorba\n"
@@ -562,7 +562,7 @@ msgstr ""
 #: src/admin/screens/overview.js:122
 #: src/admin/screens/strings.js:1001
 #: src/admin/screens/strings.js:1136
-#: src/admin/settings/advanced.js:392
+#: src/admin/settings/advanced.js:405
 msgid "Strings"
 msgstr ""
 
@@ -1495,7 +1495,7 @@ msgid "To use it, turn on %s in DeVorbaWP → Settings → Advanced."
 msgstr ""
 
 #: includes/admin/class-upgrade-notices.php:179
-#: src/admin/settings/advanced.js:332
+#: src/admin/settings/advanced.js:345
 msgid "Fill empty option fields from the default language"
 msgstr ""
 
@@ -1812,7 +1812,7 @@ msgid "on, as with WPML: links, query arguments, terms and ACF relationship valu
 msgstr ""
 
 #: includes/cli/class-import-command.php:774
-#: src/admin/settings/advanced.js:300
+#: src/admin/settings/advanced.js:313
 msgid "Content that is not translated"
 msgstr ""
 
@@ -1906,7 +1906,7 @@ msgstr ""
 #: includes/cli/class-import-command.php:839
 #: includes/cli/class-import-command.php:840
 #: includes/cli/class-import-command.php:841
-#: src/admin/settings/advanced.js:329
+#: src/admin/settings/advanced.js:342
 msgid "Custom fields"
 msgstr ""
 
@@ -2051,6 +2051,32 @@ msgstr ""
 #: includes/cli/class-language-command.php:141
 #, php-format
 msgid "%s is shown to visitors."
+msgstr ""
+
+#. translators: 1: taxonomy name, 2: number of terms.
+#: includes/cli/class-latin-slugs-command.php:52
+#, php-format
+msgid "Left as they are: %2$d terms of the product attribute %1$s (product variations store them)."
+msgstr ""
+
+#: includes/cli/class-latin-slugs-command.php:55
+msgid "No Cyrillic addresses to convert."
+msgstr ""
+
+#. translators: %d: number of addresses.
+#: includes/cli/class-latin-slugs-command.php:68
+#, php-format
+msgid "Dry run: %d addresses would change; nothing was written."
+msgstr ""
+
+#: includes/cli/class-latin-slugs-command.php:71
+msgid "Change these addresses? The old ones will redirect to the new ones. Make a backup first."
+msgstr ""
+
+#. translators: 1: posts, 2: terms, 3: post types and taxonomies, 4: redirects.
+#: includes/cli/class-latin-slugs-command.php:74
+#, php-format
+msgid "Converted: %1$d posts, %2$d terms, %3$d type addresses. Old addresses that redirect: %4$d. Empty the page cache, if the site has one."
 msgstr ""
 
 #: includes/cli/class-strings-command.php:77
@@ -2912,7 +2938,7 @@ msgstr ""
 
 #. translators: 1: option name, 2: database error.
 #: includes/import/class-engine.php:796
-#: includes/import/class-verify.php:269
+#: includes/import/class-verify.php:309
 #, php-format
 msgid "The import could not save %1$s: %2$s"
 msgstr ""
@@ -3064,254 +3090,262 @@ msgid "hreflang links: under WPML they were in the sitemap of the SEO plugin, wh
 msgstr ""
 
 #. translators: %s: SEO plugin name, or comma-separated SEO plugin names.
-#: includes/import/class-seo-plugins.php:55
+#: includes/import/class-seo-plugins.php:69
 #, php-format
 msgid "%s may have relied on WPML for the site's languages. Without WPML its sitemap may list only part of the other languages' addresses, and it may still list the addresses of hidden languages (only the WordPress sitemap leaves them out). After the import, check its sitemap. To list every public language, turn its sitemap off and use the WordPress sitemap (/wp-sitemap.xml), which DeVorbaWP fills with every language that is not hidden."
 msgid_plural "%s may have relied on WPML for the site's languages. Without WPML their sitemaps may list only part of the other languages' addresses, and they may still list the addresses of hidden languages (only the WordPress sitemap leaves them out). After the import, check their sitemaps. To list every public language, turn their sitemaps off and use the WordPress sitemap (/wp-sitemap.xml), which DeVorbaWP fills with every language that is not hidden."
 msgstr[0] ""
 msgstr[1] ""
 
-#: includes/import/class-seo-plugins.php:99
+#: includes/import/class-seo-plugins.php:113
 msgid "No SEO plugin with a WPML integration is active."
 msgstr ""
 
+#: includes/import/class-seo-plugins.php:113
+msgid "The active SEO plugin is supported: its sitemap lists every language that is not hidden."
+msgstr ""
+
 #. translators: 1: folder of this site, such as /site/, 2: the line to add, such as "# home: https://www.example.com".
-#: includes/import/class-verify.php:315
+#: includes/import/class-verify.php:355
 #, php-format
 msgid "The URL list has no \"# home:\" line and none of its URLs is under the folder of this site (%1$s): each URL is requested as it is, so they may all be reported missing. Capture the list with capture-urls, which writes that line, or add a first line such as %2$s with the address of the site the list comes from."
 msgstr ""
 
-#: includes/import/class-verify.php:478
+#: includes/import/class-verify.php:518
 msgid "Verification passed."
 msgstr ""
 
-#: includes/import/class-verify.php:479
+#: includes/import/class-verify.php:519
 msgid "Verification found problems: see the report."
 msgstr ""
 
-#: includes/import/class-verify.php:1506
+#: includes/import/class-verify.php:1556
 msgid "DeVorbaWP import report"
 msgstr ""
 
 #. translators: 1: start time, 2: end time (UTC).
-#: includes/import/class-verify.php:1508
+#: includes/import/class-verify.php:1558
 #, php-format
 msgid "Started %1$s, finished %2$s (UTC)."
 msgstr ""
 
-#: includes/import/class-verify.php:1509
+#: includes/import/class-verify.php:1559
 msgid "Verification: passed."
 msgstr ""
 
-#: includes/import/class-verify.php:1509
+#: includes/import/class-verify.php:1559
 msgid "Verification: problems found."
 msgstr ""
 
 #. translators: %s: comma-separated type names.
-#: includes/import/class-verify.php:1515
+#: includes/import/class-verify.php:1565
 #, php-format
 msgid "Types not registered on this site (skipped): %s"
 msgstr ""
 
 #. translators: 1: imported links, 2: normalised sources.
-#: includes/import/class-verify.php:1521
+#: includes/import/class-verify.php:1571
 #, php-format
 msgid "Translation links: %1$d imported, %2$d sources normalised."
 msgstr ""
 
 #. translators: 1: updated fields, 2: fields kept, 3: local fields.
-#: includes/import/class-verify.php:1529
+#: includes/import/class-verify.php:1579
 #, php-format
 msgid "ACF fields: %1$d updated with their WPML mode, %2$d kept their own mode, %3$d local (JSON or PHP) left on the compatibility fallback."
 msgstr ""
 
 #. translators: 1: strings, 2: translations.
-#: includes/import/class-verify.php:1534
+#: includes/import/class-verify.php:1584
 #, php-format
 msgid "Strings: %1$d strings, %2$d translations."
 msgstr ""
 
 #. translators: %d: number of string translations.
-#: includes/import/class-verify.php:1537
+#: includes/import/class-verify.php:1587
 #, php-format
 msgid "Translations marked \"needs update\" in WPML, imported as translated (WPML shows them): %d"
 msgstr ""
 
 #. translators: %d: number of strings.
-#: includes/import/class-verify.php:1541
+#: includes/import/class-verify.php:1591
 #, php-format
 msgid "ACF field group texts (labels, choices, instructions): %d"
 msgstr ""
 
 #. translators: %d: number of strings.
-#: includes/import/class-verify.php:1545
+#: includes/import/class-verify.php:1595
 #, php-format
 msgid "Texts of the WordPress context (default text domain): %d"
 msgstr ""
 
-#: includes/import/class-verify.php:1556
+#: includes/import/class-verify.php:1606
 msgid "Links (expected / imported):"
 msgstr ""
 
-#: includes/import/class-verify.php:1559
+#: includes/import/class-verify.php:1609
 msgid "mismatch"
 msgstr ""
 
 #. translators: %d: number of translation links.
-#: includes/import/class-verify.php:1564
+#: includes/import/class-verify.php:1614
 #, php-format
 msgid "Translation links created on this site during the import (not from WPML, informative): %d"
 msgstr ""
 
 #. translators: 1: expected strings, 2: imported strings.
-#: includes/import/class-verify.php:1567
+#: includes/import/class-verify.php:1617
 #, php-format
 msgid "Strings (expected / imported): %1$d / %2$d"
 msgstr ""
 
 #. translators: %d: number of strings.
-#: includes/import/class-verify.php:1570
+#: includes/import/class-verify.php:1620
 #, php-format
 msgid "Strings registered on this site during the import (not from WPML, informative): %d"
 msgstr ""
 
 #. translators: 1: WPML translated slugs, 2: imported slug types.
-#: includes/import/class-verify.php:1573
+#: includes/import/class-verify.php:1623
 #, php-format
 msgid "Translated slugs (WPML / imported): %1$d / %2$d"
 msgstr ""
 
-#: includes/import/class-verify.php:1575
+#: includes/import/class-verify.php:1625
 msgid "URLs answering 200 (random sample per language):"
 msgstr ""
 
 #. translators: %s: language code.
-#: includes/import/class-verify.php:1579
+#: includes/import/class-verify.php:1629
 #, php-format
 msgid "%s: hidden language, not requested (visitors are redirected to the default language)"
 msgstr ""
 
 #. translators: 1: language code, 2: URLs answering 200, 3: URLs checked, 4: URLs redirected.
-#: includes/import/class-verify.php:1587
+#: includes/import/class-verify.php:1637
 #, php-format
 msgid "%1$s: %2$d / %3$d, and %4$d redirected to a page that answers 200"
 msgstr ""
 
 #. translators: %d: number of published items.
-#: includes/import/class-verify.php:1591
+#: includes/import/class-verify.php:1641
 #, php-format
 msgid "No URL was sampled, but this language has %d published items: nothing was checked."
 msgstr ""
 
 #. translators: %s: URL.
-#: includes/import/class-verify.php:1597
+#: includes/import/class-verify.php:1647
 #, php-format
 msgid "The redirects all lead to the same page and no other page answers 200, so nothing was checked: %s"
 msgstr ""
 
-#: includes/import/class-verify.php:1599
+#: includes/import/class-verify.php:1649
 msgid "Temporary redirects to another page of the site, as course and membership plugins make (not a problem):"
 msgstr ""
 
 #. translators: %d: number of errors.
-#: includes/import/class-verify.php:1613
+#: includes/import/class-verify.php:1663
 #, php-format
 msgid "Database errors during the verification (it cannot pass): %d"
 msgstr ""
 
 #. translators: %d: number of errors.
-#: includes/import/class-verify.php:1621
+#: includes/import/class-verify.php:1671
 #, php-format
 msgid "Database errors of other code during the verification (maybe another plugin; they do not fail it): %d"
 msgstr ""
 
 #. translators: %d: number of URLs.
-#: includes/import/class-verify.php:1629
+#: includes/import/class-verify.php:1679
 #, php-format
 msgid "A list of %d URLs captured before the migration was given, but it was not compared."
 msgstr ""
 
 #. translators: 1: URLs answering 200, 2: URLs in the list.
-#: includes/import/class-verify.php:1636
+#: includes/import/class-verify.php:1686
 #, php-format
 msgid "URLs captured before the migration: %1$d of %2$d answer 200 without a redirect."
 msgstr ""
 
 #. translators: 1: URLs answering 200, 2: URLs in the list, 3: URLs redirected to the default language.
-#: includes/import/class-verify.php:1639
+#: includes/import/class-verify.php:1689
 #, php-format
 msgid "URLs captured before the migration: %1$d of %2$d answer 200 without a redirect, %3$d redirect to the default language (not translated)."
 msgstr ""
 
 #. translators: 1: URLs checked, 2: URLs given.
-#: includes/import/class-verify.php:1643
+#: includes/import/class-verify.php:1693
 #, php-format
 msgid "Only %1$d of the %2$d URLs given were checked."
 msgstr ""
 
 #. translators: %d: number of URLs.
-#: includes/import/class-verify.php:1647
+#: includes/import/class-verify.php:1697
 #, php-format
 msgid "Skipped, their language is hidden (visitors are redirected to the default language): %d"
 msgstr ""
 
 #. translators: %d: number of URLs.
-#: includes/import/class-verify.php:1653
+#: includes/import/class-verify.php:1703
 #, php-format
 msgid "Missing (404/410): %d"
 msgstr ""
 
 #. translators: %d: number of URLs.
-#: includes/import/class-verify.php:1658
+#: includes/import/class-verify.php:1708
 #, php-format
 msgid "Other status codes: %d"
 msgstr ""
 
+#: includes/import/class-verify.php:1710
+msgid "no answer, asked twice:"
+msgstr ""
+
 #. translators: %d: number of URLs.
-#: includes/import/class-verify.php:1664
+#: includes/import/class-verify.php:1714
 #, php-format
 msgid "The same error as before the migration (not a problem of the migration): %d"
 msgstr ""
 
 #. translators: %d: number of URLs.
-#: includes/import/class-verify.php:1673
+#: includes/import/class-verify.php:1723
 #, php-format
 msgid "Redirect to the default language (not translated, as with WPML): %d"
 msgstr ""
 
 #. translators: %d: number of URLs.
-#: includes/import/class-verify.php:1677
+#: includes/import/class-verify.php:1727
 #, php-format
 msgid "Redirects to the default language (untranslated): %d"
 msgstr ""
 
-#: includes/import/class-verify.php:1682
+#: includes/import/class-verify.php:1732
 msgid "(as with WPML)"
 msgstr ""
 
 #. translators: %d: number of URLs.
-#: includes/import/class-verify.php:1688
+#: includes/import/class-verify.php:1738
 #, php-format
 msgid "Redirected on this site (final URL answers 200): %d"
 msgstr ""
 
 #. translators: %d: number of URLs.
-#: includes/import/class-verify.php:1693
+#: includes/import/class-verify.php:1743
 #, php-format
 msgid "In the sitemap now but not in the list: %d"
 msgstr ""
 
 #. translators: %d: number of attempts.
-#: includes/import/class-verify.php:1699
+#: includes/import/class-verify.php:1749
 #, php-format
 msgid "The sitemap of this site was not read: the attempt did not finish %d times."
 msgstr ""
 
-#: includes/import/class-verify.php:1701
+#: includes/import/class-verify.php:1751
 msgid "The sitemap could not be read completely: the list above may be partial."
 msgstr ""
 
-#: includes/import/class-verify.php:1707
+#: includes/import/class-verify.php:1757
 msgid "Log:"
 msgstr ""
 
@@ -3480,7 +3514,7 @@ msgid "Accounts & Privacy"
 msgstr ""
 
 #: includes/integrations/woocommerce/class-texts.php:155
-#: src/admin/settings/advanced.js:425
+#: src/admin/settings/advanced.js:438
 msgid "Advanced"
 msgstr ""
 
@@ -4065,36 +4099,36 @@ msgid_plural "Delete %d strings and their translations? This cannot be undone."
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/admin/settings/advanced.js:82
+#: src/admin/settings/advanced.js:84
 msgid "Show “Not found”"
 msgstr ""
 
-#: src/admin/settings/advanced.js:83
+#: src/admin/settings/advanced.js:85
 msgid "An address in another language whose content is not translated into it answers “Not found” (404)."
 msgstr ""
 
-#: src/admin/settings/advanced.js:90
+#: src/admin/settings/advanced.js:92
 msgid "Redirect to the default language"
 msgstr ""
 
-#: src/admin/settings/advanced.js:91
+#: src/admin/settings/advanced.js:93
 msgid "An address in another language whose content is not translated into it is redirected (301) to the page in the default language, or to its translation when it has one under another address. The home of a language whose front page is not translated goes to the main home. This is what WPML does."
 msgstr ""
 
-#: src/admin/settings/advanced.js:149
+#: src/admin/settings/advanced.js:151
 msgid "Another resync is running. Try again when it is done."
 msgstr ""
 
-#: src/admin/settings/advanced.js:164
+#: src/admin/settings/advanced.js:166
 msgid "Nothing to resync: no product has a translation yet."
 msgstr ""
 
-#: src/admin/settings/advanced.js:168
+#: src/admin/settings/advanced.js:170
 msgid "The resync is finished."
 msgstr ""
 
 #. translators: %d: number of products.
-#: src/admin/settings/advanced.js:174
+#: src/admin/settings/advanced.js:176
 #, js-format
 msgid "Done: %d product resynced."
 msgid_plural "Done: %d products resynced."
@@ -4102,124 +4136,132 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: 1: products resynced so far, 2: all products to resync.
-#: src/admin/settings/advanced.js:188
+#: src/admin/settings/advanced.js:190
 #, js-format
 msgid "Resynced %1$d of %2$d product…"
 msgid_plural "Resynced %1$d of %2$d products…"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/admin/settings/advanced.js:204
+#: src/admin/settings/advanced.js:206
 msgid "The products could not be resynced. Try again."
 msgstr ""
 
-#: src/admin/settings/advanced.js:216
+#: src/admin/settings/advanced.js:218
 msgid "Saves every original product again, so its translations get the copied fields (prices, SKU, stock settings), the missing variations and the store lookup data. Translations made before WooCommerce support are repaired this way; the texts of the translations are kept."
 msgstr ""
 
-#: src/admin/settings/advanced.js:228
+#: src/admin/settings/advanced.js:230
 msgid "Continue the resync"
 msgstr ""
 
-#: src/admin/settings/advanced.js:238
+#: src/admin/settings/advanced.js:240
 msgid "Start again"
 msgstr ""
 
-#: src/admin/settings/advanced.js:239
+#: src/admin/settings/advanced.js:241
 msgid "Resync products"
 msgstr ""
 
-#: src/admin/settings/advanced.js:283
+#: src/admin/settings/advanced.js:285
 msgid "Search engines"
 msgstr ""
 
-#: src/admin/settings/advanced.js:286
+#: src/admin/settings/advanced.js:288
 msgid "Tell search engines about translations (hreflang)"
 msgstr ""
 
-#: src/admin/settings/advanced.js:290
+#: src/admin/settings/advanced.js:292
 msgid "Each page lists the addresses of its translations in its head (hreflang alternate links), so search engines show visitors the page in their language."
 msgstr ""
 
-#: src/admin/settings/advanced.js:296
+#: src/admin/settings/advanced.js:299
+msgid "Latin letters in the addresses of Cyrillic content"
+msgstr ""
+
+#: src/admin/settings/advanced.js:303
+msgid "New Russian, Ukrainian or Bulgarian content gets an address like /ru/prodaja-doma/. Addresses that exist do not change; to convert them, with redirects, run: wp devorba latin-slugs"
+msgstr ""
+
+#: src/admin/settings/advanced.js:309
 msgid "Missing translations"
 msgstr ""
 
-#: src/admin/settings/advanced.js:316
+#: src/admin/settings/advanced.js:329
 msgid "Links and IDs"
 msgstr ""
 
-#: src/admin/settings/advanced.js:319
+#: src/admin/settings/advanced.js:332
 msgid "Adjust links and IDs to the current language"
 msgstr ""
 
-#: src/admin/settings/advanced.js:323
+#: src/admin/settings/advanced.js:336
 msgid "On the site, a page, post or term of another language that themes and plugins name by its ID gives its translation in the language being read, when there is one: links, query arguments (categories, tags, posts), terms read by ID and ACF relationship, post object, page link and taxonomy values, as WPML’s “Adjust IDs”. Custom field links and links in field text follow too. Never in the admin."
 msgstr ""
 
-#: src/admin/settings/advanced.js:336
+#: src/admin/settings/advanced.js:349
 msgid "ACF and SCF options pages: on the site, a field that has no value in a language shows the value of the default language. Nothing is copied. A field can opt out with its setting “Leave empty in other languages”."
 msgstr ""
 
-#: src/admin/settings/advanced.js:343
+#: src/admin/settings/advanced.js:356
 msgid "ACF options pages: every language has its own values (as ACFML)"
 msgstr ""
 
-#: src/admin/settings/advanced.js:347
+#: src/admin/settings/advanced.js:360
 msgid "Fields set to Copy or Don’t translate are read and saved per language too, as ACFML did. Off: they share the value of the default language. The WPML import turns it on for sites that used ACFML."
 msgstr ""
 
-#: src/admin/settings/advanced.js:353
+#: src/admin/settings/advanced.js:366
 msgid "Compatibility"
 msgstr ""
 
-#: src/admin/settings/advanced.js:356
+#: src/admin/settings/advanced.js:369
 #: src/admin/settings/switcher.js:447
 msgid "WPML compatibility"
 msgstr ""
 
-#: src/admin/settings/advanced.js:357
+#: src/admin/settings/advanced.js:370
 msgid "Themes and plugins written for WPML keep working: DeVorbaWP answers the WPML functions and hooks they use, and prints the language switcher they ask for. Turn it off only when nothing on the site uses them."
 msgstr ""
 
-#: src/admin/settings/advanced.js:363
+#: src/admin/settings/advanced.js:376
 msgid "Deleting"
 msgstr ""
 
-#: src/admin/settings/advanced.js:366
+#: src/admin/settings/advanced.js:379
 msgid "Delete translations together with the original"
 msgstr ""
 
-#: src/admin/settings/advanced.js:370
+#: src/admin/settings/advanced.js:383
 msgid "Moving any version of a post to the trash, restoring it or deleting it permanently does the same to all its translations."
 msgstr ""
 
-#: src/admin/settings/advanced.js:377
+#: src/admin/settings/advanced.js:390
 #: src/admin/settings/content.js:496
 msgid "WooCommerce"
 msgstr ""
 
-#: src/admin/settings/advanced.js:384
+#: src/admin/settings/advanced.js:397
 msgid "Resync products becomes available once a second language is active."
 msgstr ""
 
-#: src/admin/settings/advanced.js:395
+#: src/admin/settings/advanced.js:408
 msgid "Register strings automatically while pages are viewed"
 msgstr ""
 
-#: src/admin/settings/advanced.js:399
+#: src/admin/settings/advanced.js:412
 msgid "The texts of the text domains below are added to Strings when a page that shows them is viewed, so texts a scan cannot find can be translated too."
 msgstr ""
 
-#: src/admin/settings/advanced.js:407
+#: src/admin/settings/advanced.js:420
 msgid "Text domains to register"
 msgstr ""
 
-#: src/admin/settings/advanced.js:408
+#: src/admin/settings/advanced.js:421
 msgid "One per line, or separated by commas. For example the text domain of the theme."
 msgstr ""
 
-#: src/admin/settings/advanced.js:427
+#: src/admin/settings/advanced.js:440
 msgid "Search engines, missing translations, links, compatibility with WPML, deleting translations and registering strings."
 msgstr ""
 

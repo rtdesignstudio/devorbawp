@@ -135,7 +135,7 @@ class Slugs {
 		if ( '' === trim( $name ) || ( null !== $original && $original->name === $name ) ) {
 			return $data;
 		}
-		$slug = sanitize_title( $name );
+		$slug = LatinSlugs::from_title( $name, (string) $row['lang'] );
 		if ( '' === $slug || $slug === $term->slug ) {
 			return $data;
 		}
@@ -194,7 +194,7 @@ class Slugs {
 	/**
 	 * $slug, or $slug-2, -3... when another term of the taxonomy (any language) has it.
 	 */
-	private static function unique_term_slug( string $slug, int $term_id, string $taxonomy ): string {
+	public static function unique_term_slug( string $slug, int $term_id, string $taxonomy ): string {
 		global $wpdb;
 		$candidate = $slug;
 		$suffix    = 2;
@@ -350,7 +350,7 @@ class Slugs {
 		if ( '' === trim( $title ) || $title === $original->post_title ) {
 			return $data;
 		}
-		$slug = sanitize_title( $title );
+		$slug = LatinSlugs::from_title( $title, (string) $row['lang'] );
 		if ( '' === $slug ) {
 			return $data;
 		}
@@ -449,7 +449,7 @@ class Slugs {
 	 * Language of the post being saved: its row; for a post not inserted yet, the language
 	 * it is about to get (Lifecycle); an untagged existing post is in the default language.
 	 */
-	private static function post_language( int $post_id, string $post_type ): string {
+	public static function post_language( int $post_id, string $post_type ): string {
 		$type = 'post_' . $post_type;
 		if ( $post_id > 0 ) {
 			$row = Translations::row( $type, $post_id );

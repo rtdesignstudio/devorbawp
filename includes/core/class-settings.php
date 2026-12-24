@@ -122,6 +122,8 @@ class Settings {
 			// since it has that module. Set by the WPML import only.
 			'acf_options_fallback_text' => 0,
 			'hreflang'         => 1,
+			// New Cyrillic slugs get Latin letters (0.9.7, LatinSlugs). Stored ones never change by it.
+			'latin_slugs'      => 1,
 			// Untranslated content under a language prefix (0.9.1): '404' keeps the behaviour of
 			// earlier versions; the WPML import sets 'redirect' (what WPML does).
 			'untranslated'     => '404',
@@ -206,7 +208,11 @@ class Settings {
 			}
 			foreach ( $langs as $lang => $slug ) {
 				$lang = strtolower( (string) $lang );
-				$slug = trim( (string) preg_replace( '/[^\p{L}\p{N}_\-]+/u', '-', strtolower( trim( (string) $slug ) ) ), '-' );
+				$slug = (string) $slug;
+				if ( false !== strpos( $slug, '%' ) && 1 === preg_match( '//u', rawurldecode( $slug ) ) ) {
+					$slug = rawurldecode( $slug ); // As sanitize_title() gives other alphabets.
+				}
+				$slug = trim( (string) preg_replace( '/[^\p{L}\p{N}_\-]+/u', '-', strtolower( trim( $slug ) ) ), '-' );
 				if ( null !== Languages::get( $lang ) && '' !== $slug ) {
 					$out[ $type ][ $lang ] = $slug;
 				}
@@ -308,7 +314,7 @@ class Settings {
 			}
 		}
 
-		foreach ( array( 'media_duplicate', 'acf_options_fallback', 'acf_options_fallback_text', 'acf_options_per_language', 'hreflang', 'adjust_ids', 'compat_wpml', 'compat_skip_missing', 'compat_switcher_current', 'compat_switcher_flags', 'strings_autoregister', 'switcher_flags', 'switcher_current', 'switcher_skip_missing' ) as $k ) {
+		foreach ( array( 'media_duplicate', 'acf_options_fallback', 'acf_options_fallback_text', 'acf_options_per_language', 'hreflang', 'latin_slugs', 'adjust_ids', 'compat_wpml', 'compat_skip_missing', 'compat_switcher_current', 'compat_switcher_flags', 'strings_autoregister', 'switcher_flags', 'switcher_current', 'switcher_skip_missing' ) as $k ) {
 			if ( array_key_exists( $k, $in ) ) {
 				$out[ $k ] = empty( $in[ $k ] ) ? 0 : 1;
 			}

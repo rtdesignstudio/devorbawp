@@ -3,7 +3,7 @@
  * Plugin Name: DeVorbaWP
  * Plugin URI: https://devorba.rt.md/
  * Description: Free multilingual WordPress: translate pages, posts, menus, taxonomies, ACF/SCF fields, Contact Form 7 forms and theme and plugin strings, with language URLs, hreflang and a language switcher. Imports sites from WPML.
- * Version: 0.9.6
+ * Version: 0.9.7
  * Requires PHP: 7.4
  * Requires at least: 6.5
  * Author: RT.md
@@ -19,7 +19,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'DEVORBA_VERSION', '0.9.6' );
+define( 'DEVORBA_VERSION', '0.9.7' );
 define( 'DEVORBA_FILE', __FILE__ );
 define( 'DEVORBA_PATH', plugin_dir_path( __FILE__ ) );
 define( 'DEVORBA_URL', plugin_dir_url( __FILE__ ) );

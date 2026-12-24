@@ -492,8 +492,8 @@ Limite:
 - un cache de pagini umplut înainte să ascunzi limba îi servește în continuare paginile: golește-l
   după ce ascunzi o limbă;
 - cererile REST și AJAX nu sunt blocate: conținutul rămâne citibil acolo;
-- sitemap-urile pluginurilor SEO (Yoast SEO, Rank Math...) pot lista în continuare URL-uri din
-  limbile ascunse; doar sitemap-ul WordPress le lasă pe dinafară;
+- sitemap-urile All in One SEO și SEOPress pot lista în continuare URL-uri din limbile ascunse; cele
+  ale WordPress, Yoast SEO și Rank Math le lasă pe dinafară;
 - redirecționarea nu păstrează query string-ul URL-ului.
 
 ### Conținutul netradus
@@ -705,7 +705,11 @@ numărul textelor omise înainte să șteargă datele WPML.
 
 ### Pluginuri SEO
 
-Yoast SEO, Rank Math, All in One SEO și SEOPress au o integrare WPML: sub WPML, se puteau baza pe
+**Yoast SEO și Rank Math** au suport (din 0.9.7): sitemap-ul lor de la rădăcină listează toate limbile
+care nu sunt ascunse, iar titlurile, descrierile și etichetele de breadcrumbs se traduc în
+**DeVorbaWP → Texte**.
+
+All in One SEO și SEOPress au o integrare WPML: sub WPML, se puteau baza pe
 el pentru limbile site-ului (sitemap-uri pe limbi, titluri și descrieri, limba datelor proprii).
 Fără WPML, integrarea rămâne oprită (DeVorbaWP nu se dă drept WPML, vezi secțiunea 6), așa că
 sitemap-ul lor poate lista doar o parte din adresele celorlalte limbi, poate lista în continuare
@@ -731,6 +735,20 @@ sunt ale paginii înseși, chiar dacă tabelul Yoast ține altă adresă: DeVorb
 afișare (din 0.9.5), cum făcea add-on-ul WPML SEO. Căutările Yoast
 după adresă (ruta lui REST `get_head`) citesc în continuare tabelul: ca să-l corectezi și pe el,
 rulează `wp yoast index --reindex`.
+
+### Adresele cu litere chirilice
+
+Importul păstrează toate adresele așa cum sunt, și pe cele chirilice. Conținutul nou în rusă primește litere
+latine (`/ru/prodaja-doma/`; **Setări → Avansat**). Ca să convertești adresele existente, după ce ai verificat
+migrarea, fă un backup și rulează:
+
+```bash
+wp devorba latin-slugs --dry-run
+wp devorba latin-slugs
+```
+
+Adresele vechi redirecționează (301) spre cele noi. Motoarele de căutare le înlocuiesc în câteva săptămâni:
+fă conversia o singură dată. Golește apoi cache-ul de pagini.
 
 ### Probleme: paginile traduse răspund cu 404 (colaționarea bazei de date)
 

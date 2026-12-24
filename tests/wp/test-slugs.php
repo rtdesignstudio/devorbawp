@@ -413,15 +413,14 @@ function test_translation_slug_follows_translated_title() {
 	devorba_assert_eq( get_post( $en )->post_name, 'about-our-garage', 'a published translation keeps its slug when the title changes' );
 	devorba_assert_eq( get_post( $ro )->post_name, 'despre-noi', 'the original is untouched' );
 
-	// Cyrillic title, published through REST (block editor): WordPress percent-encodes it.
+	// Cyrillic title, published through REST (block editor).
 	wp_set_current_user( 1 );
 	$ru      = devorba_duplicate_post( $ro, 'ru' );
 	$request = new \WP_REST_Request( 'POST', '/wp/v2/pages/' . $ru );
 	$request->set_header( 'content-type', 'application/json' );
 	$request->set_body( (string) wp_json_encode( array( 'status' => 'publish', 'title' => 'О нас' ) ) );
 	devorba_assert_eq( rest_do_request( $request )->get_status(), 200, 'REST publish ok' );
-	devorba_assert_eq( get_post( $ru )->post_name, sanitize_title( 'О нас' ), 'ru slug from the Cyrillic title, as sanitize_title() makes it' );
-	devorba_assert_eq( get_post( $ru )->post_name, '%d0%be-%d0%bd%d0%b0%d1%81', 'percent-encoded' );
+	devorba_assert_eq( get_post( $ru )->post_name, 'o-nas', 'ru slug from the Cyrillic title, in Latin letters (0.9.7)' );
 }
 
 function test_translation_slug_set_by_hand_is_kept_and_unique_per_language() {

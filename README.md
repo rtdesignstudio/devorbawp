@@ -95,11 +95,12 @@ On a site migrated from WPML, themes may print their own switcher with `do_actio
 - `devorba_duplicate_post( int $post_id, string $lang )` duplicates a post into `$lang` as a draft translation and returns the new post id or a `WP_Error` (`devorba_exists`, `devorba_not_translatable`, `devorba_bad_lang`).
 - `devorba_duplicate_term( int $term_id, string $taxonomy, string $lang )` duplicates a term into `$lang` as its translation: same name and description, slug `{slug}-{lang}`, parent mapped to its translation (duplicated too when missing), term meta copied. Returns the new term id or a `WP_Error` with the same codes.
 - `wp devorba duplicate <post-id> --lang=<code> [--status=draft|pending|private|publish]` does the same as `devorba_duplicate_post()` from WP-CLI (default status: draft), e.g. for migrations and seed scripts.
+- `wp devorba latin-slugs [--dry-run] [--yes]` converts the existing Cyrillic addresses to Latin letters, with 301 redirects from the old ones (new content gets a Latin address by itself).
 - `wp devorba check-updates` checks for a DeVorbaWP update now, without the 6-hour cache (see [Updates](#updates)); run it before `wp plugin update devorbawp`.
 
 ## What stage 2 includes
 
-Optional integrations, loaded only when the plugin they extend is active (ACF, SCF, Contact Form 7 and Yoast SEO). Nothing changes, and nothing errors, when they are missing. ACF Pro and SCF behave the same, because both use the `acf_*` API.
+Optional integrations, loaded only when the plugin they extend is active (ACF, SCF, Contact Form 7, Yoast SEO and Rank Math). Nothing changes, and nothing errors, when they are missing. ACF Pro and SCF behave the same, because both use the `acf_*` API.
 
 ### ACF / SCF custom fields
 
@@ -310,11 +311,23 @@ What else the import carries over or tells you:
 - **Translations that are not shown.** A translation whose placeholders do not match the original would stop the page with an error: it is imported but not shown, and listed by the dry run, the report and `wp devorba strings unsafe` (see [Strings screen](#strings-screen)). WPML may also hold translations it did not display; they become visible, so proofread them, and test the site as a logged-in user too: the verification's requests are anonymous.
 - **Dates in a switched language.** A theme that switches the language around a block (`do_action( 'wpml_switch_language', 'en' )`) also switches the WordPress locale, as WPML does: dates (`get_the_date()`, `date_i18n()`, `wp_date()`) and WordPress texts printed inside the switch are in that language, when its language pack is installed. `wpml_permalink` gives the URL of the translation of a post or term in the requested language, as WPML does.
 - **Strings of plugins and themes that are not installed** (often removed long ago, such as an old security plugin) are skipped and listed with their count in the dry run and the report. Only slug-like text domains can be skipped (custom contexts such as `Theme Options` are always kept). Check the list: a slug-like domain of the site's own code that matches no installed plugin or theme (a theme framework's domain, for example) is skipped too; run the import again with `--all-string-domains` (with `--reset` on a migrated site) before you delete the WPML data. The WPML cleanup warns with the count. A domain the code of the active theme or of an active plugin passes to the WordPress translation functions (`__( 'Text', 'domain' )`, `_e()`, `_x()`, `_n()`, `esc_html__()`…) counts as installed, even when it matches no folder or Text Domain header (themes often use such domains).
-- **SEO plugins with a WPML integration** (Yoast SEO, Rank Math, All in One SEO, SEOPress) are named by a warning before and after the import: without WPML their sitemaps and per-language data may cover only part of the other languages, and their sitemaps may still list hidden-language URLs. Check their sitemaps after the import; to list every public language, use the WordPress sitemap.
+- **SEO plugins.** Yoast SEO and Rank Math are supported: their sitemaps list every language that is not hidden. All in One SEO and SEOPress are named by a warning before and after the import: without WPML their sitemaps and per-language data may cover only part of the other languages, and may still list hidden-language URLs. Check them after the import; to list every public language, use the WordPress sitemap.
 
 Read the full guide before migrating a live site: [English](docs/migration-guide.md), [Română](docs/migration-guide.ro.md). It covers the checks, the report, themes that test for WPML internals, what is not migrated and how to go back to WPML.
 
 ## Changelog
+
+### 0.9.7 (2026-12-24, addresses and SEO plugins)
+
+- **Latin letters in the addresses of Cyrillic content.** A new Russian, Ukrainian or Bulgarian post, page, category or translated type address reads `/ru/prodaja-doma/`, not `/ru/%D0%BF%D1%80…/`. On by default (Settings → Advanced); addresses that exist never change by it. The filter `devorba/latin_letters` changes the letters.
+- **`wp devorba latin-slugs`** converts the existing Cyrillic addresses, on request: posts, pages, categories, addresses of post types. The old ones redirect (301), also those of child pages and with a page number. `--dry-run` lists what would change. Terms of product attributes are left out.
+- **A Cyrillic address of a post type typed in Settings → Content** was stored with its percent signs lost (`d1-82-…`); fixed.
+- **Yoast SEO and Rank Math: sitemaps in every language.** The sitemap at the root lists the categories, the post type archives and the homes of every language, and nothing in a hidden language. The sitemaps Rank Math keeps in files are emptied after an update or a change of languages.
+- **Rank Math: its titles, descriptions and breadcrumb labels are shown translated** (Strings). It read its settings before the language was known.
+- **Yoast SEO: title, description and breadcrumb name of post type archives** follow the language; Yoast stored them once, in one language. They can now be translated in Strings.
+- **hreflang:** an author, date or type archive with nothing in the language of its address no longer names only the other languages.
+- **Import verification:** an address that gives no answer is asked once more, and reported as such, not as status 0. A server that limits simultaneous requests made it fail on pages that work.
+- **Wordfence:** tested with 8.2.2 (stored site address, live traffic, login protection, author scans under a language prefix); nothing had to change.
 
 ### 0.9.6 (2026-12-24, findings of a migration rehearsal)
 
